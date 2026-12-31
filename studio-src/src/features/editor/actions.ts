@@ -4,7 +4,7 @@ import { findSpot } from '@/features/scene/runtime';
 import type { ObjectClick } from '@/types/scene';
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const noClick: ObjectClick = { action: 'none', card: '', spot: '', targets: [], url: '' };
+const noClick: ObjectClick = { action: 'none', card: '', spot: '', targets: [], url: '', sound: '' };
 
 /** 添加图片物体：默认竖立在海报上，出场为“平放展开立起” */
 export function addImageObject(assetId: string, at: [number, number] = [0, 0]) {
@@ -35,3 +35,27 @@ export function addLabelObject(spotId: string, at: [number, number] = [0, 0]) {
 export const DND_ASSET = 'application/x-ar-asset';
 export const DND_SPOT = 'application/x-ar-spot';
 export const DND_LAYER = 'application/x-ar-layer';
+
+/** 按素材类型放进场景：图片 / GIF / 视频立在海报上，3D 模型放在海报表面，音频设为背景音乐 */
+export function addAssetObject(assetId: string, at: [number, number] = [0, 0]): string {
+  const st = useEditorStore.getState();
+  const a = st.scene?.assets[assetId];
+  if (!a) return '';
+  const kind = a.kind || 'image';
+  if (kind === 'image') {
+    addImageObject(assetId, at);
+    return '';
+  }
+  if (kind === 'audio') {
+    st.patchSettings({ bgm: assetId });
+    return `已把「${a.name}」设为背景音乐，也可以在物体的「交互」里设为点击音效`;
+  }
+  const s = kind === 'model' ? 0.35 : 0.4;
+  const asp = a.w ? a.h / a.w : 1;
+  st.addObject({
+    id: newId(kind === 'model' ? 'mdl' : kind === 'video' ? 'vid' : 'gif'), name: a.name, type: kind, asset: assetId,
+    position: [at[0], at[1], kind === 'model' ? 0 : r3((s * asp) / 2)], rotation: [90, 0, 0], scale: [s, s, s],
+    anim: { enter: kind === 'model' ? 'pop' : 'unfold', delay: 0.4, duration: 0.8, loop: 'none', speed: 1, amp: 1 }, click: noClick, list: false,
+  });
+  return '';
+}

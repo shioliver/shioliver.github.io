@@ -1,4 +1,4 @@
-/* 两种显示方式：AR（MindAR 识别海报）和悬浮（不需要海报），都用同一个场景运行时 */
+/* 两种显示方式：AR（MindAR 识别海报，支持一次识别多张）和悬浮（不需要海报），都用同一个场景运行时 */
 import * as THREE from 'three';
 import { createRuntime, type SceneRuntime, type TapPoint } from '@/features/scene/runtime';
 import type { LangKey, Scene, SceneObject } from '@/types/scene';
@@ -12,8 +12,48 @@ export interface StageOptions {
   canTap: () => boolean;
 }
 export interface Stage {
+  /** 当前正在显示的作品 */
   rt: SceneRuntime;
+  rts: SceneRuntime[];
+  setIndex: (i: number) => void;
+  /** 拍照：把相机画面和 AR 内容合成一张图 */
+  capture: () => Promise<HTMLCanvasElement>;
   dispose: () => void;
+}
+
+/** 在渲染完成的那一帧里截图（不需要 preserveDrawingBuffer） */
+function makeCapture(container: HTMLElement, renderer: THREE.WebGLRenderer, background?: () => HTMLVideoElement | null) {
+  let pending: ((c: HTMLCanvasElement) => void)[] = [];
+  return {
+    capture: () => new Promise<HTMLCanvasElement>((res) => pending.push(res)),
+    after() {
+      if (!pending.length) return;
+      const W = container.clientWidth || window.innerWidth, H = container.clientHeight || window.innerHeight;
+      const k = Math.min(2, window.devicePixelRatio || 1);
+      const c = document.createElement('canvas');
+      c.width = Math.round(W * k);
+      c.height = Math.round(H * k);
+      const g = c.getContext('2d');
+      if (g) {
+        const v = background?.() || (container.querySelector('video') as HTMLVideoElement | null);
+        if (v && v.videoWidth) {
+          const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
+          const vw = v.videoWidth * s, vh = v.videoHeight * s;
+          g.drawImage(v, (c.width - vw) / 2, (c.height - vh) / 2, vw, vh);
+        } else {
+          const gr = g.createLinearGradient(0, 0, 0, c.height);
+          gr.addColorStop(0, '#dbe7ff');
+          gr.addColorStop(1, '#f3f6fb');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, c.width, c.height);
+        }
+        g.drawImage(renderer.domElement, 0, 0, c.width, c.height);
+      }
+      const cbs = pending;
+      pending = [];
+      cbs.forEach((f) => f(c));
+    },
+  };
 }
 
 function makeMotes(group: THREE.Object3D) {
@@ -45,36 +85,59 @@ function makeMotes(group: THREE.Object3D) {
 
 export const loadArEngine = () => import('@/vendor/mindar/mindar-image-three.prod.js');
 
-export async function startArStage(container: HTMLElement, targetSrc: string, o: StageOptions & { onFound: () => void; onLost: () => void }): Promise<Stage> {
+export interface ArStageOptions {
+  scenes: Scene[];
+  getLang: () => LangKey;
+  onAction: (def: SceneObject, at?: TapPoint) => void;
+  canTap: () => boolean;
+  onFound: (i: number) => void;
+  onLost: (i: number) => void;
+}
+
+/** AR：一份识别数据里可以有多张识别图（合集），第 i 张图对应第 i 个作品 */
+export async function startArStage(container: HTMLElement, targetSrc: string, o: ArStageOptions): Promise<Stage> {
   const { MindARThree } = await loadArEngine();
   container.innerHTML = '';
   const mindar = new MindARThree({
-    container, imageTargetSrc: targetSrc, uiLoading: 'no', uiScanning: 'no', uiError: 'no',
+    container, imageTargetSrc: targetSrc, maxTrack: 1, uiLoading: 'no', uiScanning: 'no', uiError: 'no',
     filterMinCF: 0.0001, filterBeta: 0.004, warmupTolerance: 3, missTolerance: 8,
   });
   const { renderer, scene, camera } = mindar;
-  const anchor = mindar.addAnchor(0);
-  const rt = createRuntime(o.scene, { mode: 'play', getLang: o.getLang, onAction: o.onAction });
-  anchor.group.add(rt.root);
-  const motes = makeMotes(anchor.group);
-  let started = false, lostAt = 0, last = performance.now(), disposed = false;
-  anchor.onTargetFound = () => {
-    if (!started || performance.now() - lostAt > 3000) {
-      rt.start();
-      started = true;
-    }
-    o.onFound();
-  };
-  anchor.onTargetLost = () => {
-    lostAt = performance.now();
-    o.onLost();
-  };
+  const shot = makeCapture(container, renderer);
+  let current = 0;
+  const anchors = o.scenes.map((sc, i) => {
+    const anchor = mindar.addAnchor(i);
+    const rt = createRuntime(sc, { mode: 'play', getLang: o.getLang, onAction: o.onAction });
+    anchor.group.add(rt.root);
+    const motes = makeMotes(anchor.group);
+    const st = { anchor, rt, motes, started: false, lostAt: 0, visible: false };
+    anchor.onTargetFound = () => {
+      st.visible = true;
+      current = i;
+      if (!st.started || performance.now() - st.lostAt > 3000) {
+        rt.start();
+        st.started = true;
+      }
+      o.onFound(i);
+    };
+    anchor.onTargetLost = () => {
+      st.visible = false;
+      st.lostAt = performance.now();
+      rt.pauseMedia();
+      o.onLost(i);
+    };
+    return st;
+  });
+  let last = performance.now(), disposed = false;
   renderer.setAnimationLoop(() => {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    rt.update(now, camera);
-    motes(dt);
+    anchors.forEach((a) => {
+      a.rt.update(now, camera);
+      a.motes(dt);
+    });
     renderer.render(scene, camera);
+    shot.after();
   });
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const onTap = (e: MouseEvent) => {
@@ -82,12 +145,25 @@ export async function startArStage(container: HTMLElement, targetSrc: string, o:
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const def = rt.pick(ray);
-    if (def) rt.trigger(def, { x: e.clientX, y: e.clientY });
+    for (const a of anchors) {
+      if (!a.visible) continue;
+      const def = a.rt.pick(ray);
+      if (def) {
+        a.rt.trigger(def, { x: e.clientX, y: e.clientY });
+        return;
+      }
+    }
   };
   container.addEventListener('click', onTap);
   const stage: Stage = {
-    rt,
+    get rt() {
+      return anchors[current].rt;
+    },
+    rts: anchors.map((a) => a.rt),
+    setIndex: (i) => {
+      if (anchors[i]) current = i;
+    },
+    capture: shot.capture,
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -95,7 +171,7 @@ export async function startArStage(container: HTMLElement, targetSrc: string, o:
       renderer.setAnimationLoop(null);
       try { mindar.stop(); } catch { /* 相机可能还没启动 */ }
       try { renderer.dispose(); } catch { /* ignore */ }
-      rt.dispose();
+      anchors.forEach((a) => a.rt.dispose());
       container.innerHTML = '';
     },
   };
@@ -108,9 +184,10 @@ export async function startArStage(container: HTMLElement, targetSrc: string, o:
   return stage;
 }
 
-export function startFloatStage(container: HTMLElement, o: StageOptions): Stage {
+export function startFloatStage(container: HTMLElement, o: StageOptions & { background?: () => HTMLVideoElement | null }): Stage {
   container.innerHTML = '';
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const shot = makeCapture(container, renderer, o.background);
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
@@ -212,12 +289,16 @@ export function startFloatStage(container: HTMLElement, o: StageOptions): Stage 
     rt.update(now, camera);
     motes(dt);
     renderer.render(scene, camera);
+    shot.after();
   };
   fit();
   rt.start();
   loop();
   return {
     rt,
+    rts: [rt],
+    setIndex: () => undefined,
+    capture: shot.capture,
     dispose() {
       cancelAnimationFrame(raf);
       ro.disconnect();

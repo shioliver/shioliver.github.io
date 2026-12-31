@@ -10,7 +10,7 @@ import { cn, errMsg } from '@/lib/utils';
 import { runEditAgent, type AgentTurn } from '@/features/agent/editAgent';
 import { PRESETS, useModelConfig } from '@/features/agent/modelStore';
 
-const SUGGESTIONS = ['所有标签改成上下浮动', '把选中的物体放大一倍', '讲解改得更口语化一点', '在右下角加一个「游客中心」标签'];
+const SUGGESTIONS = ['所有标签改成上下浮动', '让选中的物体 3 秒内绕一圈再回来', '做一个落地页，主题色用暖橙色', '讲解改得更口语化一点'];
 
 export function AgentPanel() {
   const scene = useEditorStore((s) => s.scene)!;
@@ -28,10 +28,11 @@ export function AgentPanel() {
   });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState<string[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [history.length, busy]);
+  }, [history.length, busy, steps.length]);
   const langs = LANG_KEYS.filter((k) => k === 'zh' || scene.narration.spots.some((s) => (s.text[k] || '').trim()));
 
   async function send(msg?: string) {
@@ -41,10 +42,12 @@ export function AgentPanel() {
     setHistory(next);
     setText('');
     setBusy(true);
+    setSteps([]);
+    const log: string[] = [];
     try {
-      const r = await runEditAgent(cfg, useEditorStore.getState().scene!, langs, history, q, sel?.name);
+      const r = await runEditAgent(cfg, useEditorStore.getState().scene!, langs, history, q, sel?.name, (x) => { log.push(x); setSteps([...log]); });
       if (r.changes.length) useEditorStore.getState().replaceScene(r.scene);
-      setHistory([...next, { role: 'agent', text: r.reply, changes: r.changes }]);
+      setHistory([...next, { role: 'agent', text: r.reply, changes: r.changes, steps: log }]);
     } catch (e) {
       setHistory([...next, { role: 'agent', text: errMsg(e), error: true }]);
     } finally {
@@ -70,10 +73,18 @@ export function AgentPanel() {
         {history.map((t, i) => (
           <div key={i} className={cn('max-w-[92%] rounded-2xl px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap', t.role === 'user' ? 'ml-auto bg-primary text-white' : t.error ? 'bg-red-50 text-red-600' : 'bg-muted/70')}>
             {t.text}
+            {t.steps && t.steps.length ? (
+              <details className="mb-1.5 text-[11px] text-slate-500"><summary className="cursor-pointer select-none">查看思考过程（{t.steps.length} 步）</summary><ol className="mt-1 list-decimal space-y-0.5 pl-4">{t.steps.map((x, j) => <li key={j}>{x}</li>)}</ol></details>
+            ) : null}
             {t.changes && t.changes.length ? <ul className="mt-1.5 list-disc pl-4 text-xs text-slate-500">{t.changes.map((c, j) => <li key={j}>{c}</li>)}</ul> : null}
           </div>
         ))}
-        {busy ? <div className="flex items-center gap-2 rounded-2xl bg-muted/70 px-3 py-2 text-[13px]"><Loader2 className="size-3.5 animate-spin" />正在修改场景</div> : null}
+        {busy ? (
+          <div className="rounded-2xl bg-muted/70 px-3 py-2 text-[12px]">
+            <div className="flex items-center gap-2 text-[13px] font-medium"><Loader2 className="size-3.5 animate-spin" />正在修改场景</div>
+            {steps.length ? <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-slate-500">{steps.map((x, j) => <li key={j}>{x}</li>)}</ol> : null}
+          </div>
+        ) : null}
       </div>
       <div className="space-y-2 border-t px-4 py-3">
         {!cfg.apiKey ? (

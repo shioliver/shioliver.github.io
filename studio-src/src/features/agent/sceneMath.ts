@@ -19,13 +19,17 @@ export function sceneDigest(scene: Scene) {
     title: scene.settings.name,
     target: scene.target.asset,
     targetAspect: Math.round(ar * 100) / 100,
-    assets: Object.values(scene.assets).map((a) => ({ id: a.id, name: a.name, w: a.w, h: a.h })),
+    assets: Object.values(scene.assets).map((a) => ({ id: a.id, name: a.name, kind: a.kind || 'image', w: a.w, h: a.h })),
+    landing: scene.settings.landing,
+    bgm: scene.settings.bgm || undefined,
+    photo: scene.settings.photo,
     intro: scene.narration.intro,
     spots: scene.narration.spots.map((s) => ({ id: s.id, name: s.name.zh, text_zh: (s.text.zh || '').slice(0, 80), langs: LANG_KEYS.filter((k) => (s.text[k] || '').trim()) })),
     objects: scene.objects.map((o) => ({
       id: o.id, name: o.name, type: o.type, asset: o.asset || undefined, label: o.text.zh || undefined,
       u: r3(o.position[0] + 0.5), v: r3(0.5 - o.position[1] / ar), height: o.position[2], scale: o.scale[0], rotation: o.rotation,
-      visible: o.visible, enter: o.anim.enter, loop: o.anim.loop, delay: o.anim.delay, click: o.click.action, card: o.click.card || undefined, spot: o.click.spot || undefined,
+      visible: o.visible, enter: o.anim.enter, loop: o.anim.loop, delay: o.anim.delay, click: o.click.action, card: o.click.card || undefined, spot: o.click.spot || undefined, sound: o.click.sound || undefined,
+      keyframes: o.keyframes.length ? o.keyframes.map((k) => ({ t: k.t, u: r3(k.position[0] + 0.5), v: r3(0.5 - k.position[1] / ar), height: k.position[2], scale: k.scale[0] })) : undefined,
     })),
   });
 }

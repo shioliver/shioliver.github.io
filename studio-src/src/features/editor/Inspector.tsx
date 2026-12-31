@@ -4,7 +4,9 @@ import { Copy, Download, FileUp, MousePointerClick, Play, RotateCcw, Trash2, Vol
 import { selectedObject, useEditorStore } from '@/stores/editor';
 import { findSpot, objectLabel } from '@/features/scene/runtime';
 import { normalizeScene } from '@/features/scene/normalize';
-import { ACTION_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, TTS_TAGS } from '@/features/scene/constants';
+import { ACTION_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, OBJECT_TYPE_LABELS, TTS_TAGS } from '@/features/scene/constants';
+import { KeyframeEditor } from './KeyframeEditor';
+import { ExperienceSettings } from './ExperienceSettings';
 import { LANG_KEYS, type ActionType, type EnterType, type LoopType, type SceneObject, type Vec3 } from '@/types/scene';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -48,7 +50,11 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
   const L = objectLabel(scene, d, lang);
   const asset = scene.assets[d.asset];
   const card = scene.assets[d.click.card];
-  const asp = d.type === 'image' ? (asset ? asset.h / asset.w : 1) : 0.32;
+  const asp = d.type === 'label' ? 0.32 : d.type === 'model' ? 1 : asset && asset.w ? asset.h / asset.w : 1;
+  const wantKind = d.type === 'label' ? null : d.type;
+  const kindAssets = Object.values(scene.assets).filter((a) => (a.kind || 'image') === wantKind);
+  const audioAssets = Object.values(scene.assets).filter((a) => a.kind === 'audio');
+  const imageAssets = Object.values(scene.assets).filter((a) => !a.kind || a.kind === 'image' || a.kind === 'gif');
   const pw = scene.settings.printWidth;
   const realW = Math.round(d.scale[0] * pw * 100), realH = Math.round(d.scale[1] * asp * pw * 100);
   const setVec = (k: 'position' | 'rotation' | 'scale') => (i: number, v: number) => {
@@ -63,16 +69,18 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
     d.click.action === 'card' ? `弹出卡片${sp ? `，并讲解「${sp.name.zh}」` : ''}` :
     d.click.action === 'narrate' ? (sp ? `播放讲解「${sp.name.zh}」` : '还没选讲解') :
     d.click.action === 'link' ? d.click.url || '还没填链接' :
+    d.click.action === 'sound' ? (scene.assets[d.click.sound]?.name ? `播放「${scene.assets[d.click.sound].name}」` : '还没选音效') :
     `${ACTION_LABELS[d.click.action]}：${d.click.targets.map((t) => scene.objects.find((o) => o.id === t)?.name).filter(Boolean).join('、') || '未选目标'}`;
-  const thumbs = [asset?.src, card?.src].filter(Boolean) as string[];
+  const isPic = (k?: string) => !k || k === 'image' || k === 'gif';
+  const thumbs = [isPic(asset?.kind) ? asset?.src : '', card?.src].filter(Boolean) as string[];
 
   return (
     <>
       <Header
-        icon={d.type === 'label' ? L.icon : '🖼️'}
+        icon={d.type === 'label' ? L.icon : d.type === 'model' ? '🧊' : d.type === 'video' ? '🎬' : d.type === 'gif' ? '✨' : '🖼️'}
         title={d.name}
         sub={`上次保存：${fmtTime(savedAt)}`}
-        badge={<Badge variant="muted">{d.type === 'label' ? '标签' : '图片'}</Badge>}
+        badge={<Badge variant="muted">{OBJECT_TYPE_LABELS[d.type]}</Badge>}
         onClose={() => st().select(null)}
       />
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5">
@@ -152,6 +160,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
                 <NumberInput value={d.anim.amp} step={0.1} min={0} onChange={(v) => patch({ anim: { ...d.anim, amp: v } }, false)} onCommit={commit} />
               </Row>
             </Section>
+            <KeyframeEditor d={d} />
           </TabsContent>
 
           <TabsContent value="click">
@@ -165,7 +174,15 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
                 <Row label="卡片图">
                   <NativeSelect value={d.click.card} onChange={(e) => patch({ click: { ...d.click, card: e.target.value } })}>
                     <option value="">自动生成（截取识别图）</option>
-                    {Object.values(scene.assets).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    {imageAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </NativeSelect>
+                </Row>
+              ) : null}
+              {d.click.action === 'sound' ? (
+                <Row label="音效">
+                  <NativeSelect value={d.click.sound} onChange={(e) => patch({ click: { ...d.click, sound: e.target.value } })}>
+                    <option value="">{audioAssets.length ? '（请选择）' : '先在素材里上传音频'}</option>
+                    {audioAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </NativeSelect>
                 </Row>
               ) : null}
@@ -208,12 +225,30 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
           <TabsContent value="basic">
             <Section title="基本">
               <Row label="名称"><Input value={d.name} onChange={(e) => patch({ name: e.target.value }, false)} onBlur={commit} /></Row>
-              {d.type === 'image' ? (
-                <Row label="图片">
-                  <NativeSelect value={d.asset} onChange={(e) => patch({ asset: e.target.value })}>
-                    {Object.values(scene.assets).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </NativeSelect>
-                </Row>
+              {d.type !== 'label' ? (
+                <>
+                  <Row label={OBJECT_TYPE_LABELS[d.type]}>
+                    <NativeSelect value={d.asset} onChange={(e) => patch({ asset: e.target.value })}>
+                      {kindAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </NativeSelect>
+                  </Row>
+                  {d.type === 'video' ? (
+                    <>
+                      <SwitchRow label="循环播放" checked={d.media.loop} onChange={(v) => patch({ media: { ...d.media, loop: v } })} />
+                      <SwitchRow label="静音" hint="手机浏览器要求有声视频必须在游客点击后才能播放" checked={d.media.muted} onChange={(v) => patch({ media: { ...d.media, muted: v } })} />
+                      <SwitchRow label="抠像（去掉纯色背景）" hint="适合绿幕视频；透明 webm 不需要开启" checked={!!d.media.chroma} onChange={(v) => patch({ media: { ...d.media, chroma: v ? '#00ff00' : '' } })} />
+                      {d.media.chroma ? (
+                        <Row label="背景色 / 容差">
+                          <input type="color" value={d.media.chroma} className="h-9 w-12 rounded-lg border" onChange={(e) => patch({ media: { ...d.media, chroma: e.target.value } })} />
+                          <Slider value={[d.media.similarity]} min={0.05} max={0.8} step={0.01} onValueChange={([v]) => patch({ media: { ...d.media, similarity: v } }, false)} onValueCommit={commit} />
+                        </Row>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {d.type === 'model' ? (
+                    <SwitchRow label="播放模型自带动画" hint="GLB 里有动画时自动循环播放" checked={d.media.modelAnim} onChange={(v) => patch({ media: { ...d.media, modelAnim: v } })} />
+                  ) : null}
+                </>
               ) : (
                 <>
                   {LANG_KEYS.map((k) => (
@@ -315,6 +350,7 @@ function SceneInspector() {
             </NativeSelect>
           </Row>
         </Section>
+        <ExperienceSettings />
         <Section title="场景文件">
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" size="sm" onClick={exportScene}><Download />导出 JSON</Button>

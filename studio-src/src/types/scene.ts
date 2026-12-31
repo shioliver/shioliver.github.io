@@ -6,8 +6,10 @@ export type Vec3 = [number, number, number];
 
 export type EnterType = 'none' | 'fade' | 'pop' | 'rise' | 'drop' | 'spin' | 'unfold';
 export type LoopType = 'none' | 'bob' | 'spin' | 'pulse' | 'sway';
-export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link';
-export type ObjectType = 'image' | 'label';
+export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link' | 'sound';
+export type ObjectType = 'image' | 'label' | 'model' | 'video' | 'gif';
+/** 素材类型：图片 / 3D 模型（GLB）/ 视频 / GIF 动图 / 音频 */
+export type AssetKind = 'image' | 'model' | 'video' | 'gif' | 'audio';
 
 export interface Asset {
   id: string;
@@ -19,6 +21,8 @@ export interface Asset {
   /** 文件内容哈希，用来判断识别数据是否需要重新生成 */
   hash: string;
   size?: number;
+  /** 缺省为 image */
+  kind?: AssetKind;
 }
 
 export interface ObjectAnim {
@@ -39,6 +43,8 @@ export interface ObjectClick {
   /** 显示 / 隐藏的目标物体 id */
   targets: string[];
   url: string;
+  /** 点击播放的音效（音频素材 id） */
+  sound: string;
 }
 
 /**
@@ -63,6 +69,43 @@ export interface SceneObject {
   list: boolean;
   anim: ObjectAnim;
   click: ObjectClick;
+  /** 视频 / 模型的播放设置 */
+  media: ObjectMedia;
+  /** 关键帧（第 0 秒 = 物体本身的位置），按时间排序 */
+  keyframes: Keyframe[];
+  /** 关键帧播完后循环 */
+  kfLoop: boolean;
+}
+
+export interface ObjectMedia {
+  loop: boolean;
+  muted: boolean;
+  /** 抠像颜色（#RRGGBB），空 = 不抠像 */
+  chroma: string;
+  /** 抠像容差 0~1 */
+  similarity: number;
+  /** 自动播放模型自带的动画 */
+  modelAnim: boolean;
+}
+
+export interface Keyframe {
+  /** 秒，从出场延迟结束后开始计 */
+  t: number;
+  position: Vec3;
+  rotation: Vec3;
+  scale: Vec3;
+}
+
+/** 进入 AR 之前的落地页 */
+export interface Landing {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  button: string;
+  /** 主题色 #RRGGBB */
+  theme: string;
+  /** 背景图素材 id */
+  bg: string;
 }
 
 export interface Spot {
@@ -78,6 +121,11 @@ export interface SceneSettings {
   name: string;
   /** 海报打印宽度（米），用于换算实际尺寸 */
   printWidth: number;
+  landing: Landing;
+  /** 背景音乐（音频素材 id） */
+  bgm: string;
+  /** 手机端显示拍照按钮 */
+  photo: boolean;
 }
 
 export interface SceneTarget {

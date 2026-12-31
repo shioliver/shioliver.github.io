@@ -28,3 +28,21 @@
 - 演示阶段：浏览器直接调用 OpenAI 兼容的 `/chat/completions`（默认 GPT-6.3，DeepSeek 已预留），Key 只存在用户本机浏览器。代码在 `src/features/agent/`。
 - 正式上线：后端提供代理 `POST /api/llm/chat/completions`，请求体原样转发给模型（LiteLLM 即可），Key 保存在后端。前端在「模型接口」页把接口地址改成 `/api/llm`，Key 填任意值或由后端忽略即可，代码不用改。
 - Agent 只通过工具修改场景（plan_ar_scene、translate_items、update_object、add_label、add_image、remove_object、set_narration、set_title），提示词和工具定义见 `src/features/agent/prompts.ts`。
+
+
+## 2027-01 新增字段（对标 Kivicube）
+
+后端保存场景时原样存取即可，前端会自动补默认值。
+
+| 位置 | 字段 | 说明 |
+|---|---|---|
+| Asset | `kind` | `image` / `gif` / `video` / `model`（GLB）/ `audio`，上传接口表单新增 `kind` |
+| SceneObject | `type` | 新增 `model` / `video` / `gif` |
+| SceneObject | `media` | `{ loop, muted, chroma, similarity, modelAnim }` 视频循环、静音、抠像颜色与容差、模型动画 |
+| SceneObject | `keyframes` / `kfLoop` | 关键帧 `[{ t, position, rotation, scale }]`，第 0 秒为物体本身位置 |
+| SceneObject.click | `action: 'sound'`、`sound` | 点击播放音效（音频素材 id） |
+| SceneSettings | `landing` | 落地页 `{ enabled, title, subtitle, button, theme, bg }` |
+| SceneSettings | `bgm` / `photo` | 背景音乐素材 id；是否显示拍照分享按钮 |
+| AnalyticsEvent | `type` | 新增 `photo`、`float_open` |
+
+纯网页版（无后端）发布：作品写入 GitHub 仓库 `works/<slug>/`（scene.json、a/素材、targets.mind），合集写入 `works/c-<slug>/`（collection.json、targets.mind）。接入后端后可改为对象存储。

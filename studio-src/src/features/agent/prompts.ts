@@ -15,7 +15,8 @@ ${vision
 2. narration_zh 是 60~110 字口语化讲解，第一句点明“这里是……”。不要编造具体年份、数字、荣誉，除非用户描述里给了。
 3. u、v 是热点在识别图上的位置（0~1，左上角为原点，u 向右，v 向下）。${vision ? '按你在识别图上看到的真实位置填写，标在该地点的中心。' : '用户没说位置时，均匀分布在 0.15~0.85 之间，彼此至少间隔 0.18。'}
 4. intro 是扫到识别图后自动播放的开场讲解，40~80 字。
-5. 只调用一次 plan_ar_scene 工具。`;
+5. landing 是进入 AR 前的落地页文案：subtitle 一句话介绍（20 字以内），button 按钮文字（8 字以内），theme 选一个与识别图协调的主题色。
+6. 只调用一次 plan_ar_scene 工具。`;
 }
 
 export const PLAN_TOOL: ToolDef = {
@@ -52,6 +53,7 @@ export const PLAN_TOOL: ToolDef = {
           properties: { image: { type: 'integer' }, u: { type: 'number' }, v: { type: 'number' }, size: { type: 'number', description: '宽度占识别图宽度的比例，0.1~0.5' } },
         },
       },
+      landing: { type: 'object', properties: { subtitle: { type: 'string' }, button: { type: 'string' }, theme: { type: 'string', description: '#RRGGBB' } } },
       style: {
         type: 'object',
         properties: {
@@ -78,12 +80,16 @@ export const TRANSLATE_TOOL: ToolDef = {
 export const EDIT_SYSTEM = `你是 AR 场景编辑 Agent，根据用户的自然语言修改当前 AR 场景。
 坐标：u、v 是在识别图上的位置（0~1，左上为原点）；height 是离开识别图的高度（识别图宽度为 1）；scale 是宽度占识别图宽度的比例。
 出场动画 enter：none/fade/pop/rise/drop/spin/unfold；循环动画 loop：none/bob/spin/pulse/sway。
-点击动作 click：none（无）/card（弹出卡片并讲解）/narrate（播放讲解）/show/hide/toggle（显示、隐藏其他物体）/link（打开链接）。
+点击动作 click：none（无）/card（弹出卡片并讲解）/narrate（播放讲解）/show/hide/toggle（显示、隐藏其他物体）/link（打开链接）/sound（播放音效，sound 填音频素材）。
+物体类型：image 图片、label 标签、model 3D 模型（GLB）、video 视频、gif 动图。素材 kind 表示素材类型，audio 是音频。
+关键帧：set_keyframes 让物体按时间移动、旋转、缩放；第 0 秒是物体本身的位置，t 单位为秒。
+体验设置：set_experience 设置落地页（进入 AR 前的封面，标题、简介、按钮文字、主题色、背景图）、背景音乐、是否显示拍照按钮。
 规则：
 1. 用工具完成修改，可以一次调用多个工具；改完后用一两句中文告诉用户改了什么。
 2. 修改讲解时，作品有几种语言，就在 set_narration 里同时给出几种语言的文字。
 3. 要求含糊时，按最常见的理解去做，并在回复里说明你的理解。
-4. 不要删除或改动用户没提到的物体。`;
+4. 不要删除或改动用户没提到的物体。
+5. 放视频、模型、GIF 用 add_media；放普通图片用 add_image。`;
 
 const objRef = { type: 'string', description: '物体 id 或名称' };
 const lang5 = { type: 'object', properties: { zh: { type: 'string' }, en: { type: 'string' }, fr: { type: 'string' }, pt: { type: 'string' }, ar: { type: 'string' } } };
@@ -102,6 +108,8 @@ export const EDIT_TOOLS: ToolDef[] = [
         visible: { type: 'boolean' }, opacity: { type: 'number' }, color: { type: 'string', description: '#RRGGBB' },
         click: { type: 'string' }, card: { type: 'string', description: '卡片素材 id' }, spot: { type: 'string', description: '讲解 id 或名称' },
         targets: { type: 'array', items: { type: 'string' } }, url: { type: 'string' },
+        sound: { type: 'string', description: '点击音效的音频素材 id 或名称' },
+        videoLoop: { type: 'boolean' }, videoMuted: { type: 'boolean' }, chroma: { type: 'string', description: '视频抠像颜色 #RRGGBB，空字符串 = 不抠像' }, modelAnim: { type: 'boolean' },
       },
     },
   },
@@ -122,4 +130,37 @@ export const EDIT_TOOLS: ToolDef[] = [
     parameters: { type: 'object', required: ['spot'], properties: { spot: { type: 'string', description: '讲解 id 或中文名称' }, name: lang5, text: lang5, makeIntro: { type: 'boolean', description: '设为开场讲解' } } },
   },
   { name: 'set_title', description: '修改作品名称', parameters: { type: 'object', required: ['title'], properties: { title: { type: 'string' } } } },
+  {
+    name: 'add_media',
+    description: '把视频、3D 模型或 GIF 素材放进场景',
+    parameters: { type: 'object', required: ['asset', 'u', 'v'], properties: { asset: { type: 'string' }, u: { type: 'number' }, v: { type: 'number' }, scale: { type: 'number' }, height: { type: 'number' } } },
+  },
+  {
+    name: 'set_keyframes',
+    description: '给物体设置关键帧动画（会替换原有关键帧）；frames 为空数组 = 清除',
+    parameters: {
+      type: 'object',
+      required: ['object', 'frames'],
+      properties: {
+        object: objRef,
+        loop: { type: 'boolean' },
+        frames: {
+          type: 'array',
+          items: { type: 'object', required: ['t'], properties: { t: { type: 'number' }, u: { type: 'number' }, v: { type: 'number' }, height: { type: 'number' }, scale: { type: 'number' }, rotationX: { type: 'number' }, rotationY: { type: 'number' }, rotationZ: { type: 'number' } } },
+        },
+      },
+    },
+  },
+  {
+    name: 'set_experience',
+    description: '设置落地页、背景音乐、拍照按钮（只填要改的字段）',
+    parameters: {
+      type: 'object',
+      properties: {
+        landingEnabled: { type: 'boolean' }, landingTitle: { type: 'string' }, landingSubtitle: { type: 'string' }, landingButton: { type: 'string' },
+        theme: { type: 'string', description: '#RRGGBB' }, landingBg: { type: 'string', description: '背景图素材 id 或名称，空字符串 = 不用' },
+        bgm: { type: 'string', description: '背景音乐素材 id 或名称，空字符串 = 关闭' }, photo: { type: 'boolean' },
+      },
+    },
+  },
 ];

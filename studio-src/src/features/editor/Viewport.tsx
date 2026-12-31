@@ -6,7 +6,7 @@ import { TransformControls } from 'three/examples/jsm/controls/TransformControls
 import { useEditorStore } from '@/stores/editor';
 import { createRuntime, DEG, isInteractive } from '@/features/scene/runtime';
 import type { Scene, SceneObject, Vec3 } from '@/types/scene';
-import { addImageObject, addLabelObject, DND_ASSET, DND_SPOT } from './actions';
+import { addAssetObject, addLabelObject, DND_ASSET, DND_SPOT } from './actions';
 
 export type CameraView = 'persp' | 'top' | 'phone';
 export interface ViewportHandle {
@@ -375,7 +375,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
         const at = apiRef.current?.groundAt(e.clientX, e.clientY) ?? [0, 0];
         const aid = e.dataTransfer.getData(DND_ASSET);
         const sp = e.dataTransfer.getData(DND_SPOT);
-        if (aid) addImageObject(aid, at);
+        if (aid) addAssetObject(aid, at);
         else if (e.dataTransfer.types.includes(DND_SPOT)) addLabelObject(sp === '_' ? '' : sp, at);
       }}
     >

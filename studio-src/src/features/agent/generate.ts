@@ -21,6 +21,7 @@ interface Plan {
   hotspots?: { name_zh?: string; icon?: string; u?: number; v?: number; narration_zh?: string; cardImage?: number; tag_zh?: string }[];
   standees?: { image?: number; u?: number; v?: number; size?: number }[];
   style?: { labelEnter?: string; labelLoop?: string; baseEnter?: string };
+  landing?: { subtitle?: string; button?: string; theme?: string };
 }
 const pick01 = (v: unknown, d: number) => {
   const n = Number(v);
@@ -81,13 +82,16 @@ export async function generateWork(cfg: ModelConfig, input: { prompt: string; im
   const assets: Record<string, Asset> = {};
   const assetIds: string[] = [];
   for (const im of images) {
-    const a = await api.uploadAsset(created.id, im.blob, { name: im.name, w: im.w, h: im.h });
-    const asset: Asset = { ...a, hash: a.hash || im.hash };
+    const a = await api.uploadAsset(created.id, im.blob, { name: im.name, w: im.w, h: im.h, kind: 'image' });
+    const asset: Asset = { ...a, kind: 'image', hash: a.hash || im.hash };
     assets[asset.id] = asset;
     assetIds.push(asset.id);
   }
   const targetId = assetIds[tIdx];
-  let scene: Scene = { ...created, settings: { name: title, printWidth: 0.6 }, assets, target: { asset: targetId, mindUrl: '', mindHash: '' }, narration: { intro: intro.text.zh ? 'intro' : '', spots }, objects: [] };
+  const lp = plan.landing || {};
+  const landing = { enabled: !!(lp.subtitle || lp.button), title, subtitle: (lp.subtitle || '').slice(0, 40), button: (lp.button || '').slice(0, 12), theme: /^#[0-9a-f]{6}$/i.test(lp.theme || '') ? (lp.theme as string) : '#1f6bff', bg: '' };
+  if (landing.enabled) notes.push(`已生成落地页：「${landing.subtitle || title}」`);
+  let scene: Scene = { ...created, settings: { name: title, printWidth: 0.6, landing, bgm: '', photo: true }, assets, target: { asset: targetId, mindUrl: '', mindHash: '' }, narration: { intro: intro.text.zh ? 'intro' : '', spots }, objects: [] };
   const st = plan.style || {};
   const objects: SceneObject[] = [
     normalizeObject({

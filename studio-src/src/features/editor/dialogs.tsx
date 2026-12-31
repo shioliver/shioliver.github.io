@@ -11,6 +11,9 @@ import { checkScene } from '@/features/scene/checks';
 import { findSpot } from '@/features/scene/runtime';
 import { ACTION_LABELS, TTS_TAGS } from '@/features/scene/constants';
 import { env, guideUrl } from '@/config/env';
+import { publishReady, usePublishStore } from '@/stores/publish';
+import { publishWorkToGitHub } from '@/lib/publish';
+import { useNavigate } from 'react-router-dom';
 import { errMsg } from '@/lib/utils';
 import type { SceneObject } from '@/types/scene';
 import type { PublishResult } from '@/types/api';
@@ -59,6 +62,9 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
   const [busy, setBusy] = useState(false);
   const [pct, setPct] = useState<number | null>(null);
   const [result, setResult] = useState<PublishResult | null>(null);
+  const [ghDone, setGhDone] = useState(false);
+  const pubCfg = usePublishStore();
+  const nav = useNavigate();
   const save = useSaveScene();
   const publish = usePublishScene();
   const scene = useEditorStore((s) => s.scene);
@@ -74,6 +80,7 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
     if (!s0) return;
     setBusy(true);
     setResult(null);
+    setGhDone(false);
     setLog([]);
     const add = (m: string) => setLog((l) => [...l, m]);
     try {
@@ -95,8 +102,15 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
       add('发布场景…');
       const res = await publish.mutateAsync(scene.id);
       useEditorStore.setState((st) => (st.scene ? { scene: { ...st.scene, status: 'published', publishedVersion: res.version, publishedAt: res.publishedAt } } : {}));
+      if (env.useMock) {
+        if (!publishReady(pubCfg)) throw new Error('还没有设置 GitHub 发布（仓库和令牌），手机暂时看不到。请先到「设置」里填写');
+        const latest = useEditorStore.getState().scene!;
+        await publishWorkToGitHub(pubCfg, latest, add, (d, n) => setPct(Math.round((d / n) * 100)));
+        setPct(null);
+        setGhDone(true);
+      }
       setResult(res);
-      add(`✅ 已发布 v${res.version}`);
+      add(`✅ 已发布 v${res.version}${env.useMock ? '，GitHub 大约 1 分钟后生效' : ''}`);
     } catch (e) {
       add('❌ ' + errMsg(e));
     } finally {
@@ -109,7 +123,14 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
       <DialogContent title="发布到手机导览" description="发布后，所有手机扫码看到的就是现在编辑的效果">
         {env.useMock ? (
-          <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-700">当前是演示模式：发布只在这台电脑的浏览器里生效。接好后端（VITE_USE_MOCK=false）后，发布会写入服务器，所有手机都能看到。</p>
+          publishReady(pubCfg) ? (
+            <p className="mb-3 rounded-2xl bg-brand-50 p-3 text-xs leading-relaxed text-brand-700">发布到 GitHub 仓库 {pubCfg.owner}/{pubCfg.repo} 的 {pubCfg.dir}/ 文件夹，所有手机扫码都能看到。</p>
+          ) : (
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-700">
+              还没有设置 GitHub 发布，手机暂时看不到你的作品。
+              <Button size="sm" variant="secondary" onClick={() => { onOpenChange(false); nav('/settings'); }}>去设置</Button>
+            </div>
+          )
         ) : null}
         <div className="space-y-1 rounded-2xl bg-ink p-4 font-mono text-xs text-slate-200">
           {log.length ? log.map((l, i) => <div key={i}>{l}</div>) : <div className="text-slate-400">点击「开始发布」：保存 → 生成识别数据（识别图变了才会生成）→ 发布</div>}
@@ -125,7 +146,20 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
             <div className="min-w-0 text-sm">
               <div className="font-semibold">手机扫码打开</div>
               <a className="break-all text-xs text-primary" href={url} target="_blank" rel="noreferrer">{url}</a>
+              {ghDone ? <div className="mt-1 text-[11px] text-muted-foreground">GitHub 需要大约 1 分钟生效，打不开就稍等再刷新</div> : null}
             </div>
+          </div>
+        ) : null}
+        {result ? (
+          <div className="mt-3 space-y-1.5">
+            <div className="text-xs font-semibold">嵌入到其他网页</div>
+            <textarea
+              readOnly
+              rows={3}
+              onFocus={(e) => e.currentTarget.select()}
+              className="w-full rounded-xl border bg-muted/50 p-2 font-mono text-[11px]"
+              value={`<iframe src="${url}" allow="camera; microphone; autoplay; gyroscope; accelerometer; fullscreen" style="width:100%;height:680px;border:0;border-radius:16px"></iframe>`}
+            />
           </div>
         ) : null}
         <DialogFooter>

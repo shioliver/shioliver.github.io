@@ -31,6 +31,9 @@ interface ModelState {
   settings: Record<ProviderId, ProviderSettings>;
   keys: Record<ProviderId, string>;
   remember: boolean;
+  /** 生成图片用的模型（OpenAI 兼容 /images/generations） */
+  imageModel: string;
+  setImageModel: (m: string) => void;
   setProvider: (p: ProviderId) => void;
   patch: (p: Partial<ProviderSettings>) => void;
   setKey: (k: string) => void;
@@ -47,6 +50,8 @@ export const useModelStore = create<ModelState>()(
       settings: { openai: fromPreset(PRESETS.openai), deepseek: fromPreset(PRESETS.deepseek), custom: fromPreset(PRESETS.custom) },
       keys: { ...EMPTY_KEYS },
       remember: true,
+      imageModel: 'gpt-image-1',
+      setImageModel: (imageModel) => set({ imageModel: imageModel.trim() }),
       setProvider: (provider) => set({ provider }),
       patch: (p) => {
         const { provider, settings } = get();
@@ -61,7 +66,7 @@ export const useModelStore = create<ModelState>()(
     }),
     {
       name: 'ar-studio-model',
-      partialize: (s) => ({ provider: s.provider, settings: s.settings, remember: s.remember, keys: s.remember ? s.keys : { ...EMPTY_KEYS } }),
+      partialize: (s) => ({ provider: s.provider, settings: s.settings, remember: s.remember, imageModel: s.imageModel, keys: s.remember ? s.keys : { ...EMPTY_KEYS } }),
     },
   ),
 );

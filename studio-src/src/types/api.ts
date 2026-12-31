@@ -42,12 +42,14 @@ export interface TargetUploadResult {
   mindUrl: string;
   mindHash: string;
 }
-export type AnalyticsEventType = 'open' | 'scan_success' | 'narration_play' | 'card_open' | 'lang_change';
+export type AnalyticsEventType = 'open' | 'scan_success' | 'narration_play' | 'card_open' | 'lang_change' | 'photo' | 'float_open';
 export interface AnalyticsEvent {
   sceneId: string;
   type: AnalyticsEventType;
   lang: LangKey;
   spotId?: string;
+  /** 毫秒时间戳（演示模式记录用） */
+  at?: number;
 }
 export type StatsRange = '7d' | '30d';
 export interface DailyPoint {
@@ -65,4 +67,6 @@ export interface SceneStats {
   daily: DailyPoint[];
   byLang: Record<LangKey, number>;
   topSpots: { spotId: string; plays: number }[];
+  cards?: number;
+  photos?: number;
 }

@@ -20,3 +20,4 @@ export function absoluteUrl(path: string) {
 export const guidePath = (slug: string) => `/guide/${slug}`;
 export const guideUrl = (slug: string) => absoluteUrl(guidePath(slug));
 export const assetBase = (p: string) => env.baseUrl + p.replace(/^\//, '');
+export const collectionUrl = (slug: string) => absoluteUrl(`/c/${slug}`);

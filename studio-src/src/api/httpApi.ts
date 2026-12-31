@@ -20,6 +20,7 @@ export const httpApi: ApiService = {
     fd.append('name', meta.name);
     fd.append('w', String(meta.w));
     fd.append('h', String(meta.h));
+    fd.append('kind', meta.kind || 'image');
     return http(`/scenes/${enc(sceneId)}/assets`, { method: 'POST', body: fd });
   },
   deleteAsset: (sceneId, assetId) => http(`/scenes/${enc(sceneId)}/assets/${enc(assetId)}`, { method: 'DELETE' }),

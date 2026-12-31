@@ -96,3 +96,46 @@ export async function pingModel(cfg: ModelConfig) {
   const r = await chat(cfg, { messages: [{ role: 'user', content: '只回复两个字：可用' }], maxTokens: 300 });
   return { ms: Math.round(performance.now() - t0), reply: r.content.trim().slice(0, 40) };
 }
+
+/** 生成图片（OpenAI 兼容 /images/generations），返回 PNG 二进制 */
+export async function generateImage(cfg: ModelConfig, model: string, prompt: string, opts: { transparent?: boolean; size?: string } = {}): Promise<Blob> {
+  if (!cfg.apiKey) throw new LlmError('还没有填写 API Key，请先到「模型接口」页面设置');
+  const body: Json = { model: model || 'gpt-image-1', prompt, n: 1, size: opts.size || '1024x1024' };
+  if (opts.transparent) body.background = 'transparent';
+  let res: Response;
+  try {
+    res = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/images/generations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new LlmError('连不上图片接口：请检查网络或接口地址');
+  }
+  const text = await res.text();
+  let data: Json | null = null;
+  try {
+    data = JSON.parse(text) as Json;
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    const err = (data?.error as Json | undefined)?.message;
+    throw new LlmError(`图片接口报错（${res.status}）：${typeof err === 'string' ? err : text.slice(0, 200)}`);
+  }
+  const item = (data?.data as Json[] | undefined)?.[0];
+  if (item && typeof item.b64_json === 'string') {
+    const bin = atob(item.b64_json);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: 'image/png' });
+  }
+  if (item && typeof item.url === 'string') {
+    try {
+      return await (await fetch(item.url)).blob();
+    } catch {
+      throw new LlmError('图片已生成，但下载失败（图片地址不允许浏览器直接读取）');
+    }
+  }
+  throw new LlmError('图片接口没有返回图片');
+}

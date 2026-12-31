@@ -1,4 +1,4 @@
-import type { Asset, Scene } from '@/types/scene';
+import type { Asset, AssetKind, Scene } from '@/types/scene';
 import type {
   AnalyticsEvent, CreateSceneRequest, LoginRequest, LoginResponse, PublishResult, SceneStats, SceneSummary, StatsRange, TargetUploadResult, User,
 } from '@/types/api';
@@ -14,7 +14,7 @@ export interface ApiService {
   deleteScene(id: string): Promise<void>;
   publishScene(id: string): Promise<PublishResult>;
   getPublishedScene(slug: string): Promise<Scene>;
-  uploadAsset(sceneId: string, file: Blob, meta: { name: string; w: number; h: number }): Promise<Asset>;
+  uploadAsset(sceneId: string, file: Blob, meta: { name: string; w: number; h: number; kind?: AssetKind }): Promise<Asset>;
   deleteAsset(sceneId: string, assetId: string): Promise<void>;
   uploadTargetMind(sceneId: string, data: Uint8Array, hash: string): Promise<TargetUploadResult>;
   getStats(sceneId: string, range: StatsRange): Promise<SceneStats>;

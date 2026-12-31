@@ -7,6 +7,7 @@ import { loadTemplateScene } from '@/features/templates/templates';
 import { blobToDataUrl, hashString } from '@/lib/image';
 import { kv } from '@/lib/kv';
 import { ApiError } from './http';
+import { fetchPublishedScene } from '@/lib/publish';
 
 const P = 'mock2:';
 const K = {
@@ -87,17 +88,20 @@ export const mockApi: ApiService = {
     return { id, slug: s.slug, version, publishedAt };
   },
   async getPublishedScene(slug) {
+    const remote = await fetchPublishedScene(slug).catch(() => null);
     const s = await kv.get<Scene>(K.pub(slug));
+    // 网站上的版本和本机发布的版本，谁新用谁（刚发布时 GitHub 还没生效，本机先能看到）
+    if (remote && (!s || (remote.publishedAt || '') >= (s.publishedAt || ''))) return remote;
     if (s) return normalizeScene(s);
     if (slug === 'chuancun') {
       const t = await loadTemplateScene('chuancun');
       return { ...t, slug: 'chuancun', status: 'published' };
     }
-    throw new ApiError(404, '这个作品还没有发布（演示模式下只能在发布它的浏览器里看到）');
+    throw new ApiError(404, '这个作品还没有发布到网站，或者刚发布还没生效（大约 1 分钟后刷新）');
   },
   async uploadAsset(_sceneId, file, meta) {
     const src = await blobToDataUrl(file);
-    return { id: newId('img'), name: meta.name, src, w: meta.w, h: meta.h, hash: hashString(src), size: file.size };
+    return { id: newId('a'), name: meta.name, src, w: meta.w, h: meta.h, hash: hashString(src), size: file.size, kind: meta.kind || 'image' };
   },
   async deleteAsset() {
     /* 演示模式无需处理 */
@@ -108,17 +112,27 @@ export const mockApi: ApiService = {
   },
   async getStats(sceneId, range): Promise<SceneStats> {
     const days = range === '30d' ? 30 : 7;
-    const events = ((await kv.get<AnalyticsEvent[]>(K.events)) || []).filter((e) => e.sceneId === sceneId);
+    const since = Date.now() - days * 864e5;
+    const events = ((await kv.get<AnalyticsEvent[]>(K.events)) || []).filter((e) => e.sceneId === sceneId && (e.at ?? Date.now()) >= since);
     const count = (t: AnalyticsEvent['type']) => events.filter((e) => e.type === t).length;
     const daily = Array.from({ length: days }, (_, i) => ({ date: new Date(Date.now() - (days - 1 - i) * 864e5).toISOString().slice(0, 10), scans: 0, plays: 0 }));
-    daily[days - 1].scans = count('scan_success');
-    daily[days - 1].plays = count('narration_play');
-    const byLang = Object.fromEntries(LANG_KEYS.map((k) => [k, events.filter((e) => e.lang === k).length])) as Record<LangKey, number>;
-    return { range, scans: count('scan_success'), scanSuccessRate: 1, visitors: count('open'), plays: count('narration_play'), avgDwellSec: 0, daily, byLang, topSpots: [] };
+    events.forEach((e) => {
+      const d = new Date(e.at ?? Date.now()).toISOString().slice(0, 10);
+      const row = daily.find((x) => x.date === d);
+      if (!row) return;
+      if (e.type === 'scan_success') row.scans++;
+      if (e.type === 'narration_play') row.plays++;
+    });
+    const byLang = Object.fromEntries(LANG_KEYS.map((k) => [k, events.filter((e) => e.lang === k && (e.type === 'open' || e.type === 'lang_change')).length])) as Record<LangKey, number>;
+    const spotCount = new Map<string, number>();
+    events.filter((e) => e.type === 'narration_play' && e.spotId).forEach((e) => spotCount.set(e.spotId!, (spotCount.get(e.spotId!) || 0) + 1));
+    const topSpots = [...spotCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([spotId, plays]) => ({ spotId, plays }));
+    const opens = count('open');
+    return { range, scans: count('scan_success'), scanSuccessRate: opens ? Math.min(1, count('scan_success') / opens) : 0, visitors: opens, plays: count('narration_play'), avgDwellSec: 0, daily, byLang, topSpots, cards: count('card_open'), photos: count('photo') };
   },
   async track(evt) {
     const list = (await kv.get<AnalyticsEvent[]>(K.events)) || [];
-    list.push(evt);
+    list.push({ ...evt, at: evt.at ?? Date.now() });
     await kv.set(K.events, list.slice(-2000));
   },
 };

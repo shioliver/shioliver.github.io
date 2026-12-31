@@ -4,7 +4,9 @@
    所以编辑器里的摆放 = 扫码后看到的效果。
    ===================================================================== */
 import * as THREE from 'three';
-import type { LangKey, Scene, SceneObject, Spot } from '@/types/scene';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createGifPlayer, type GifPlayer } from './gif';
+import type { Keyframe, LangKey, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const DEG = Math.PI / 180;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -22,18 +24,27 @@ export interface RuntimeOptions {
 }
 interface Item {
   def: SceneObject;
+  /** 外层：位置 / 旋转 / 缩放 */
   g: THREE.Group;
+  /** 平面类物体（图片、标签、视频、GIF）用的网格 */
   mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
+  mat: THREE.MeshBasicMaterial | THREE.ShaderMaterial;
   aspect: number;
   key: string;
   shown: boolean;
   startAt: number;
   ownMap: boolean;
+  /** 3D 模型 */
+  model?: THREE.Object3D;
+  mixer?: THREE.AnimationMixer;
+  video?: HTMLVideoElement;
+  gif?: GifPlayer;
+  disposeMedia?: () => void;
 }
 
 export const findSpot = (scene: Scene, id?: string): Spot | undefined => (id ? scene.narration.spots.find((s) => s.id === id) : undefined);
 export const isInteractive = (d: SceneObject) => d.click.action !== 'none' || !!d.click.spot;
+export const isPlaneType = (t: SceneObject['type']) => t !== 'model';
 
 export function objectLabel(scene: Scene, d: SceneObject, lang: LangKey) {
   const sp = findSpot(scene, d.click.spot);
@@ -90,6 +101,41 @@ export function labelCanvas(text: string, icon: string, color: string, active: b
   return c;
 }
 
+const CHROMA_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const CHROMA_FS = `uniform sampler2D map; uniform vec3 keyColor; uniform float similarity; uniform float opacity; varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(map, vUv);
+  float d = distance(c.rgb, keyColor);
+  float a = smoothstep(similarity, similarity + 0.12, d);
+  gl_FragColor = vec4(c.rgb, c.a * a * opacity);
+  #include <colorspace_fragment>
+}`;
+function chromaMaterial(tex: THREE.Texture, color: string, similarity: number) {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex }, keyColor: { value: new THREE.Color(color) }, similarity: { value: similarity }, opacity: { value: 1 } },
+    vertexShader: CHROMA_VS, fragmentShader: CHROMA_FS, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+  });
+}
+
+const smooth = (x: number) => x * x * (3 - 2 * x);
+const lerp3 = (a: Vec3, b: Vec3, k: number): Vec3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+/** 关键帧插值：第 0 秒是物体本身的位置 */
+export function sampleKeyframes(d: SceneObject, t: number): { position: Vec3; rotation: Vec3; scale: Vec3 } {
+  const kfs: Keyframe[] = [{ t: 0, position: d.position, rotation: d.rotation, scale: d.scale }, ...d.keyframes];
+  const total = kfs[kfs.length - 1].t;
+  let tt = Math.max(0, t);
+  if (total > 0) tt = d.kfLoop ? tt % total : Math.min(tt, total);
+  for (let i = 1; i < kfs.length; i++) {
+    if (tt <= kfs[i].t) {
+      const a = kfs[i - 1], b = kfs[i];
+      const k = smooth(clamp((tt - a.t) / Math.max(1e-4, b.t - a.t), 0, 1));
+      return { position: lerp3(a.position, b.position, k), rotation: lerp3(a.rotation, b.rotation, k), scale: lerp3(a.scale, b.scale, k) };
+    }
+  }
+  const last = kfs[kfs.length - 1];
+  return { position: last.position, rotation: last.rotation, scale: last.scale };
+}
+
 export function createRuntime(initial: Scene, opts: RuntimeOptions) {
   let scene = initial;
   const getLang = opts.getLang ?? (() => 'zh' as LangKey);
@@ -98,11 +144,14 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
   const items = new Map<string, Item>();
   const loader = new THREE.TextureLoader();
   loader.setCrossOrigin('anonymous');
+  const gltf = new GLTFLoader();
+  gltf.setCrossOrigin('anonymous');
   const cache = new Map<string, { t: THREE.Texture | null; cbs: ((t: THREE.Texture) => void)[] }>();
   const geo = new THREE.PlaneGeometry(1, 1);
   const Z = new THREE.Vector3(0, 0, 1);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qz = new THREE.Quaternion();
   let t0 = performance.now();
+  let lastNow = performance.now();
   let playing = opts.mode === 'play';
   let activeId = '';
 
@@ -128,57 +177,192 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     it.aspect = r || 1;
     it.mesh.scale.set(1, it.aspect, 1);
   }
+  function setOpacity(it: Item, v: number) {
+    if (it.model) {
+      it.model.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => {
+          const base = (mm.userData.baseOpacity as number | undefined) ?? (mm.userData.baseOpacity = mm.opacity);
+          mm.transparent = v < 0.999 || mm.userData.wasTransparent === true;
+          mm.opacity = base * v;
+        });
+      });
+      return;
+    }
+    if (it.mat instanceof THREE.ShaderMaterial) it.mat.uniforms.opacity.value = v;
+    else it.mat.opacity = v;
+  }
+  function clearMedia(it: Item) {
+    it.disposeMedia?.();
+    it.disposeMedia = undefined;
+    it.video = undefined;
+    it.gif = undefined;
+    it.mixer = undefined;
+    if (it.model) {
+      it.g.remove(it.model);
+      it.model = undefined;
+    }
+    it.mesh.visible = true;
+  }
+  function useBasic(it: Item) {
+    if (!(it.mat instanceof THREE.MeshBasicMaterial)) {
+      it.mat.dispose();
+      it.mat = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, alphaTest: 0.02 });
+      it.mesh.material = it.mat;
+    }
+    return it.mat as THREE.MeshBasicMaterial;
+  }
   function content(it: Item) {
     const d = it.def;
     if (d.type === 'label') {
       const L = objectLabel(scene, d, getLang());
       const act = activeId === d.id;
-      const key = `${L.text}|${L.icon}|${L.color}|${act}`;
+      const key = `label|${L.text}|${L.icon}|${L.color}|${act}`;
       if (key === it.key) return;
+      if (!it.key.startsWith('label|')) clearMedia(it);
       it.key = key;
+      const mat = useBasic(it);
       const c = labelCanvas(L.text, L.icon, L.color, act);
       const tx = new THREE.CanvasTexture(c);
       tx.colorSpace = THREE.SRGBColorSpace;
       tx.anisotropy = 4;
-      if (it.mat.map && it.ownMap) it.mat.map.dispose();
-      it.mat.map = tx;
+      if (mat.map && it.ownMap) mat.map.dispose();
+      mat.map = tx;
       it.ownMap = true;
-      it.mat.depthTest = false;
+      mat.depthTest = false;
       it.mesh.renderOrder = 10;
-      it.mat.color.set(0xffffff);
-      it.mat.needsUpdate = true;
+      mat.color.set(0xffffff);
+      mat.needsUpdate = true;
       setAspect(it, c.height / c.width);
       return;
     }
     const aid = d.asset;
     const a = scene.assets[aid];
     it.mesh.renderOrder = 0;
-    it.mat.depthTest = true;
+    const key = a ? `${d.type}|${a.src}|${d.media.chroma}|${d.media.similarity}|${d.media.muted}|${d.media.loop}|${d.media.modelAnim}` : 'missing';
+    if (key === it.key) return;
+    clearMedia(it);
+    it.key = key;
     if (!a) {
-      it.mat.map = null;
-      it.mat.color.set(0xcbd5e1);
-      it.mat.needsUpdate = true;
+      const mat = useBasic(it);
+      mat.map = null;
+      mat.color.set(0xcbd5e1);
+      mat.needsUpdate = true;
       return;
     }
-    if (it.key === a.src) return;
-    it.key = a.src;
-    it.mat.color.set(0xffffff);
+    if (d.type === 'model') {
+      it.mesh.visible = false;
+      let alive = true;
+      it.disposeMedia = () => { alive = false; };
+      gltf.load(a.src, (res) => {
+        if (!alive || items.get(d.id) !== it) return;
+        const inner = res.scene;
+        const box = new THREE.Box3().setFromObject(inner);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const k = 1 / Math.max(1e-6, size.x, size.y, size.z);
+        const holder = new THREE.Group();
+        inner.position.set(-center.x, -box.min.y, -center.z);
+        holder.add(inner);
+        holder.scale.setScalar(k);
+        holder.traverse((o) => {
+          o.userData.owner = d.id;
+          const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+          (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => { mm.userData.wasTransparent = mm.transparent; });
+        });
+        it.model = holder;
+        it.g.add(holder);
+        if (res.animations.length && d.media.modelAnim) {
+          const mixer = new THREE.AnimationMixer(inner);
+          res.animations.forEach((clip) => mixer.clipAction(clip).play());
+          it.mixer = mixer;
+        }
+        it.disposeMedia = () => {
+          holder.traverse((o) => {
+            const mesh = o as THREE.Mesh;
+            mesh.geometry?.dispose?.();
+          });
+        };
+      }, undefined, () => undefined);
+      return;
+    }
+    if (d.type === 'video') {
+      const v = document.createElement('video');
+      v.crossOrigin = 'anonymous';
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      v.muted = d.media.muted || !playing;
+      v.loop = d.media.loop;
+      v.preload = 'auto';
+      v.src = a.src;
+      const vt = new THREE.VideoTexture(v);
+      vt.colorSpace = THREE.SRGBColorSpace;
+      if (d.media.chroma) {
+        it.mat.dispose();
+        it.mat = chromaMaterial(vt, d.media.chroma, d.media.similarity);
+        it.mesh.material = it.mat;
+      } else {
+        const mat = useBasic(it);
+        mat.map = vt;
+        mat.color.set(0xffffff);
+        mat.needsUpdate = true;
+      }
+      it.ownMap = true;
+      if (a.w && a.h) setAspect(it, a.h / a.w);
+      v.addEventListener('loadedmetadata', () => { if (v.videoWidth) setAspect(it, v.videoHeight / v.videoWidth); });
+      it.video = v;
+      it.disposeMedia = () => {
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+        vt.dispose();
+      };
+      return;
+    }
+    if (d.type === 'gif') {
+      const mat = useBasic(it);
+      let alive = true;
+      it.disposeMedia = () => { alive = false; };
+      if (a.w && a.h) setAspect(it, a.h / a.w);
+      createGifPlayer(a.src).then((p) => {
+        if (!alive || items.get(d.id) !== it) return p?.dispose();
+        if (!p) return;
+        const ct = new THREE.CanvasTexture(p.canvas);
+        ct.colorSpace = THREE.SRGBColorSpace;
+        mat.map = ct;
+        mat.color.set(0xffffff);
+        mat.needsUpdate = true;
+        it.ownMap = true;
+        p.onFrame = () => { ct.needsUpdate = true; };
+        setAspect(it, p.canvas.height / Math.max(1, p.canvas.width));
+        it.gif = p;
+        it.disposeMedia = () => { p.dispose(); ct.dispose(); };
+      });
+      return;
+    }
+    const mat = useBasic(it);
+    mat.depthTest = true;
+    mat.color.set(0xffffff);
     if (a.w && a.h) setAspect(it, a.h / a.w);
     tex(a.src, (t) => {
-      if (it.def.asset !== aid || items.get(d.id) !== it) return;
-      if (it.ownMap && it.mat.map) it.mat.map.dispose();
-      it.mat.map = t;
+      if (it.def.asset !== aid || items.get(d.id) !== it || it.key !== key) return;
+      if (it.ownMap && mat.map) mat.map.dispose();
+      mat.map = t;
       it.ownMap = false;
-      it.mat.needsUpdate = true;
+      mat.needsUpdate = true;
       const im = t.image as HTMLImageElement | undefined;
       if (im && im.width) setAspect(it, im.height / im.width);
     });
   }
+  function apply(it: Item, p: Vec3, r: Vec3, s: Vec3) {
+    it.g.position.set(p[0], p[1], p[2]);
+    it.g.rotation.set(r[0] * DEG, r[1] * DEG, r[2] * DEG);
+    it.g.scale.set(s[0] || 1e-3, s[1] || 1e-3, s[2] || 1e-3);
+  }
   function base(it: Item) {
     const d = it.def;
-    it.g.position.set(d.position[0], d.position[1], d.position[2]);
-    it.g.rotation.set(d.rotation[0] * DEG, d.rotation[1] * DEG, d.rotation[2] * DEG);
-    it.g.scale.set(d.scale[0] || 1e-3, d.scale[1] || 1e-3, d.scale[2] || 1e-3);
+    apply(it, d.position, d.rotation, d.scale);
   }
   function build(def: SceneObject) {
     const g = new THREE.Group();
@@ -205,28 +389,54 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       it.g.quaternion.multiply(qz);
     }
   }
+  function media(it: Item, on: boolean, dt: number) {
+    if (it.video) {
+      if (on && it.video.paused) {
+        it.video.muted = it.def.media.muted || !playing;
+        it.video.play().catch(() => {
+          if (!it.video) return;
+          it.video.muted = true;
+          it.video.play().catch(() => undefined);
+        });
+      } else if (!on && !it.video.paused) it.video.pause();
+    }
+    if (on) {
+      it.gif?.tick(dt);
+      it.mixer?.update(dt);
+    }
+  }
   function update(now: number, cam?: THREE.Camera) {
     const t = (now - t0) / 1000;
+    const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
     items.forEach((it) => {
       const d = it.def, A = d.anim;
       if (!playing) {
         it.g.visible = true;
-        it.mat.opacity = (d.opacity ?? 1) * (d.visible === false ? 0.35 : 1);
+        setOpacity(it, (d.opacity ?? 1) * (d.visible === false ? 0.35 : 1));
         if (d.billboard && cam) face(it, cam, 0);
+        media(it, true, dt);
         return;
       }
       if (!it.shown) {
         it.g.visible = false;
+        media(it, false, dt);
         return;
       }
       const local = t - it.startAt - (A.delay || 0);
       const hasEnter = A.enter && A.enter !== 'none';
       if (hasEnter && local < 0) {
         it.g.visible = false;
+        media(it, false, dt);
         return;
       }
       it.g.visible = true;
-      base(it);
+      media(it, true, dt);
+      const lt = Math.max(0, local);
+      if (d.keyframes.length) {
+        const k = sampleKeyframes(d, lt);
+        apply(it, k.position, k.rotation, k.scale);
+      } else base(it);
       const p = hasEnter ? clamp(local / Math.max(0.05, A.duration || 0.6), 0, 1) : 1;
       let op = 1, s = 1, dz = 0, rz = 0;
       switch (hasEnter ? A.enter : 'none') {
@@ -235,10 +445,10 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
         case 'rise': dz = -(1 - easeOut(p)) * 0.25; op = clamp(p * 2, 0, 1); break;
         case 'drop': dz = (1 - easeOut(p)) * 0.35; op = clamp(p * 2, 0, 1); break;
         case 'spin': rz = (1 - easeOut(p)) * -Math.PI * 1.2; s = 0.3 + 0.7 * easeOutBack(p); op = clamp(p * 2.5, 0, 1); break;
-        case 'unfold': it.g.rotation.x = d.rotation[0] * DEG * easeOutBack(p); op = clamp(p * 3, 0, 1); break;
+        case 'unfold': if (p < 1) it.g.rotation.x = d.rotation[0] * DEG * easeOutBack(p); op = clamp(p * 3, 0, 1); break;
         default: break;
       }
-      const lt = Math.max(0, local), sp = A.speed || 1, am = A.amp ?? 1;
+      const sp = A.speed || 1, am = A.amp ?? 1;
       switch (A.loop) {
         case 'bob': dz += Math.sin(lt * 2.2 * sp) * 0.015 * am; break;
         case 'spin': rz += lt * 1.2 * sp; break;
@@ -253,7 +463,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
         qz.setFromAxisAngle(Z, rz);
         it.g.quaternion.premultiply(qz);
       }
-      it.mat.opacity = (d.opacity ?? 1) * op;
+      setOpacity(it, (d.opacity ?? 1) * op);
     });
   }
   function start() {
@@ -262,6 +472,10 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     items.forEach((it) => {
       it.shown = it.def.visible !== false;
       it.startAt = 0;
+      if (it.video) {
+        it.video.currentTime = 0;
+        it.video.muted = it.def.media.muted;
+      }
     });
   }
   function stop() {
@@ -269,27 +483,39 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     items.forEach((it) => {
       base(it);
       it.g.visible = true;
+      if (it.video) it.video.muted = true;
     });
   }
   function setShown(id: string, v: boolean) {
     const it = items.get(id);
     if (!it) return;
     it.shown = v;
-    if (v) it.startAt = (performance.now() - t0) / 1000;
+    if (v) {
+      it.startAt = (performance.now() - t0) / 1000;
+      if (it.video) it.video.currentTime = 0;
+    }
+  }
+  function ownerOf(o: THREE.Object3D | null): Item | undefined {
+    let cur: THREE.Object3D | null = o;
+    while (cur) {
+      const id = cur.userData.id as string | undefined;
+      if (id && items.get(id)?.g === cur) return items.get(id);
+      cur = cur.parent;
+    }
+    return undefined;
   }
   function pick(ray: THREE.Raycaster, all = false): SceneObject | null {
-    const ms: THREE.Object3D[] = [];
+    const gs: THREE.Object3D[] = [];
     items.forEach((it) => {
-      if (all || (it.g.visible && it.shown)) ms.push(it.mesh);
+      if (all || (it.g.visible && it.shown)) gs.push(it.g);
     });
-    const hits = ray.intersectObjects(ms, false);
-    if (!hits.length) return null;
-    if (all) return items.get(String(hits[0].object.userData.id))?.def ?? null;
-    const h = hits.find((x) => {
-      const it = items.get(String(x.object.userData.id));
-      return !!it && isInteractive(it.def);
-    });
-    return h ? items.get(String(h.object.userData.id))?.def ?? null : null;
+    const hits = ray.intersectObjects(gs, true).filter((h) => h.object.visible);
+    for (const h of hits) {
+      const it = ownerOf(h.object);
+      if (!it) continue;
+      if (all || isInteractive(it.def)) return it.def;
+    }
+    return null;
   }
   function trigger(def: SceneObject, at?: TapPoint) {
     const c = def.click;
@@ -304,8 +530,9 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
   function remove(id: string) {
     const it = items.get(id);
     if (!it) return;
+    clearMedia(it);
     root.remove(it.g);
-    if (it.ownMap && it.mat.map) it.mat.map.dispose();
+    if (it.ownMap && it.mat instanceof THREE.MeshBasicMaterial && it.mat.map) it.mat.map.dispose();
     it.mat.dispose();
     items.delete(id);
   }
@@ -320,9 +547,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       const it = items.get(d.id);
       if (!it) build(d);
       else if (it.def !== d) {
-        const assetChanged = it.def.asset !== d.asset || it.def.type !== d.type;
         it.def = d;
-        if (assetChanged) it.key = '';
         if (d.type === 'label') it.key = '';
         content(it);
         if (!playing) base(it);
@@ -346,6 +571,10 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       if (it.def.type === 'label') content(it);
     });
   }
+  /** 暂停所有视频（页面切到后台、离开 AR 时） */
+  function pauseMedia() {
+    items.forEach((it) => it.video?.pause());
+  }
   function dispose() {
     [...items.keys()].forEach(remove);
     cache.forEach((e) => e.t?.dispose());
@@ -364,6 +593,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     sync,
     refreshLabels,
     setActive,
+    pauseMedia,
     dispose,
     isPlaying: () => playing,
     itemOf: (id: string) => items.get(id),

@@ -1,5 +1,5 @@
 /* 编辑 Agent：用自然语言修改当前场景。在场景副本上执行工具，结果整体交给编辑器（可撤销） */
-import type { LangKey, Scene, SceneObject } from '@/types/scene';
+import type { LangKey, Scene, SceneObject, Vec3 } from '@/types/scene';
 import { LANG_KEYS } from '@/types/scene';
 import { normalizeObject, newId } from '@/features/scene/normalize';
 import { findSpot } from '@/features/scene/runtime';
@@ -15,7 +15,8 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 const ENTERS = ['none', 'fade', 'pop', 'rise', 'drop', 'spin', 'unfold'];
 const LOOPS = ['none', 'bob', 'spin', 'pulse', 'sway'];
-const ACTIONS = ['none', 'card', 'narrate', 'show', 'hide', 'toggle', 'link'];
+const ACTIONS = ['none', 'card', 'narrate', 'show', 'hide', 'toggle', 'link', 'sound'];
+const HEX = /^#[0-9a-f]{6}$/i;
 
 function findObj(scene: Scene, ref: unknown): SceneObject | undefined {
   const r = String(ref || '').trim();
@@ -64,6 +65,11 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     if (str(a.spot)) o.click.spot = findSpotRef(scene, a.spot)?.id || o.click.spot;
     if (Array.isArray(a.targets)) o.click.targets = a.targets.map((t) => findObj(scene, t)?.id).filter((x): x is string => !!x);
     if (str(a.url)) o.click.url = a.url as string;
+    if (str(a.sound)) o.click.sound = findAsset(scene, a.sound)?.id || o.click.sound;
+    if (typeof a.videoLoop === 'boolean') o.media.loop = a.videoLoop;
+    if (typeof a.videoMuted === 'boolean') o.media.muted = a.videoMuted;
+    if (typeof a.chroma === 'string') o.media.chroma = HEX.test(a.chroma) ? a.chroma : '';
+    if (typeof a.modelAnim === 'boolean') o.media.modelAnim = a.modelAnim;
     return `已修改「${o.name}」`;
   }
   if (name === 'add_label') {
@@ -112,6 +118,65 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     if (a.makeIntro === true) scene.narration.intro = s.id;
     return `已更新讲解「${s.name.zh || s.id}」`;
   }
+  if (name === 'add_media') {
+    const asset = findAsset(scene, a.asset);
+    if (!asset) return `没有找到素材「${String(a.asset)}」`;
+    const kind = asset.kind || 'image';
+    if (kind === 'audio') {
+      scene.settings.bgm = asset.id;
+      return `已把「${asset.name}」设为背景音乐`;
+    }
+    const s = Math.max(0.05, Math.min(1, num(a.scale) ?? (kind === 'model' ? 0.35 : 0.4)));
+    const [x, y] = uvToPos(scene, num(a.u) ?? 0.5, num(a.v) ?? 0.5);
+    const asp = asset.w ? asset.h / asset.w : 1;
+    const o = normalizeObject({
+      id: newId(kind === 'model' ? 'mdl' : kind === 'video' ? 'vid' : kind === 'gif' ? 'gif' : 'img'), name: asset.name, type: kind, asset: asset.id,
+      position: [x, y, num(a.height) ?? (kind === 'model' ? 0 : r3((s * asp) / 2))], rotation: [90, 0, 0], scale: [s, s, s], list: false,
+      anim: { enter: kind === 'model' ? 'pop' : 'unfold', delay: 0.4, duration: 0.8, loop: 'none', speed: 1, amp: 1 }, click: { action: 'none' },
+    });
+    scene.objects.push(o);
+    return `已放入${kind === 'model' ? '模型' : kind === 'video' ? '视频' : kind === 'gif' ? '动图' : '图片'}「${asset.name}」（${o.id}）`;
+  }
+  if (name === 'set_keyframes') {
+    const o = findObj(scene, a.object);
+    if (!o) return `没有找到物体「${String(a.object)}」`;
+    const frames = Array.isArray(a.frames) ? (a.frames as Args[]) : [];
+    let prev = { position: [...o.position] as Vec3, rotation: [...o.rotation] as Vec3, scale: [...o.scale] as Vec3 };
+    o.keyframes = frames
+      .filter((f) => (num(f.t) ?? 0) > 0)
+      .sort((p, q) => (num(p.t) ?? 0) - (num(q.t) ?? 0))
+      .slice(0, 20)
+      .map((f) => {
+        const pos = [...prev.position] as Vec3, rot = [...prev.rotation] as Vec3;
+        if (num(f.u) !== undefined) pos[0] = r3((num(f.u) as number) - 0.5);
+        if (num(f.v) !== undefined) pos[1] = r3((0.5 - (num(f.v) as number)) * ar);
+        if (num(f.height) !== undefined) pos[2] = r3(num(f.height) as number);
+        if (num(f.rotationX) !== undefined) rot[0] = num(f.rotationX) as number;
+        if (num(f.rotationY) !== undefined) rot[1] = num(f.rotationY) as number;
+        if (num(f.rotationZ) !== undefined) rot[2] = num(f.rotationZ) as number;
+        const sc = num(f.scale) !== undefined && (num(f.scale) as number) > 0 ? ([r3(num(f.scale) as number), r3(num(f.scale) as number), r3(num(f.scale) as number)] as Vec3) : ([...prev.scale] as Vec3);
+        prev = { position: pos, rotation: rot, scale: sc };
+        return { t: Math.round((num(f.t) as number) * 100) / 100, position: pos, rotation: rot, scale: sc };
+      });
+    if (typeof a.loop === 'boolean') o.kfLoop = a.loop;
+    return o.keyframes.length ? `已给「${o.name}」设置 ${o.keyframes.length} 个关键帧` : `已清除「${o.name}」的关键帧`;
+  }
+  if (name === 'set_experience') {
+    const L = scene.settings.landing;
+    if (typeof a.landingEnabled === 'boolean') L.enabled = a.landingEnabled;
+    if (typeof a.landingTitle === 'string') { L.title = a.landingTitle; L.enabled = true; }
+    if (typeof a.landingSubtitle === 'string') { L.subtitle = a.landingSubtitle; L.enabled = true; }
+    if (typeof a.landingButton === 'string') { L.button = a.landingButton; L.enabled = true; }
+    if (str(a.theme) && HEX.test(a.theme as string)) L.theme = a.theme as string;
+    if (typeof a.landingBg === 'string') L.bg = a.landingBg ? findAsset(scene, a.landingBg)?.id || L.bg : '';
+    if (typeof a.bgm === 'string') {
+      const m = a.bgm ? findAsset(scene, a.bgm) : undefined;
+      if (a.bgm && (!m || m.kind !== 'audio')) return `没有找到音频「${a.bgm}」`;
+      scene.settings.bgm = m?.id || '';
+    }
+    if (typeof a.photo === 'boolean') scene.settings.photo = a.photo;
+    return '已更新体验设置（落地页 / 音乐 / 拍照）';
+  }
   if (name === 'set_title') {
     if (str(a.title)) scene.settings.name = a.title as string;
     return `作品名称改为「${scene.settings.name}」`;
@@ -119,9 +184,10 @@ export function runTool(scene: Scene, name: string, a: Args): string {
   return `未知工具 ${name}`;
 }
 
-export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; error?: boolean }
+export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; steps?: string[]; error?: boolean }
+const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐' };
 
-export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string) {
+export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string, onStep?: (s: string) => void) {
   const work: Scene = JSON.parse(JSON.stringify(scene));
   const system = `${EDIT_SYSTEM}\n\n作品的讲解语言：${langs.map((l) => LANG_NAMES[l]).join('、')}。${selectedName ? `用户当前选中的物体：「${selectedName}」，用户说“它”“这个”时指它。` : ''}\n当前场景（JSON）：\n${sceneDigest(work)}`;
   const messages: ChatMessage[] = [{ role: 'system', content: system }];
@@ -138,10 +204,13 @@ export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKe
   messages.push({ role: 'user', content: userContent });
   const changes: string[] = [];
   let reply = '';
-  for (let round = 0; round < 5; round++) {
+  onStep?.(cfg.vision && ta ? '读取当前场景和识别图' : '读取当前场景');
+  for (let round = 0; round < 6; round++) {
+    onStep?.(round === 0 ? '思考要怎么改' : `检查结果，继续第 ${round + 1} 轮`);
     const res = await chat(cfg, { messages, tools: EDIT_TOOLS, maxTokens: 4096 });
     if (res.content.trim()) reply = res.content.trim();
     if (!res.toolCalls.length) break;
+    if (res.content.trim() && res.toolCalls.length) onStep?.('想法：' + res.content.trim().slice(0, 120));
     messages.push(res.message);
     for (const call of res.toolCalls) {
       let args: Args = {};
@@ -151,6 +220,7 @@ export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKe
         /* 参数格式错误 */
       }
       const out = runTool(work, call.function.name, args);
+      onStep?.(`${TOOL_NAMES[call.function.name] || call.function.name}：${out}`);
       changes.push(out);
       messages.push({ role: 'tool', tool_call_id: call.id, content: out });
     }

@@ -5,8 +5,8 @@
    ===================================================================== */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, Loader2, Pause, Play, ScanLine, Sparkles, X } from 'lucide-react';
-import { usePublishedScene, useScene } from '@/hooks/api';
+import { Aperture, Camera, ChevronLeft, ChevronRight, Layers, Loader2, Music, Pause, Play, ScanLine, Sparkles, VolumeX, X } from 'lucide-react';
+import { usePublishedCollection, usePublishedScene, useScene } from '@/hooks/api';
 import { api } from '@/api';
 import { assetBase } from '@/config/env';
 import { cn } from '@/lib/utils';
@@ -16,7 +16,8 @@ import type { AnalyticsEventType } from '@/types/api';
 import { GUIDE_LANGS, UI, detectLang, type UiKey } from '@/features/guide/i18n';
 import { Narrator } from '@/features/guide/narrator';
 import { loadArEngine, startArStage, startFloatStage, type Stage } from '@/features/guide/stages';
-import { resolveTargetSrc } from '@/features/guide/target';
+import { resolveCollectionTarget, resolveTargetSrc } from '@/features/guide/target';
+import { SharePoster } from '@/features/guide/SharePoster';
 import { beam, burst } from '@/features/guide/fx';
 import '@/features/guide/guide.css';
 
@@ -114,14 +115,23 @@ function CardOverlay({ scene, card, lang, fx, onClose, onStep }: { scene: Scene;
   );
 }
 
-export default function GuidePage() {
+export default function GuidePage({ collection = false }: { collection?: boolean }) {
   const { slug = '' } = useParams();
   const [sp] = useSearchParams();
-  const draftId = sp.get('draft') || '';
-  const pub = usePublishedScene(draftId ? '' : slug);
+  const draftId = collection ? '' : sp.get('draft') || '';
+  const pub = usePublishedScene(!collection && !draftId ? slug : '');
   const draft = useScene(draftId);
-  const q = draftId ? draft : pub;
-  const scene = q.data;
+  const col = usePublishedCollection(collection ? slug : '');
+  const single = draftId ? draft.data : pub.data;
+  const scenes = useMemo<Scene[]>(() => (collection ? col.data?.scenes ?? [] : single ? [single] : []), [collection, col.data, single]);
+  const qLoading = collection ? col.isLoading : draftId ? draft.isLoading : pub.isLoading;
+  const qError = collection ? col.error : draftId ? draft.error : pub.error;
+  const [idx, setIdx] = useState(0);
+  const scene: Scene | undefined = scenes[Math.min(idx, Math.max(0, scenes.length - 1))];
+  const scenesRef = useRef(scenes);
+  scenesRef.current = scenes;
+  const idxRef = useRef(idx);
+  idxRef.current = idx;
 
   const [lang, setLangState] = useState<LangKey>(() => detectLang(sp.get('lang')));
   const langRef = useRef(lang);
@@ -141,6 +151,11 @@ export default function GuidePage() {
   const [activeId, setActiveId] = useState('');
   const [card, setCard] = useState<CardState | null>(null);
   const [toastMsg, setToastMsg] = useState('');
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const [bgmOn, setBgmOn] = useState(true);
+  const bgmRef = useRef<HTMLAudioElement | null>(null);
+  const bgmOnRef = useRef(bgmOn);
+  bgmOnRef.current = bgmOn;
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const arRef = useRef<HTMLDivElement>(null);
@@ -178,7 +193,38 @@ export default function GuidePage() {
   );
   const narr = useSyncExternalStore(narrator.subscribe, narrator.getSnapshot);
 
-  const introSpot = () => (sceneRef.current ? findSpot(sceneRef.current, sceneRef.current.narration.intro) : undefined);
+  const introSpot = (i = idxRef.current) => {
+    const sc = scenesRef.current[i] || sceneRef.current;
+    return sc ? findSpot(sc, sc.narration.intro) : undefined;
+  };
+  const introDone = useRef(new Set<number>());
+  // ---------- 背景音乐 ----------
+  const startBgm = (i = idxRef.current) => {
+    const sc = scenesRef.current[i] || sceneRef.current;
+    const a = sc ? sc.assets[sc.settings.bgm] : undefined;
+    if (!a || !bgmOnRef.current) return stopBgm();
+    if (bgmRef.current && bgmRef.current.dataset.src === a.src) {
+      bgmRef.current.play().catch(() => undefined);
+      return;
+    }
+    stopBgm();
+    const el = new Audio(a.src);
+    el.loop = true;
+    el.volume = 0.35;
+    el.dataset.src = a.src;
+    bgmRef.current = el;
+    el.play().catch(() => undefined);
+  };
+  const stopBgm = () => {
+    bgmRef.current?.pause();
+  };
+  const playSound = (id: string) => {
+    const sc = sceneRef.current;
+    const a = sc ? sc.assets[id] : undefined;
+    if (!a) return;
+    const el = new Audio(a.src);
+    el.play().catch(() => undefined);
+  };
   const markActive = (id: string) => {
     setActiveId(id);
     stageRef.current?.rt.setActive(id);
@@ -238,6 +284,7 @@ export default function GuidePage() {
     const c = def.click;
     if (c.action === 'card') return openCard(def, at);
     if (c.action === 'link' && c.url) window.open(c.url, '_blank');
+    if (c.action === 'sound' && c.sound) playSound(c.sound);
     const s = sceneRef.current && findSpot(sceneRef.current, c.spot);
     if (s) {
       setCard(null);
@@ -261,16 +308,24 @@ export default function GuidePage() {
     setCoverLeaving(true);
     window.setTimeout(() => { if (jumpedRef.current) setCoverHidden(true); }, 600);
   };
-  const onFoundRef = useRef(() => {});
-  onFoundRef.current = () => {
+  const onFoundRef = useRef((_i: number) => {});
+  onFoundRef.current = (i: number) => {
     setFound(true);
+    if (i !== idxRef.current) {
+      idxRef.current = i;
+      setIdx(i);
+      setCard(null);
+      narrator.stop();
+    }
     if (!jumpedRef.current) {
       jumpIn();
       track('scan_success');
     }
-    if (!introDoneRef.current) {
+    startBgm(i);
+    if (!introDone.current.has(i)) {
+      introDone.current.add(i);
       introDoneRef.current = true;
-      window.setTimeout(() => { if (!cardRef.current && phaseRef.current === 'ar') autoNarrate(introSpot()); }, 1300);
+      window.setTimeout(() => { if (!cardRef.current && phaseRef.current === 'ar' && idxRef.current === i) autoNarrate(introSpot(i)); }, 1300);
     }
   };
   const startAR = async () => {
@@ -294,16 +349,17 @@ export default function GuidePage() {
       await loadArEngine();
       if (tok !== tokRef.current) return;
       setCam({ kind: 'loading', key: 'engine', pct: 35 });
-      const src = await resolveTargetSrc(s, (p) => { if (tok === tokRef.current) setCam({ kind: 'loading', key: 'compiling', pct: 35 + p * 0.45, suffix: ` ${Math.round(p)}%` }); });
+      const prog = (p: number) => { if (tok === tokRef.current) setCam({ kind: 'loading', key: 'compiling', pct: 35 + p * 0.45, suffix: ` ${Math.round(p)}%` }); };
+      const src = collection ? await resolveCollectionTarget(scenesRef.current, col.data?.mindUrl || '', prog) : await resolveTargetSrc(s, prog);
       if (tok !== tokRef.current) return;
       setCam({ kind: 'loading', key: 'camOpening', pct: 85 });
       stopCamera();
       const st = await startArStage(arRef.current!, src, {
-        scene: s,
+        scenes: collection ? scenesRef.current : [s],
         getLang: () => langRef.current,
         onAction: (d, at) => onActionRef.current(d, at),
         canTap: () => foundRef.current && !cardRef.current,
-        onFound: () => onFoundRef.current(),
+        onFound: (i) => onFoundRef.current(i),
         onLost: () => setFound(false),
       });
       if (tok !== tokRef.current) {
@@ -340,8 +396,10 @@ export default function GuidePage() {
     } catch { /* ignore */ }
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     if (tok !== tokRef.current || !floatRef.current) return;
-    stageRef.current = startFloatStage(floatRef.current, { scene: s, getLang: () => langRef.current, onAction: (d, at) => onActionRef.current(d, at), canTap: () => !cardRef.current });
+    stageRef.current = startFloatStage(floatRef.current, { scene: s, getLang: () => langRef.current, onAction: (d, at) => onActionRef.current(d, at), canTap: () => !cardRef.current, background: () => (videoRef.current && videoRef.current.srcObject ? videoRef.current : null) });
+    startBgm();
     stageRef.current.rt.setActive(activeId);
+    track('float_open');
     window.setTimeout(() => { if (phaseRef.current === 'float' && !cardRef.current) autoNarrate(introSpot()); }, 1300);
     try {
       await previewCamera();
@@ -366,7 +424,28 @@ export default function GuidePage() {
     setFallback(false);
     setCam({ kind: 'idle', key: 'idle' });
     introDoneRef.current = false;
+    introDone.current.clear();
+    stopBgm();
     markActive('');
+  };
+  const takePhoto = async () => {
+    const st = stageRef.current;
+    if (!st) return;
+    try {
+      const c = await st.capture();
+      setPhoto(c);
+      track('photo');
+      try { navigator.vibrate?.(30); } catch { /* ignore */ }
+    } catch {
+      toast('拍照失败，请重试');
+    }
+  };
+  const switchFloatScene = () => {
+    if (scenesRef.current.length < 2) return;
+    const n = (idxRef.current + 1) % scenesRef.current.length;
+    idxRef.current = n;
+    setIdx(n);
+    window.setTimeout(() => startFloat(), 0);
   };
 
   const setLang = (k: LangKey) => {
@@ -393,7 +472,7 @@ export default function GuidePage() {
     };
     document.addEventListener('click', unlock, true);
     document.addEventListener('touchend', unlock, true);
-    const vis = () => { if (document.hidden) narrator.stop(); };
+    const vis = () => { if (document.hidden) { narrator.stop(); stopBgm(); stageRef.current?.rts.forEach((r) => r.pauseMedia()); } };
     document.addEventListener('visibilitychange', vis);
     return () => {
       document.removeEventListener('click', unlock, true);
@@ -406,6 +485,7 @@ export default function GuidePage() {
     stageRef.current?.dispose();
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
     narrator.stop();
+    bgmRef.current?.pause();
   }, [narrator]);
   const booted = useRef(false);
   useEffect(() => {
@@ -417,21 +497,28 @@ export default function GuidePage() {
   }, [scene]);
 
   // ---------- 渲染 ----------
-  if (q.isLoading || (!scene && !q.isError)) {
+  if (qLoading || (!scene && !qError)) {
     return <div className="g-fallback fixed inset-0 grid place-items-center"><Loader2 className="relative size-6 animate-spin text-primary" /></div>;
   }
-  if (q.isError || !scene) {
+  if (qError || !scene) {
     return (
       <div className="g-fallback fixed inset-0 grid place-items-center p-6 text-center">
         <div className="relative rounded-3xl bg-white p-6 shadow-soft">
           <div className="font-semibold">导览暂时打不开</div>
-          <p className="mt-2 text-sm text-muted-foreground">{q.error instanceof Error ? q.error.message : '请稍后再试'}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{qError instanceof Error ? qError.message : '请稍后再试'}</p>
         </div>
       </div>
     );
   }
 
   const ta = scene.assets[scene.target.asset];
+  const LP = scene.settings.landing;
+  const theme = LP.enabled ? LP.theme : '';
+  const coverTitle = collection ? col.data?.name || scene.settings.name : LP.enabled && LP.title ? LP.title : scene.settings.name;
+  const coverSub = LP.enabled && LP.subtitle ? LP.subtitle : t('sub');
+  const startText = LP.enabled && LP.button ? LP.button : t('start').replace(/^📷\s*/u, '');
+  const bgAsset = LP.enabled ? scene.assets[LP.bg] : undefined;
+  const hasBgm = !!scene.assets[scene.settings.bgm];
   const chrome = phase === 'float' || (phase === 'ar' && coverHidden);
   const intro = findSpot(scene, scene.narration.intro);
   const rtl = lang === 'ar';
@@ -471,6 +558,14 @@ export default function GuidePage() {
               <span className="truncate text-sm font-semibold">{scene.settings.name}</span>
               <span className="truncate text-[11px] text-muted-foreground">· {scanTip}</span>
             </div>
+            {hasBgm ? (
+              <button aria-label={bgmOn ? '关闭音乐' : '打开音乐'} onClick={() => { const v = !bgmOn; setBgmOn(v); bgmOnRef.current = v; if (v) startBgm(); else stopBgm(); }} className="glass grid size-10 place-items-center rounded-full shadow-soft">
+                {bgmOn ? <Music className="size-4 text-primary" /> : <VolumeX className="size-4" />}
+              </button>
+            ) : null}
+            {phase === 'float' && scenes.length > 1 ? (
+              <button aria-label="切换作品" onClick={switchFloatScene} className="glass grid size-10 place-items-center rounded-full shadow-soft"><Layers className="size-4 text-primary" /></button>
+            ) : null}
             <button onClick={() => { closeCard(true); if (phase === 'ar') startFloat(); else startAR(); }} className="glass flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-primary shadow-soft">
               {phase === 'ar' ? <Sparkles className="size-4" /> : <Camera className="size-4" />}
               {phase === 'ar' ? t('toFloat') : t('toAR')}
@@ -491,6 +586,16 @@ export default function GuidePage() {
             ))}
           </nav>
 
+          {scene.settings.photo && !card ? (
+            <button
+              aria-label="拍照"
+              onClick={(e) => { e.stopPropagation(); takePhoto(); }}
+              className="absolute bottom-[calc(30vh+24px)] left-3 z-30 grid size-14 place-items-center rounded-full border-4 border-white bg-white/30 text-white shadow-float backdrop-blur"
+              style={theme ? { background: theme } : undefined}
+            >
+              <Aperture className="size-6" />
+            </button>
+          ) : null}
           <section className="glass absolute inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-[35] flex max-h-[30vh] flex-col gap-2 rounded-[26px] p-3 shadow-soft ring-1 ring-white">
             <div className="flex items-center gap-3">
               <button
@@ -521,14 +626,16 @@ export default function GuidePage() {
         <section
           className={cn(
             'absolute inset-0 z-40 flex flex-col justify-between px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(20px+env(safe-area-inset-bottom))]',
-            phase === 'cover' ? 'g-idle g-fallback text-foreground' : 'bg-[radial-gradient(115%_75%_at_50%_46%,transparent_48%,rgba(11,18,32,.7)_100%)] text-white',
+            phase === 'cover' ? (bgAsset ? 'g-idle text-white' : 'g-idle g-fallback text-foreground') : 'bg-[radial-gradient(115%_75%_at_50%_46%,transparent_48%,rgba(11,18,32,.7)_100%)] text-white',
             coverLeaving && 'g-cover-leave',
           )}
+          style={phase === 'cover' && bgAsset ? { backgroundImage: `linear-gradient(rgba(11,18,32,.35),rgba(11,18,32,.65)), url("${bgAsset.src}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
         >
           <div className="relative flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="text-[26px] font-bold tracking-wide">{scene.settings.name}</div>
-              <div className={cn('text-xs', phase === 'cover' ? 'text-muted-foreground' : 'text-white/80')}>{t('sub')}</div>
+              <div className="text-[26px] font-bold tracking-wide">{coverTitle}</div>
+              <div className={cn('text-xs', phase === 'cover' && !bgAsset ? 'text-muted-foreground' : 'text-white/85')}>{coverSub}</div>
+              {collection && scenes.length > 1 ? <div className={cn('mt-1 text-[11px]', phase === 'cover' && !bgAsset ? 'text-muted-foreground' : 'text-white/80')}>合集 · 共 {scenes.length} 张海报，扫哪张就看哪张</div> : null}
             </div>
             <LangPills lang={lang} onChange={setLang} className="w-full max-w-[22rem]" />
           </div>
@@ -553,9 +660,9 @@ export default function GuidePage() {
               <div className="h-1 w-[62vw] max-w-[260px] overflow-hidden rounded-full bg-white/25"><div className="h-full bg-brand-400 transition-[width]" style={{ width: `${cam.pct || 0}%` }} /></div>
             ) : null}
             {phase === 'cover' ? (
-              <button onClick={startAR} className="flex h-14 w-full max-w-[22rem] items-center justify-center gap-2 rounded-full bg-primary text-[17px] font-bold text-white shadow-float active:scale-[.98]">
+              <button onClick={startAR} style={theme ? { background: theme } : undefined} className="flex h-14 w-full max-w-[22rem] items-center justify-center gap-2 rounded-full bg-primary text-[17px] font-bold text-white shadow-float active:scale-[.98]">
                 <Camera className="size-5" />
-                {t('start').replace(/^📷\s*/u, '')}
+                {startText}
               </button>
             ) : null}
             <button onClick={startFloat} className={cn('h-11 w-full max-w-[22rem] rounded-full text-sm font-semibold', phase === 'cover' ? 'bg-white text-primary shadow-soft ring-1 ring-brand-100' : 'bg-white/15 text-white ring-1 ring-white/30')}>
@@ -572,6 +679,7 @@ export default function GuidePage() {
         </div>
       ) : null}
       <div className={cn('pointer-events-none absolute top-[calc(72px+env(safe-area-inset-top))] left-1/2 z-[70] max-w-[86vw] -translate-x-1/2 rounded-2xl bg-ink/90 px-4 py-2 text-center text-[13px] text-white transition', toastMsg ? 'opacity-100' : '-translate-y-2 opacity-0')}>{toastMsg}</div>
+      {photo ? <SharePoster photo={photo} title={coverTitle} theme={theme || '#1f6bff'} url={window.location.href.replace(/[?&](mode|draft|lang)=[^&#]*/g, '')} onClose={() => setPhoto(null)} /> : null}
       {draftId ? <div className="pointer-events-none absolute bottom-[calc(30vh+30px)] left-1/2 z-[60] -translate-x-1/2 rounded-full bg-amber-500 px-3 py-1 text-xs text-white">草稿预览</div> : null}
     </div>
   );

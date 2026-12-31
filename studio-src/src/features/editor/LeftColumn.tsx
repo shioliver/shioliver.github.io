@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
-import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Tag, Target, Trash2, Type, Upload } from 'lucide-react';
+import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Tag, Target, Trash2, Type, Upload, Box, Film, Music, Sparkles, Wand } from 'lucide-react';
 import { useEditorStore } from '@/stores/editor';
 import { useUploadAsset } from '@/hooks/api';
 import { api } from '@/api';
@@ -15,7 +15,10 @@ import { Input, NativeSelect } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LANG_KEYS } from '@/types/scene';
 import type { LeftTab } from '@/stores/editor';
-import { addImageObject, addLabelObject, DND_ASSET, DND_LAYER, DND_SPOT } from './actions';
+import { addAssetObject, addLabelObject, DND_ASSET, DND_LAYER, DND_SPOT } from './actions';
+import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
+import { AiImageDialog } from './AiImageDialog';
+import type { Asset } from '@/types/scene';
 
 export function SceneCard({ onQr }: { onQr: () => void }) {
   const scene = useEditorStore((s) => s.scene)!;
@@ -73,7 +76,7 @@ export function SceneCard({ onQr }: { onQr: () => void }) {
 
 function assetInUse(id: string) {
   const s = useEditorStore.getState().scene;
-  return !!s && (s.target.asset === id || s.objects.some((o) => o.asset === id || o.click.card === id));
+  return !!s && (s.target.asset === id || s.settings.bgm === id || s.settings.landing.bg === id || s.objects.some((o) => o.asset === id || o.click.card === id || o.click.sound === id));
 }
 
 function ImagesTab() {
@@ -83,30 +86,38 @@ function ImagesTab() {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const list = Object.values(scene.assets).filter((a) => !q || a.name.includes(q));
+  const [aiOpen, setAiOpen] = useState(false);
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
     setBusy(true);
     let n = 0;
     for (const f of Array.from(files)) {
       try {
-        const img = await prepareImage(f, 1024);
-        const a = await upload.mutateAsync({ sceneId: scene.id, file: img.blob, name: img.name, w: img.w, h: img.h });
-        useEditorStore.getState().addAsset({ ...a, hash: a.hash || img.hash });
+        const m = await prepareMedia(f);
+        const a = await upload.mutateAsync({ sceneId: scene.id, file: m.blob, name: m.name, w: m.w, h: m.h, kind: m.kind });
+        useEditorStore.getState().addAsset({ ...a, kind: m.kind, hash: a.hash || m.hash });
         n++;
       } catch (e) {
         toast.error(`「${f.name}」上传失败：${errMsg(e)}`);
       }
     }
     setBusy(false);
-    if (n) toast.success(`已上传 ${n} 张图片，点击或拖进画面使用`);
+    if (n) toast.success(`已上传 ${n} 个素材，点击或拖进画面使用`);
   }
   return (
     <div className="space-y-3">
-      <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
-      <Button className="w-full" onClick={() => fileRef.current?.click()} disabled={busy}>
-        <Upload />
-        {busy ? '上传中…' : '上传图片'}
-      </Button>
+      <input ref={fileRef} type="file" accept={MEDIA_ACCEPT} multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={() => fileRef.current?.click()} disabled={busy}>
+          <Upload />
+          {busy ? '上传中…' : '上传素材'}
+        </Button>
+        <Button variant="soft" onClick={() => setAiOpen(true)}>
+          <Wand />
+          AI 生成图片
+        </Button>
+      </div>
+      <AiImageDialog open={aiOpen} onOpenChange={setAiOpen} />
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索素材" className="pl-8" />
@@ -117,11 +128,13 @@ function ImagesTab() {
             key={a.id}
             draggable
             onDragStart={(e) => { e.dataTransfer.setData(DND_ASSET, a.id); e.dataTransfer.effectAllowed = 'copy'; }}
-            onClick={() => addImageObject(a.id)}
+            onClick={() => { const msg = addAssetObject(a.id); if (msg) toast.success(msg); }}
             title={`${a.name}（点击添加 / 拖进画面）`}
             className="group relative aspect-square cursor-grab overflow-hidden rounded-2xl bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:14px_14px] ring-1 ring-border transition hover:ring-2 hover:ring-primary"
           >
-            <img src={a.src} alt="" className="pointer-events-none h-full w-full object-contain" />
+            <AssetThumb a={a} />
+            {a.kind && a.kind !== 'image' ? <span className="absolute top-1.5 right-1.5 rounded-full bg-slate-900/70 px-1.5 text-[10px] text-white group-hover:hidden">{KIND_LABELS[a.kind]}</span> : null}
+            {a.id === scene.settings.bgm ? <span className="absolute bottom-6 left-1.5 rounded-full bg-emerald-600 px-1.5 text-[10px] text-white">背景音乐</span> : null}
             <span className="absolute inset-x-0 bottom-0 truncate bg-white/90 px-2 py-1 text-[10.5px]">{a.name}</span>
             {a.id === scene.target.asset ? <span className="absolute top-1.5 left-1.5 rounded-full bg-primary px-1.5 text-[10px] text-white">识别图</span> : null}
             <button
@@ -129,7 +142,7 @@ function ImagesTab() {
               aria-label="删除素材"
               onClick={async (e) => {
                 e.stopPropagation();
-                if (assetInUse(a.id)) return toast('这张图正在被使用，先删除用到它的物体');
+                if (assetInUse(a.id)) return toast('这个素材正在被使用，先删除或替换用到它的地方');
                 try {
                   await api.deleteAsset(scene.id, a.id);
                   useEditorStore.getState().removeAsset(a.id);
@@ -143,7 +156,7 @@ function ImagesTab() {
           </div>
         ))}
       </div>
-      <p className="rounded-2xl bg-muted/70 p-3 text-[11px] leading-relaxed text-muted-foreground">透明背景 PNG 效果最好，图片会自动压缩到 1024 像素以内。点击素材 = 放到海报中心；拖进画面 = 放到鼠标位置。</p>
+      <p className="rounded-2xl bg-muted/70 p-3 text-[11px] leading-relaxed text-muted-foreground">支持图片、GIF、视频（mp4 / webm）、GLB 模型和音频。透明背景 PNG 和透明 webm 效果最好。点击素材 = 放到海报中心，拖进画面 = 放到鼠标位置，点击音频 = 设为背景音乐。</p>
     </div>
   );
 }
@@ -297,7 +310,7 @@ export function LayersCard() {
             className={cn('flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-xs transition', o.id === selectedId ? 'bg-accent font-semibold text-accent-foreground' : 'hover:bg-muted')}
           >
             <span className="w-4 text-center text-[10px] text-muted-foreground tabular-nums">{i + 1}</span>
-            {o.type === 'label' ? <Tag className="size-3.5 shrink-0" /> : <ImageIcon className="size-3.5 shrink-0" />}
+            {o.type === 'label' ? <Tag className="size-3.5 shrink-0" /> : o.type === 'model' ? <Box className="size-3.5 shrink-0" /> : o.type === 'video' ? <Film className="size-3.5 shrink-0" /> : o.type === 'gif' ? <Sparkles className="size-3.5 shrink-0" /> : <ImageIcon className="size-3.5 shrink-0" />}
             {editing === o.id ? (
               <input
                 autoFocus
@@ -318,5 +331,17 @@ export function LayersCard() {
         {!scene.objects.length ? <p className="py-4 text-center text-xs text-muted-foreground">还没有物体，从上面添加</p> : null}
       </div>
     </Card>
+  );
+}
+
+function AssetThumb({ a }: { a: Asset }) {
+  const kind = a.kind || 'image';
+  if (kind === 'image' || kind === 'gif') return <img src={a.src} alt="" className="pointer-events-none h-full w-full object-contain" />;
+  if (kind === 'video') return <video src={a.src} muted playsInline preload="metadata" className="pointer-events-none h-full w-full object-contain" />;
+  const Icon = kind === 'model' ? Box : kind === 'audio' ? Music : Film;
+  return (
+    <div className="pointer-events-none grid h-full w-full place-items-center bg-white text-slate-400">
+      <Icon className="size-8" />
+    </div>
   );
 }

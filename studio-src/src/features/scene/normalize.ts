@@ -1,4 +1,4 @@
-import type { Asset, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
+import type { Asset, AssetKind, Keyframe, Landing, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const newId = (p = 'obj') => `${p}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-2)}`;
 const num = (v: unknown, d = 0) => {
@@ -15,10 +15,12 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
   const o = raw as Loose;
   const anim = (o.anim ?? {}) as Loose;
   const click = (o.click ?? {}) as Loose;
+  const media = (o.media ?? {}) as Loose;
+  const TYPES = ['image', 'label', 'model', 'video', 'gif'];
   return {
     id: String(o.id || newId()),
     name: String(o.name || '物体'),
-    type: o.type === 'label' ? 'label' : 'image',
+    type: (TYPES.includes(String(o.type)) ? o.type : 'image') as SceneObject['type'],
     asset: String(o.asset || ''),
     text: { ...((o.text as object) || {}) },
     icon: String(o.icon || ''),
@@ -44,7 +46,37 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
       spot: String(click.spot || ''),
       targets: Array.isArray(click.targets) ? click.targets.map(String) : [],
       url: String(click.url || ''),
+      sound: String(click.sound || ''),
     },
+    media: {
+      loop: media.loop !== false,
+      muted: media.muted !== false,
+      chroma: typeof media.chroma === 'string' && /^#[0-9a-f]{6}$/i.test(media.chroma) ? media.chroma : '',
+      similarity: num(media.similarity, 0.35),
+      modelAnim: media.modelAnim !== false,
+    },
+    keyframes: normalizeKeyframes(o.keyframes),
+    kfLoop: o.kfLoop !== false,
+  };
+}
+
+export function normalizeKeyframes(v: unknown): Keyframe[] {
+  if (!Array.isArray(v)) return [];
+  return (v as Loose[])
+    .map((k) => ({ t: Math.max(0.05, num(k.t, 1)), position: vec(k.position, [0, 0, 0.1]), rotation: vec(k.rotation, [0, 0, 0]), scale: vec(k.scale, [0.3, 0.3, 0.3]) }))
+    .sort((a, b) => a.t - b.t);
+}
+
+const KINDS: AssetKind[] = ['image', 'model', 'video', 'gif', 'audio'];
+export function normalizeLanding(v: unknown, name: string): Landing {
+  const l = (v || {}) as Loose;
+  return {
+    enabled: !!l.enabled,
+    title: String(l.title || name || ''),
+    subtitle: String(l.subtitle || ''),
+    button: String(l.button || ''),
+    theme: typeof l.theme === 'string' && /^#[0-9a-f]{6}$/i.test(l.theme) ? l.theme : '#1f6bff',
+    bg: String(l.bg || ''),
   };
 }
 
@@ -55,7 +87,7 @@ export function normalizeScene(raw: unknown): Scene {
   const narration = (s.narration || {}) as Loose;
   const assets: Record<string, Asset> = {};
   Object.entries((s.assets || {}) as Record<string, Loose>).forEach(([id, a]) => {
-    assets[id] = { id, name: String(a.name || id), src: String(a.src || ''), w: num(a.w, 1), h: num(a.h, 1), hash: String(a.hash || id), size: a.size ? num(a.size) : undefined };
+    assets[id] = { id, name: String(a.name || id), src: String(a.src || ''), w: num(a.w, 1), h: num(a.h, 1), hash: String(a.hash || id), size: a.size ? num(a.size) : undefined, kind: KINDS.includes(a.kind as AssetKind) ? (a.kind as AssetKind) : 'image' };
   });
   const spots: Spot[] = ((narration.spots as Loose[]) || []).map((p) => ({
     id: String(p.id), icon: String(p.icon || '📍'), color: String(p.color || '#1f6bff'),
@@ -65,7 +97,13 @@ export function normalizeScene(raw: unknown): Scene {
     id: String(s.id || newId('scn')),
     slug: String(s.slug || s.id || 'scene'),
     schemaVersion: 1,
-    settings: { name: String(settings.name || '未命名场景'), printWidth: num(settings.printWidth, 0.6) || 0.6 },
+    settings: {
+      name: String(settings.name || '未命名场景'),
+      printWidth: num(settings.printWidth, 0.6) || 0.6,
+      landing: normalizeLanding(settings.landing, String(settings.name || '')),
+      bgm: String(settings.bgm || ''),
+      photo: settings.photo !== false,
+    },
     assets,
     target: { asset: String(target.asset || Object.keys(assets)[0] || ''), mindUrl: String(target.mindUrl || ''), mindHash: String(target.mindHash || '') },
     narration: { intro: String(narration.intro || ''), spots },

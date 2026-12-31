@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Bell, Box, KeyRound, LayoutGrid, LogOut, PlugZap, Smartphone } from 'lucide-react';
+import { Activity, Bell, Box, KeyRound, Layers, LayoutGrid, LogOut, PlugZap, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth';
 import { env } from '@/config/env';
@@ -9,7 +9,9 @@ const NAV = [
   { to: '/', label: '工作台', icon: LayoutGrid, end: true },
   { to: '/editor', label: '场景编辑', icon: Box, end: false },
   { to: '/guide', label: '手机导览', icon: Smartphone, end: true },
-  { to: '/settings', label: '模型接口', icon: KeyRound, end: true },
+  { to: '/collections', label: '合集', icon: Layers, end: true },
+  { to: '/stats', label: '数据', icon: Activity, end: true },
+  { to: '/settings', label: '设置', icon: KeyRound, end: true },
   { to: '/integration', label: '接口联调', icon: PlugZap, end: true },
 ];
 

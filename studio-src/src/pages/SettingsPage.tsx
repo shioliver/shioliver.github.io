@@ -10,6 +10,8 @@ import { Switch } from '@/components/ui/switch';
 import { cn, errMsg } from '@/lib/utils';
 import { PRESETS, useModelConfig, useModelStore, type ProviderId } from '@/features/agent/modelStore';
 import { pingModel } from '@/features/agent/llm';
+import { usePublishStore } from '@/stores/publish';
+import { checkRepo } from '@/lib/publish';
 
 export default function SettingsPage() {
   const cfg = useModelConfig();
@@ -17,6 +19,22 @@ export default function SettingsPage() {
   const [show, setShow] = useState(false);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
+  const pub = usePublishStore();
+  const [ghTest, setGhTest] = useState<{ ok: boolean; text: string } | null>(null);
+  const [ghBusy, setGhBusy] = useState(false);
+  const [showGh, setShowGh] = useState(false);
+  async function testGh() {
+    setGhBusy(true);
+    setGhTest(null);
+    try {
+      const name = await checkRepo(pub);
+      setGhTest({ ok: true, text: `可以写入仓库 ${name}` });
+    } catch (e) {
+      setGhTest({ ok: false, text: errMsg(e) });
+    } finally {
+      setGhBusy(false);
+    }
+  }
   async function runTest() {
     setTesting(true);
     setTest(null);
@@ -33,7 +51,8 @@ export default function SettingsPage() {
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-5 pb-10">
         <div className="pt-2">
-          <h1 className="text-[28px] font-semibold tracking-tight">模型接口</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">设置</h1>
+          <h2 className="mt-4 text-lg font-semibold">模型接口</h2>
           <p className="mt-1 text-sm text-muted-foreground">Agent 通过 OpenAI 兼容接口调用模型。演示阶段由浏览器直接调用，后端上线后把接口地址换成自己的代理即可，前端不用改。</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -69,6 +88,11 @@ export default function SettingsPage() {
               <Button variant="secondary" size="icon" aria-label={show ? '隐藏' : '显示'} onClick={() => setShow(!show)}>{show ? <EyeOff /> : <Eye />}</Button>
             </div>
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="imgmodel">图片模型（AI 生成素材用）</Label>
+            <Input id="imgmodel" value={st.imageModel} placeholder="gpt-image-1" onChange={(e) => st.setImageModel(e.target.value)} />
+            <p className="text-[11px] text-muted-foreground">使用同一个接口地址和 Key 调用 /images/generations。</p>
+          </div>
           <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3">
             <div className="flex-1">
               <div className="text-sm font-medium">让模型看图片</div>
@@ -93,6 +117,41 @@ export default function SettingsPage() {
               {test.text}
             </div>
           ) : null}
+        </Card>
+        <h2 className="pt-4 text-lg font-semibold" id="publish">发布到网站（GitHub Pages）</h2>
+        <p className="-mt-3 text-sm text-muted-foreground">作品发布后写入仓库的作品文件夹，所有手机扫码都能看到。需要一个只给这个仓库「Contents 读写」权限的令牌。</p>
+        <Card className="space-y-4 p-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="gh-owner">用户名</Label><Input id="gh-owner" value={pub.owner} onChange={(e) => pub.patch({ owner: e.target.value.trim() })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="gh-repo">仓库</Label><Input id="gh-repo" value={pub.repo} onChange={(e) => pub.patch({ repo: e.target.value.trim() })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="gh-branch">分支</Label><Input id="gh-branch" value={pub.branch} onChange={(e) => pub.patch({ branch: e.target.value.trim() })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="gh-dir">作品文件夹</Label><Input id="gh-dir" value={pub.dir} onChange={(e) => pub.patch({ dir: e.target.value.trim().replace(/^\/+|\/+$/g, '') || 'works' })} /></div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="gh-token">GitHub 令牌</Label>
+            <div className="flex gap-2">
+              <Input id="gh-token" type={showGh ? 'text' : 'password'} value={pub.token} placeholder="github_pat_..." autoComplete="off" onChange={(e) => pub.patch({ token: e.target.value.trim() })} />
+              <Button variant="secondary" size="icon" aria-label={showGh ? '隐藏' : '显示'} onClick={() => setShowGh(!showGh)}>{showGh ? <EyeOff /> : <Eye />}</Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              在 GitHub「Settings → Developer settings → Fine-grained tokens」新建：Repository access 只选这个仓库，Permissions 里 Contents 设为 Read and write。
+            </p>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3">
+            <div className="flex-1">
+              <div className="text-sm font-medium">在这台设备上记住令牌</div>
+              <div className="text-xs text-muted-foreground">令牌只保存在你的浏览器里</div>
+            </div>
+            <Switch checked={pub.remember} onCheckedChange={(v) => pub.patch({ remember: v })} />
+          </div>
+          <Button onClick={testGh} disabled={ghBusy || !pub.token}>{ghBusy ? <Loader2 className="animate-spin" /> : <Zap />}测试仓库权限</Button>
+          {ghTest ? (
+            <div className={cn('flex items-start gap-2 rounded-2xl p-3 text-sm', ghTest.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
+              {ghTest.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0" /> : <CircleX className="mt-0.5 size-4 shrink-0" />}
+              {ghTest.text}
+            </div>
+          ) : null}
+          <p className="text-[11px] text-muted-foreground">作品保存在仓库的 {pub.dir || 'works'}/ 文件夹里，和网站同一个仓库时手机页才能读取到。</p>
         </Card>
         <Card className="p-5 text-xs leading-relaxed text-muted-foreground">
           <b className="text-foreground">注意：</b>浏览器直接调用会把 Key 存在本机，只适合你自己演示，不要把填好 Key 的电脑交给别人用。正式上线时，后端提供一个代理接口（例如 <code>/api/llm/chat/completions</code>），由后端保存 Key，前端只需把接口地址改成代理地址。

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
-import type { Scene } from '@/types/scene';
+import { fetchPublishedCollection } from '@/lib/publish';
+import type { AssetKind, Scene } from '@/types/scene';
 import type { CreateSceneRequest, LoginRequest, StatsRange } from '@/types/api';
 
 export const qk = {
@@ -16,6 +17,8 @@ export const useScene = (id: string) =>
   useQuery({ queryKey: qk.scene(id), queryFn: () => api.getScene(id), enabled: !!id, staleTime: Infinity, refetchOnWindowFocus: false });
 export const usePublishedScene = (slug: string) =>
   useQuery({ queryKey: qk.published(slug), queryFn: () => api.getPublishedScene(slug), enabled: !!slug, retry: 1, refetchOnWindowFocus: false });
+export const usePublishedCollection = (slug: string) =>
+  useQuery({ queryKey: ['collection', slug], queryFn: () => fetchPublishedCollection(slug), enabled: !!slug, retry: 1, refetchOnWindowFocus: false });
 export const useStats = (id: string, range: StatsRange) =>
   useQuery({ queryKey: qk.stats(id, range), queryFn: () => api.getStats(id, range), enabled: !!id });
 
@@ -44,6 +47,6 @@ export function useCreateScene() {
   return useMutation({ mutationFn: (b: CreateSceneRequest) => api.createScene(b), onSuccess: () => qc.invalidateQueries({ queryKey: qk.scenes }) });
 }
 export function useUploadAsset() {
-  return useMutation({ mutationFn: (v: { sceneId: string; file: Blob; name: string; w: number; h: number }) => api.uploadAsset(v.sceneId, v.file, { name: v.name, w: v.w, h: v.h }) });
+  return useMutation({ mutationFn: (v: { sceneId: string; file: Blob; name: string; w: number; h: number; kind?: AssetKind }) => api.uploadAsset(v.sceneId, v.file, { name: v.name, w: v.w, h: v.h, kind: v.kind }) });
 }
 export const useLogin = () => useMutation({ mutationFn: (b: LoginRequest) => api.login(b) });
