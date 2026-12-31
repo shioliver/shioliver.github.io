@@ -1,0 +1,41 @@
+name: build-studio
+on:
+  push:
+    branches: [main]
+    paths: ['studio-src/**', '.github/workflows/studio.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: studio-build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install, typecheck, build
+        shell: bash
+        run: |
+          set +e
+          cd studio-src
+          LOG=BUILD_LOG.txt
+          echo "commit ${GITHUB_SHA}  $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > $LOG
+          npm install --no-audit --no-fund > install.out 2>&1; I=$?
+          echo "== install exit $I" >> $LOG; tail -n 25 install.out >> $LOG
+          npm run typecheck > tc.out 2>&1; T=$?
+          echo "== typecheck exit $T" >> $LOG; head -n 120 tc.out >> $LOG
+          VITE_BASE=/studio/ VITE_ROUTER=hash VITE_USE_MOCK=true npm run build > build.out 2>&1; B=$?
+          echo "== build exit $B" >> $LOG; tail -n 60 build.out >> $LOG
+          cd ..
+          if [ $B -eq 0 ]; then
+            rm -rf studio && cp -r studio-src/dist studio && touch studio/.nojekyll
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A studio studio-src/BUILD_LOG.txt
+          git commit -m "studio: build ${GITHUB_SHA::7} (install=$I typecheck=$T build=$B)" || echo "nothing to commit"
+          git push
