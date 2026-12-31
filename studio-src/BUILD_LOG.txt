@@ -1,7 +1,7 @@
-commit badbe8d9465f03463f1a1d05d728a1e0a56d8504  2026-12-31 17:12:42 UTC
+commit 589ede01a1dc7004aa64b3a6f501c134971a2f69  2026-12-31 17:21:38 UTC
 == install exit 0
 
-added 177 packages in 11s
+added 177 packages in 13s
 == typecheck exit 0
 
 > ar-studio@1.0.0 typecheck
@@ -14,57 +14,57 @@ added 177 packages in 11s
 
 [36mvite v6.4.6 [32mbuilding for production...[36m[39m
 transforming...
-[32m✓[39m 1865 modules transformed.
+[32m✓[39m 1866 modules transformed.
 rendering chunks...
 computing gzip size...
 [2mdist/[22m[32mindex.html                                  [39m[1m[2m    0.57 kB[22m[1m[22m[2m │ gzip:   0.36 kB[22m
 [2mdist/[22m[2massets/[22m[35mGuidePage-CprigYkb.css               [39m[1m[2m    3.86 kB[22m[1m[22m[2m │ gzip:   1.26 kB[22m
 [2mdist/[22m[2massets/[22m[35mindex-Bfo1JP01.css                   [39m[1m[2m   53.51 kB[22m[1m[22m[2m │ gzip:  10.07 kB[22m
 [2mdist/[22m[2massets/[22m[36mmindar-image.prod-4NJkjPe_.js        [39m[1m[2m    0.20 kB[22m[1m[22m[2m │ gzip:   0.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mx-DjU0AMhY.js                        [39m[1m[2m    0.32 kB[22m[1m[22m[2m │ gzip:   0.25 kB[22m
-[2mdist/[22m[2massets/[22m[36msearch-li_Kxkxj.js                   [39m[1m[2m    0.34 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
-[2mdist/[22m[2massets/[22m[36mcircle-check-D1WKQvs0.js             [39m[1m[2m    0.34 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
-[2mdist/[22m[2massets/[22m[36mrotate-ccw-DC8xMFhT.js               [39m[1m[2m    0.37 kB[22m[1m[22m[2m │ gzip:   0.29 kB[22m
-[2mdist/[22m[2massets/[22m[36mcircle-x-DSiugauI.js                 [39m[1m[2m    0.37 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
-[2mdist/[22m[2massets/[22m[36mpublish-Byl3k0A1.js                  [39m[1m[2m    0.39 kB[22m[1m[22m[2m │ gzip:   0.26 kB[22m
-[2mdist/[22m[2massets/[22m[36mexternal-link-CCALQ_No.js            [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:   0.30 kB[22m
-[2mdist/[22m[2massets/[22m[36mdownload-bn60vw5X.js                 [39m[1m[2m    0.43 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
-[2mdist/[22m[2massets/[22m[36msend-Dl5AutQZ.js                     [39m[1m[2m    0.46 kB[22m[1m[22m[2m │ gzip:   0.33 kB[22m
-[2mdist/[22m[2massets/[22m[36mNotFoundPage-DeWP-Jn6.js             [39m[1m[2m    0.52 kB[22m[1m[22m[2m │ gzip:   0.36 kB[22m
-[2mdist/[22m[2massets/[22m[36mtrash-2-C-9d-_vD.js                  [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
-[2mdist/[22m[2massets/[22m[36mlayers-BIyL6x9z.js                   [39m[1m[2m    0.59 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
-[2mdist/[22m[2massets/[22m[36mbadge-CzFQKKLh.js                    [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.38 kB[22m
-[2mdist/[22m[2massets/[22m[36mcard-CgD51wET.js                     [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
-[2mdist/[22m[2massets/[22m[36mEditorIndexPage-DqVteRWW.js          [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.38 kB[22m
+[2mdist/[22m[2massets/[22m[36mx-BDhkKMDb.js                        [39m[1m[2m    0.32 kB[22m[1m[22m[2m │ gzip:   0.25 kB[22m
+[2mdist/[22m[2massets/[22m[36msearch-FcnkrKAz.js                   [39m[1m[2m    0.34 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mcircle-check-DQ1kt3fe.js             [39m[1m[2m    0.34 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mrotate-ccw-DXHqcfQe.js               [39m[1m[2m    0.37 kB[22m[1m[22m[2m │ gzip:   0.29 kB[22m
+[2mdist/[22m[2massets/[22m[36mcircle-x-BUT3u8Mf.js                 [39m[1m[2m    0.37 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
+[2mdist/[22m[2massets/[22m[36mpublish-BsTUd8Mg.js                  [39m[1m[2m    0.39 kB[22m[1m[22m[2m │ gzip:   0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mexternal-link-BjiCzp8h.js            [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:   0.30 kB[22m
+[2mdist/[22m[2massets/[22m[36mdownload-Dv6DY-uG.js                 [39m[1m[2m    0.43 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[2massets/[22m[36msend-DW16-rGH.js                     [39m[1m[2m    0.46 kB[22m[1m[22m[2m │ gzip:   0.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mNotFoundPage-DAg6WJ_K.js             [39m[1m[2m    0.52 kB[22m[1m[22m[2m │ gzip:   0.36 kB[22m
+[2mdist/[22m[2massets/[22m[36mtrash-2-DYuy84WM.js                  [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mdist/[22m[2massets/[22m[36mlayers-lGYwBiqO.js                   [39m[1m[2m    0.59 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
+[2mdist/[22m[2massets/[22m[36mbadge-3M_ZUAVN.js                    [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
+[2mdist/[22m[2massets/[22m[36mcard-DSHY8-JU.js                     [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
+[2mdist/[22m[2massets/[22m[36mEditorIndexPage-DXqExx37.js          [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.39 kB[22m
 [2mdist/[22m[2massets/[22m[36mconstants-FcbifjWu.js                [39m[1m[2m    0.76 kB[22m[1m[22m[2m │ gzip:   0.59 kB[22m
-[2mdist/[22m[2massets/[22m[36mimage-C7bLzS1L.js                    [39m[1m[2m    0.79 kB[22m[1m[22m[2m │ gzip:   0.41 kB[22m
-[2mdist/[22m[2massets/[22m[36mmind-D-T-u7Y6.js                     [39m[1m[2m    0.89 kB[22m[1m[22m[2m │ gzip:   0.56 kB[22m
-[2mdist/[22m[2massets/[22m[36mshare-2-C2Id8fZM.js                  [39m[1m[2m    1.11 kB[22m[1m[22m[2m │ gzip:   0.45 kB[22m
-[2mdist/[22m[2massets/[22m[36minput-DLKTBHv9.js                    [39m[1m[2m    1.40 kB[22m[1m[22m[2m │ gzip:   0.65 kB[22m
-[2mdist/[22m[2massets/[22m[36mLoginPage-B7BMBAr4.js                [39m[1m[2m    1.70 kB[22m[1m[22m[2m │ gzip:   0.93 kB[22m
-[2mdist/[22m[2massets/[22m[36mbutton-CXkq-5gj.js                   [39m[1m[2m    2.00 kB[22m[1m[22m[2m │ gzip:   1.01 kB[22m
-[2mdist/[22m[2massets/[22m[36mapi-gaTCePHb.js                      [39m[1m[2m    4.41 kB[22m[1m[22m[2m │ gzip:   1.73 kB[22m
-[2mdist/[22m[2massets/[22m[36mmodelStore-9LdeB5hn.js               [39m[1m[2m    5.12 kB[22m[1m[22m[2m │ gzip:   2.47 kB[22m
-[2mdist/[22m[2massets/[22m[36mGuideLauncherPage-BhkRszq2.js        [39m[1m[2m    5.80 kB[22m[1m[22m[2m │ gzip:   2.88 kB[22m
-[2mdist/[22m[2massets/[22m[36mStatsPage-BphVrOhe.js                [39m[1m[2m    5.85 kB[22m[1m[22m[2m │ gzip:   2.38 kB[22m
-[2mdist/[22m[2massets/[22m[36mGalleryPage-Crc06AcJ.js              [39m[1m[2m    5.86 kB[22m[1m[22m[2m │ gzip:   2.69 kB[22m
-[2mdist/[22m[2massets/[22m[36mIntegrationPage-CAMXf0c7.js          [39m[1m[2m    6.14 kB[22m[1m[22m[2m │ gzip:   2.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mswitch-D8bnlBiX.js                   [39m[1m[2m    7.05 kB[22m[1m[22m[2m │ gzip:   2.92 kB[22m
-[2mdist/[22m[2massets/[22m[36mAppShell-BYJVlguZ.js                 [39m[1m[2m    7.42 kB[22m[1m[22m[2m │ gzip:   2.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mCollectionsPage-cURumL3h.js          [39m[1m[2m    8.19 kB[22m[1m[22m[2m │ gzip:   3.48 kB[22m
-[2mdist/[22m[2massets/[22m[36mSettingsPage-vQ0Fephj.js             [39m[1m[2m    9.24 kB[22m[1m[22m[2m │ gzip:   3.43 kB[22m
-[2mdist/[22m[2massets/[22m[36museQuery-CTn-k3yS.js                 [39m[1m[2m    9.55 kB[22m[1m[22m[2m │ gzip:   3.41 kB[22m
-[2mdist/[22m[2massets/[22m[36mpublish--dEre3q0.js                  [39m[1m[2m   11.77 kB[22m[1m[22m[2m │ gzip:   5.09 kB[22m
-[2mdist/[22m[2massets/[22m[36msceneMath-BAntlRZ7.js                [39m[1m[2m   12.28 kB[22m[1m[22m[2m │ gzip:   5.25 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-Cy9rosSv.js                    [39m[1m[2m   16.69 kB[22m[1m[22m[2m │ gzip:   6.29 kB[22m
-[2mdist/[22m[2massets/[22m[36mWorkbenchPage-zRhukZPD.js            [39m[1m[2m   16.80 kB[22m[1m[22m[2m │ gzip:   7.25 kB[22m
+[2mdist/[22m[2massets/[22m[36mimage-D-PFSySf.js                    [39m[1m[2m    0.79 kB[22m[1m[22m[2m │ gzip:   0.41 kB[22m
+[2mdist/[22m[2massets/[22m[36mmind-BX1Ah1Oc.js                     [39m[1m[2m    0.89 kB[22m[1m[22m[2m │ gzip:   0.56 kB[22m
+[2mdist/[22m[2massets/[22m[36mshare-2-r3NWvRxC.js                  [39m[1m[2m    1.11 kB[22m[1m[22m[2m │ gzip:   0.45 kB[22m
+[2mdist/[22m[2massets/[22m[36minput-wP23PCzj.js                    [39m[1m[2m    1.40 kB[22m[1m[22m[2m │ gzip:   0.65 kB[22m
+[2mdist/[22m[2massets/[22m[36mLoginPage-BZAc53UV.js                [39m[1m[2m    1.70 kB[22m[1m[22m[2m │ gzip:   0.94 kB[22m
+[2mdist/[22m[2massets/[22m[36mbutton-BQm6qLor.js                   [39m[1m[2m    2.00 kB[22m[1m[22m[2m │ gzip:   1.01 kB[22m
+[2mdist/[22m[2massets/[22m[36mapi-BxS-QrmM.js                      [39m[1m[2m    4.41 kB[22m[1m[22m[2m │ gzip:   1.73 kB[22m
+[2mdist/[22m[2massets/[22m[36mmodelStore-CraPYUnk.js               [39m[1m[2m    5.12 kB[22m[1m[22m[2m │ gzip:   2.47 kB[22m
+[2mdist/[22m[2massets/[22m[36mGuideLauncherPage-C1Fv6Eq6.js        [39m[1m[2m    5.80 kB[22m[1m[22m[2m │ gzip:   2.88 kB[22m
+[2mdist/[22m[2massets/[22m[36mStatsPage-54WVE7r_.js                [39m[1m[2m    5.85 kB[22m[1m[22m[2m │ gzip:   2.38 kB[22m
+[2mdist/[22m[2massets/[22m[36mGalleryPage-C5LZPH0p.js              [39m[1m[2m    5.86 kB[22m[1m[22m[2m │ gzip:   2.69 kB[22m
+[2mdist/[22m[2massets/[22m[36mIntegrationPage-Ccz_MVoy.js          [39m[1m[2m    6.14 kB[22m[1m[22m[2m │ gzip:   2.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mswitch-D2aK5W2i.js                   [39m[1m[2m    7.05 kB[22m[1m[22m[2m │ gzip:   2.92 kB[22m
+[2mdist/[22m[2massets/[22m[36mAppShell-CHpYUIqd.js                 [39m[1m[2m    7.42 kB[22m[1m[22m[2m │ gzip:   2.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mCollectionsPage-lUiUad8i.js          [39m[1m[2m    8.19 kB[22m[1m[22m[2m │ gzip:   3.48 kB[22m
+[2mdist/[22m[2massets/[22m[36mSettingsPage-XBTeNtSr.js             [39m[1m[2m    9.24 kB[22m[1m[22m[2m │ gzip:   3.43 kB[22m
+[2mdist/[22m[2massets/[22m[36museQuery-Bra9_jyw.js                 [39m[1m[2m    9.55 kB[22m[1m[22m[2m │ gzip:   3.41 kB[22m
+[2mdist/[22m[2massets/[22m[36mpublish-CG7aTWtk.js                  [39m[1m[2m   11.77 kB[22m[1m[22m[2m │ gzip:   5.09 kB[22m
+[2mdist/[22m[2massets/[22m[36msceneMath-Us7uzP35.js                [39m[1m[2m   12.28 kB[22m[1m[22m[2m │ gzip:   5.25 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-C6Ucx910.js                    [39m[1m[2m   16.69 kB[22m[1m[22m[2m │ gzip:   6.29 kB[22m
+[2mdist/[22m[2massets/[22m[36mWorkbenchPage-DArOyEfV.js            [39m[1m[2m   16.80 kB[22m[1m[22m[2m │ gzip:   7.25 kB[22m
 [2mdist/[22m[2massets/[22m[36mutils-DkJRJE93.js                    [39m[1m[2m   20.64 kB[22m[1m[22m[2m │ gzip:   7.02 kB[22m
-[2mdist/[22m[2massets/[22m[36mGuidePage-Ci02Zy1N.js                [39m[1m[2m   83.71 kB[22m[1m[22m[2m │ gzip:  31.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mGuidePage-CftE-gdq.js                [39m[1m[2m   83.71 kB[22m[1m[22m[2m │ gzip:  31.28 kB[22m
 [2mdist/[22m[2massets/[22m[36mvision_bundle-D0JiKYPy.js            [39m[1m[2m  136.39 kB[22m[1m[22m[2m │ gzip:  40.73 kB[22m
-[2mdist/[22m[2massets/[22m[36mEditorPage-YOh7RS4G.js               [39m[1m[2m  193.72 kB[22m[1m[22m[2m │ gzip:  61.95 kB[22m
-[2mdist/[22m[2massets/[22m[36mmindar-image-three.prod-DlMnl1bm.js  [39m[1m[2m  275.82 kB[22m[1m[22m[2m │ gzip:  50.87 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-DdJCTzTH.js                    [39m[1m[2m  358.07 kB[22m[1m[22m[2m │ gzip: 116.83 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-Bc8Nop9L.js                    [39m[1m[2m  673.71 kB[22m[1m[22m[2m │ gzip: 210.64 kB[22m
+[2mdist/[22m[2massets/[22m[36mEditorPage-CkbYiibE.js               [39m[1m[2m  196.70 kB[22m[1m[22m[2m │ gzip:  63.07 kB[22m
+[2mdist/[22m[2massets/[22m[36mmindar-image-three.prod-Ck63kcLI.js  [39m[1m[2m  275.82 kB[22m[1m[22m[2m │ gzip:  50.87 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-Dm9SGnYi.js                    [39m[1m[2m  358.07 kB[22m[1m[22m[2m │ gzip: 116.83 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-C1TTZDgU.js                    [39m[1m[2m  673.71 kB[22m[1m[22m[2m │ gzip: 210.64 kB[22m
 [2mdist/[22m[2massets/[22m[36mcontroller-mGt1s8dJ-Brz_L1AY.js      [39m[1m[2m1,829.74 kB[22m[1m[22m[2m │ gzip: 318.57 kB[22m
-[32m✓ built in 5.49s[39m
+[32m✓ built in 4.75s[39m
 [mediapipe] 人脸模型已打包
