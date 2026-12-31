@@ -1,9 +1,9 @@
-/* AI 生成 3D 模型（Meshy）：一句话 → GLB → 加入素材库 */
+/* 生成 3D 模型（Meshy）：一句话 → GLB → 加入素材库 */
 import { useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { toast } from 'sonner';
-import { Box, Loader2 } from 'lucide-react';
+import { Loader2, Shapes } from 'lucide-react';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/input';
@@ -67,7 +67,7 @@ export function Ai3dDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   }
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <DialogContent title="AI 生成 3D 模型" description="用 Meshy 把一句话变成 GLB 模型，自动加入素材库">
+      <DialogContent title="生成 3D 模型" description="用 Meshy 把一句话变成 GLB 模型，自动加入素材库">
         <div className="space-y-3">
           <Label htmlFor="meshy-key">Meshy API Key（只保存在本机浏览器）</Label>
           <Input id="meshy-key" type="password" value={key} placeholder="msy_..." onChange={(e) => setKey(e.target.value)} />
@@ -77,7 +77,7 @@ export function Ai3dDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         </div>
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>关闭</Button>
-          <Button onClick={run} disabled={busy || !key || !prompt.trim()}>{busy ? <Loader2 className="animate-spin" /> : <Box />}{busy ? '生成中' : '生成'}</Button>
+          <Button onClick={run} disabled={busy || !key || !prompt.trim()}>{busy ? <Loader2 className="animate-spin" /> : <Shapes />}{busy ? '生成中' : '生成'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

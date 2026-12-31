@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bot, SlidersHorizontal } from 'lucide-react';
+import { MessageSquare, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/stores/editor';
 import type { SceneObject } from '@/types/scene';
@@ -14,19 +14,19 @@ export function RightPanel({ onPreview }: { onPreview: (d: SceneObject) => void 
     if (selectedId) setTab('props');
   }, [selectedId]);
   const TABS = [
-    { k: 'agent' as const, label: 'Agent', icon: Bot },
-    { k: 'props' as const, label: '属性 / 讲解', icon: SlidersHorizontal },
+    { k: 'agent' as const, label: '对话编辑', icon: MessageSquare },
+    { k: 'props' as const, label: '属性', icon: SlidersHorizontal },
   ];
   return (
     <div className="flex h-full flex-col gap-3">
-      <div className="glass flex shrink-0 gap-1 rounded-full p-1 shadow-soft ring-1 ring-white" role="tablist">
+      <div className="glass flex shrink-0 gap-0.5 rounded-2xl p-1 shadow-soft ring-1 ring-white" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.k}
             role="tab"
             aria-selected={tab === t.k}
             onClick={() => setTab(t.k)}
-            className={cn('flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition', tab === t.k ? 'bg-ink text-white' : 'text-slate-600 hover:bg-white')}
+            className={cn('flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-medium transition [&_svg]:stroke-[1.75]', tab === t.k ? 'bg-primary text-white shadow-float' : 'text-slate-600 hover:bg-white')}
           >
             <t.icon className="size-3.5" />
             {t.label}

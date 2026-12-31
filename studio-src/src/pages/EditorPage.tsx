@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Check, Crosshair, Globe, Grid3x3, Image as ImageIcon, Loader2, Maximize2, Move, Play, Redo2, RotateCw, Send, ShieldCheck, Smartphone, Square, Undo2, ZoomIn, ZoomOut, Copy, Trash2 } from 'lucide-react';
+import { Axis3d, Check, Copy, Focus, Globe, Grid3x3, Image as ImageIcon, Languages, Loader2, Move3d, Play, Redo2, Rotate3d, Scale3d, Send, ShieldCheck, Smartphone, Square, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageError, PageLoader } from '@/components/PageLoader';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Viewport, type CameraView, type ViewportHandle } from '@/features/edito
 import { LayersCard, LibraryCard, SceneCard } from '@/features/editor/LeftColumn';
 import { RightPanel } from '@/features/editor/RightPanel';
 import { AddToolbar } from '@/features/editor/AddToolbar';
+import { Dock, DockSep, IconBtn, Segmented } from '@/features/editor/controls';
 import { ActionPreviewDialog, CheckDialog, PublishDialog, QrDialog } from '@/features/editor/dialogs';
 import { LANG_NAMES } from '@/features/scene/constants';
 import { LANG_KEYS, type LangKey, type SceneObject } from '@/types/scene';
@@ -79,21 +80,6 @@ function useHotkeys(vp: RefObject<ViewportHandle>) {
   }, [vp]);
 }
 
-function RoundBtn({ label, active, onClick, children, disabled }: { label: string; active?: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
-  return (
-    <Tip label={label} side="left">
-      <button
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-        className={cn('grid size-10 place-items-center rounded-full shadow-soft transition disabled:opacity-40 [&_svg]:size-[18px]', active ? 'bg-primary text-white shadow-float' : 'glass text-slate-600 ring-1 ring-white hover:text-foreground')}
-      >
-        {children}
-      </button>
-    </Tip>
-  );
-}
-
 export default function EditorPage() {
   const { sceneId = '' } = useParams();
   const q = useScene(sceneId);
@@ -147,10 +133,10 @@ export default function EditorPage() {
   if (q.isError) return <AppShell><PageError error={q.error} onRetry={() => q.refetch()} /></AppShell>;
   if (!ready) return <AppShell fullHeight><PageLoader text="正在载入场景…" /></AppShell>;
 
-  const TOOLS: [TransformTool, string, React.ReactNode][] = [
-    ['translate', '移动 (W)', <Move key="m" />],
-    ['rotate', '旋转 (E)', <RotateCw key="r" />],
-    ['scale', '缩放 (R)', <Maximize2 key="s" />],
+  const TOOLS: [TransformTool, string, string, React.ReactNode][] = [
+    ['translate', '移动', 'W', <Move3d key="m" />],
+    ['rotate', '旋转', 'E', <Rotate3d key="r" />],
+    ['scale', '缩放', 'R', <Scale3d key="s" />],
   ];
   return (
     <AppShell fullHeight actions={actions}>
@@ -171,41 +157,44 @@ export default function EditorPage() {
 
         {/* 工具栏下方：视角与显示 */}
         <div className="absolute top-[88px] left-[336px] flex items-center gap-2">
-          <div className="glass flex items-center gap-1 rounded-full p-1 shadow-soft ring-1 ring-white">
-            {([['persp', '透视'], ['top', '俯视'], ['phone', '手机视角']] as [CameraView, string][]).map(([k, label]) => (
-              <button key={k} onClick={() => { setView(k); vp.current?.setView(k); }} className={cn('h-8 rounded-full px-3 text-xs font-medium transition', view === k ? 'bg-ink text-white' : 'text-slate-600 hover:bg-white')}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <Tip label="网格"><button aria-label="网格" onClick={() => st().set({ showGrid: !showGrid })} className={cn('grid size-10 place-items-center rounded-full shadow-soft', showGrid ? 'bg-white text-primary' : 'glass text-slate-400')}><Grid3x3 className="size-4" /></button></Tip>
-          <Tip label="识别图"><button aria-label="识别图" onClick={() => st().set({ showPoster: !showPoster })} className={cn('grid size-10 place-items-center rounded-full shadow-soft', showPoster ? 'bg-white text-primary' : 'glass text-slate-400')}><ImageIcon className="size-4" /></button></Tip>
-          <label className="glass flex h-10 items-center gap-1.5 rounded-full px-3 text-xs shadow-soft ring-1 ring-white">
-            <Globe className="size-4 text-primary" />
-            <select value={lang} onChange={(e) => st().set({ lang: e.target.value as LangKey })} className="bg-transparent outline-none">
-              {LANG_KEYS.map((k) => <option key={k} value={k}>{LANG_NAMES[k]}</option>)}
-            </select>
-          </label>
+          <Dock>
+            <Segmented value={view} options={[['persp', '透视'], ['top', '俯视'], ['phone', '手机视角']]} onChange={(k) => { setView(k); vp.current?.setView(k); }} />
+            <DockSep />
+            <IconBtn label="网格" active={showGrid} onClick={() => st().set({ showGrid: !showGrid })}><Grid3x3 /></IconBtn>
+            <IconBtn label="显示识别图" active={showPoster} onClick={() => st().set({ showPoster: !showPoster })}><ImageIcon /></IconBtn>
+            <DockSep />
+            <label className="flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs text-slate-600 hover:bg-white">
+              <Languages className="size-[18px] stroke-[1.75]" />
+              <select value={lang} aria-label="预览语言" onChange={(e) => st().set({ lang: e.target.value as LangKey })} className="bg-transparent outline-none">
+                {LANG_KEYS.map((k) => <option key={k} value={k}>{LANG_NAMES[k]}</option>)}
+              </select>
+            </label>
+          </Dock>
         </div>
 
         {/* 画面右上：撤销重做 */}
-        <div className="absolute top-[88px] right-[396px] flex gap-2">
-          <RoundBtn label="撤销 Ctrl+Z" onClick={() => st().undo()} disabled={!canUndo}><Undo2 /></RoundBtn>
-          <RoundBtn label="重做 Ctrl+Y" onClick={() => st().redo()} disabled={!canRedo}><Redo2 /></RoundBtn>
+        <div className="absolute top-[88px] right-[396px]">
+          <Dock>
+            <IconBtn label="撤销" shortcut="Ctrl+Z" onClick={() => st().undo()} disabled={!canUndo}><Undo2 /></IconBtn>
+            <IconBtn label="重做" shortcut="Ctrl+Y" onClick={() => st().redo()} disabled={!canRedo}><Redo2 /></IconBtn>
+          </Dock>
         </div>
 
-        {/* 画面右侧：变换工具与缩放（参考 Healix 的竖排圆形按钮） */}
-        <div className="absolute top-1/2 right-[396px] flex -translate-y-1/2 flex-col gap-2.5">
-          {TOOLS.map(([k, label, icon]) => (
-            <RoundBtn key={k} label={label} active={tool === k} onClick={() => st().set({ tool: k })}>{icon}</RoundBtn>
-          ))}
-          <RoundBtn label={space === 'world' ? '坐标轴：海报方向' : '坐标轴：物体方向'} onClick={() => st().set({ space: space === 'world' ? 'local' : 'world' })}>
-            <span className="text-[11px] font-bold">{space === 'world' ? '世' : '本'}</span>
-          </RoundBtn>
-          <div className="h-2" />
-          <RoundBtn label="放大" onClick={() => vp.current?.zoom(0.85)}><ZoomIn /></RoundBtn>
-          <RoundBtn label="缩小" onClick={() => vp.current?.zoom(1.18)}><ZoomOut /></RoundBtn>
-          <RoundBtn label="聚焦选中 (F)" onClick={() => vp.current?.focusSelected()} disabled={!selectedId}><Crosshair /></RoundBtn>
+        {/* 画面右侧：变换工具（移动 / 旋转 / 缩放 / 坐标轴）与视图 */}
+        <div className="absolute top-1/2 right-[396px] -translate-y-1/2">
+          <Dock vertical>
+            {TOOLS.map(([k, label, key, icon]) => (
+              <IconBtn key={k} side="left" label={label} shortcut={key} active={tool === k} onClick={() => st().set({ tool: k })}>{icon}</IconBtn>
+            ))}
+            <DockSep vertical />
+            <IconBtn side="left" label={space === 'world' ? '坐标轴：按海报方向（点击切换为物体方向）' : '坐标轴：按物体方向（点击切换为海报方向）'} active={space === 'local'} onClick={() => st().set({ space: space === 'world' ? 'local' : 'world' })}>
+              {space === 'world' ? <Globe /> : <Axis3d />}
+            </IconBtn>
+            <DockSep vertical />
+            <IconBtn side="left" label="放大视图" onClick={() => vp.current?.zoom(0.85)}><ZoomIn /></IconBtn>
+            <IconBtn side="left" label="缩小视图" onClick={() => vp.current?.zoom(1.18)}><ZoomOut /></IconBtn>
+            <IconBtn side="left" label="聚焦选中" shortcut="F" onClick={() => vp.current?.focusSelected()} disabled={!selectedId}><Focus /></IconBtn>
+          </Dock>
         </div>
 
         {/* 右侧：属性面板 */}

@@ -264,9 +264,10 @@ export function effectBadge(text: string): HTMLCanvasElement {
   g.strokeRect(6, 6, 244, 244);
   g.fillStyle = 'rgba(124,92,255,.10)';
   g.fillRect(6, 6, 244, 244);
-  g.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.font = '600 34px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(91,70,200,.95)';
   g.fillText(text, 128, 128);
   return c;
 }

@@ -1,7 +1,7 @@
 /* 编辑器里的 Agent 对话：用一句话修改场景，每次修改都可以撤销 */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Loader2, Send } from 'lucide-react';
+import { Loader2, MessageSquare, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { selectedObject, useEditorStore } from '@/stores/editor';
@@ -58,9 +58,9 @@ export function AgentPanel() {
   return (
     <div className="glass flex h-full flex-col overflow-hidden rounded-3xl shadow-soft ring-1 ring-white">
       <div className="flex items-center gap-2 border-b px-5 py-3">
-        <div className="grid size-8 place-items-center rounded-xl bg-accent text-primary"><Bot className="size-4" /></div>
+        <div className="grid size-8 place-items-center rounded-xl bg-accent text-primary"><MessageSquare className="size-4 stroke-[1.75]" /></div>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold">AR 创作 Agent</div>
+          <div className="text-sm font-semibold">对话编辑</div>
           <div className="truncate text-[11px] text-muted-foreground">{PRESETS[cfg.provider].name}{cfg.model ? ` · ${cfg.model}` : ''}{sel ? ` · 已选中「${sel.name}」` : ''}</div>
         </div>
       </div>

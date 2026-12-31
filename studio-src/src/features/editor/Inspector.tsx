@@ -1,10 +1,10 @@
 import { useRef } from 'react';
 import { toast } from 'sonner';
-import { Copy, Download, FileUp, MousePointerClick, Play, RotateCcw, Trash2, Volume2, X, ArrowDownToLine, RectangleHorizontal, RectangleVertical, Crosshair } from 'lucide-react';
+import { Copy, Download, FileUp, MousePointerClick, Play, RotateCcw, Trash2, Volume2, X, ArrowDownToLine, RectangleHorizontal, RectangleVertical, Crosshair, Link2, Unlink2 } from 'lucide-react';
 import { selectedObject, useEditorStore } from '@/stores/editor';
 import { findSpot, objectLabel } from '@/features/scene/runtime';
 import { normalizeScene } from '@/features/scene/normalize';
-import { ACTION_LABELS, EFFECT_ICONS, EFFECT_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, OBJECT_TYPE_LABELS, TTS_TAGS } from '@/features/scene/constants';
+import { ACTION_LABELS, EFFECT_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, OBJECT_TYPE_LABELS, TTS_TAGS } from '@/features/scene/constants';
 import { KeyframeEditor } from './KeyframeEditor';
 import { ExperienceSettings } from './ExperienceSettings';
 import { LANG_KEYS, type ActionType, type EnterType, type LoopType, type SceneObject, type Vec3 } from '@/types/scene';
@@ -14,14 +14,15 @@ import { Input, NativeSelect, Textarea } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn, fmtTime } from '@/lib/utils';
-import { NumberInput, Row, Section, SwitchRow, Vec3Input } from './fields';
+import { NumberInput, Row, Section, SwitchRow, TransformRow, Vec3Input } from './fields';
+import { ObjectTypeIcon } from './typeIcons';
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
 function Header({ icon, title, sub, badge, onClose }: { icon: React.ReactNode; title: string; sub: string; badge?: React.ReactNode; onClose?: () => void }) {
   return (
     <div className="flex items-start gap-3 px-5 pt-5 pb-3">
-      <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-lg text-primary">{icon}</div>
+      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary">{icon}</div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h3 className="truncate text-[17px] font-bold tracking-tight">{title}</h3>
@@ -77,7 +78,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
   return (
     <>
       <Header
-        icon={d.type === 'label' ? L.icon : d.type === 'effect' ? EFFECT_ICONS[d.fx.preset] : d.type === 'model' ? '🧊' : d.type === 'video' ? '🎬' : d.type === 'gif' ? '✨' : '🖼️'}
+        icon={<ObjectTypeIcon d={d} className="size-[18px] stroke-[1.75]" />}
         title={d.name}
         sub={`上次保存：${fmtTime(savedAt)}`}
         badge={<Badge variant="muted">{OBJECT_TYPE_LABELS[d.type]}</Badge>}
@@ -112,28 +113,46 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
             <TabsTrigger value="basic">外观</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="transform">
-            <Section title="位置 · 海报宽 = 1">
+          <TabsContent value="transform" className="pt-1">
+            <TransformRow title="位置" unit="海报宽 = 1" onReset={() => patch({ position: [0, 0, d.type === 'model' || d.type === 'effect' ? 0 : 0.1] })}>
               <Vec3Input value={d.position} onChange={setVec('position')} onCommit={commit} />
-            </Section>
-            <Section title="旋转（度）">
+            </TransformRow>
+            <TransformRow title="旋转" unit="度" onReset={() => patch({ rotation: [0, 0, 0] })}>
               <Vec3Input value={d.rotation} onChange={setVec('rotation')} onCommit={commit} step={5} />
-            </Section>
-            <Section
+            </TransformRow>
+            <TransformRow
               title="缩放"
+              unit={lockScale ? '等比' : '自由'}
+              onReset={() => patch({ scale: [0.3, 0.3, 0.3] })}
               extra={
-                <button className={cn('rounded-full px-2 py-0.5 text-[11px]', lockScale ? 'bg-accent text-primary' : 'text-muted-foreground')} onClick={() => st().set({ lockScale: !lockScale })}>
-                  {lockScale ? '🔗 等比' : '自由'}
+                <button
+                  aria-label={lockScale ? '取消等比缩放' : '等比缩放'}
+                  title={lockScale ? '已锁定等比，点击解锁' : '点击锁定等比'}
+                  aria-pressed={lockScale}
+                  onClick={() => st().set({ lockScale: !lockScale })}
+                  className={cn('grid size-6 place-items-center rounded-md transition', lockScale ? 'bg-primary text-white' : 'text-slate-400 hover:bg-muted hover:text-foreground')}
+                >
+                  {lockScale ? <Link2 className="size-3.5" /> : <Unlink2 className="size-3.5" />}
                 </button>
               }
             >
               <Vec3Input value={d.scale} onChange={setVec('scale')} onCommit={commit} />
-            </Section>
-            <div className="grid grid-cols-2 gap-2 pb-3">
-              <Button variant="secondary" size="sm" onClick={() => patch({ rotation: [0, 0, d.rotation[2]], position: [d.position[0], d.position[1], 0.01] })}><RectangleHorizontal />平放</Button>
-              <Button variant="secondary" size="sm" onClick={() => patch({ rotation: [90, 0, d.rotation[1]], position: [d.position[0], d.position[1], r3((d.scale[1] * asp) / 2)] })}><RectangleVertical />立起</Button>
-              <Button variant="secondary" size="sm" onClick={() => patch({ position: [d.position[0], d.position[1], Math.abs(Math.abs(d.rotation[0]) - 90) < 30 ? r3((d.scale[1] * asp) / 2) : 0.01] })}><ArrowDownToLine />贴海报</Button>
-              <Button variant="secondary" size="sm" onClick={() => patch({ position: [0, 0, d.position[2]] })}><Crosshair />回中心</Button>
+            </TransformRow>
+            <div className="mt-2 border-t pt-3">
+              <div className="mb-2 text-xs font-semibold text-slate-700">快速摆放</div>
+              <div className="grid grid-cols-4 gap-1.5 pb-3">
+                {[
+                  { label: '平放', icon: RectangleHorizontal, run: () => patch({ rotation: [0, 0, d.rotation[2]], position: [d.position[0], d.position[1], 0.01] }) },
+                  { label: '立起', icon: RectangleVertical, run: () => patch({ rotation: [90, 0, d.rotation[1]], position: [d.position[0], d.position[1], r3((d.scale[1] * asp) / 2)] }) },
+                  { label: '贴海报', icon: ArrowDownToLine, run: () => patch({ position: [d.position[0], d.position[1], Math.abs(Math.abs(d.rotation[0]) - 90) < 30 ? r3((d.scale[1] * asp) / 2) : 0.01] }) },
+                  { label: '回中心', icon: Crosshair, run: () => patch({ position: [0, 0, d.position[2]] }) },
+                ].map((b) => (
+                  <button key={b.label} onClick={b.run} className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-input bg-white text-[11px] text-slate-600 transition hover:border-primary hover:text-primary">
+                    <b.icon className="size-4 stroke-[1.75]" />
+                    {b.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </TabsContent>
 
@@ -229,7 +248,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
                 <>
                   <Row label="效果">
                     <NativeSelect value={d.fx.preset} onChange={(e) => patch({ fx: { ...d.fx, preset: e.target.value as SceneObject['fx']['preset'] } })}>
-                      {Object.entries(EFFECT_LABELS).map(([k, v]) => <option key={k} value={k}>{EFFECT_ICONS[k as keyof typeof EFFECT_ICONS]} {v}</option>)}
+                      {Object.entries(EFFECT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </NativeSelect>
                   </Row>
                   <Row label="颜色">

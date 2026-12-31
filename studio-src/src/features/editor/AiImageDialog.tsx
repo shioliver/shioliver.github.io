@@ -1,7 +1,7 @@
 /* AI 生成图片素材：一句话描述 → 图片 → 自动加入素材库 */
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, Wand } from 'lucide-react';
+import { Loader2, ImagePlus } from 'lucide-react';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label, NativeSelect, Textarea } from '@/components/ui/input';
@@ -45,7 +45,7 @@ export function AiImageDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   }
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <DialogContent title="AI 生成图片" description={`用「模型接口」里的 Key 调用图片模型（${imageModel}），生成后自动加入素材库`}>
+      <DialogContent title="生成图片" description={`用「模型接口」里的 Key 调用图片模型（${imageModel}），生成后自动加入素材库`}>
         <div className="space-y-3">
           <Label htmlFor="ai-img">描述想要的图片</Label>
           <Textarea id="ai-img" rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="例如：卡通风格的图书馆介绍卡片，蓝白配色" />
@@ -67,7 +67,7 @@ export function AiImageDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>关闭</Button>
           <Button onClick={run} disabled={busy || !prompt.trim() || !cfg.apiKey}>
-            {busy ? <Loader2 className="animate-spin" /> : <Wand />}
+            {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}
             {busy ? '生成中（约 20~60 秒）' : cfg.apiKey ? '生成' : '先填写 API Key'}
           </Button>
         </DialogFooter>

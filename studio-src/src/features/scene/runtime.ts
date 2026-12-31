@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createGifPlayer, type GifPlayer } from './gif';
 import { createEffect, effectBadge } from './effects';
-import { EFFECT_ICONS } from './constants';
+import { EFFECT_LABELS } from './constants';
 import type { Keyframe, LangKey, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const DEG = Math.PI / 180;
@@ -252,7 +252,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       it.disposeMedia = () => h.dispose();
       const mat = useBasic(it);
       if (it.ownMap && mat.map) mat.map.dispose();
-      const bt = new THREE.CanvasTexture(effectBadge(EFFECT_ICONS[d.fx.preset] || '✨'));
+      const bt = new THREE.CanvasTexture(effectBadge(EFFECT_LABELS[d.fx.preset] || '特效'));
       bt.colorSpace = THREE.SRGBColorSpace;
       mat.map = bt;
       mat.color.set(0xffffff);

@@ -18,6 +18,7 @@ import type { LeftTab } from '@/stores/editor';
 import { addAssetObject, addLabelObject, DND_ASSET, DND_LAYER, DND_SPOT } from './actions';
 import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
 import { AiImageDialog } from './AiImageDialog';
+import { ObjectTypeIcon } from './typeIcons';
 import type { Asset } from '@/types/scene';
 
 export function SceneCard({ onQr }: { onQr: () => void }) {
@@ -113,8 +114,8 @@ function ImagesTab() {
           {busy ? '上传中…' : '上传素材'}
         </Button>
         <Button variant="soft" onClick={() => setAiOpen(true)}>
-          <Wand />
-          AI 生成图片
+          <ImagePlus />
+          生成图片
         </Button>
       </div>
       <AiImageDialog open={aiOpen} onOpenChange={setAiOpen} />
@@ -310,7 +311,7 @@ export function LayersCard() {
             className={cn('flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-xs transition', o.id === selectedId ? 'bg-accent font-semibold text-accent-foreground' : 'hover:bg-muted')}
           >
             <span className="w-4 text-center text-[10px] text-muted-foreground tabular-nums">{i + 1}</span>
-            {o.type === 'label' ? <Tag className="size-3.5 shrink-0" /> : o.type === 'model' ? <Box className="size-3.5 shrink-0" /> : o.type === 'video' ? <Film className="size-3.5 shrink-0" /> : o.type === 'gif' ? <Sparkles className="size-3.5 shrink-0" /> : o.type === 'effect' ? <Wand className="size-3.5 shrink-0" /> : <ImageIcon className="size-3.5 shrink-0" />}
+            <ObjectTypeIcon d={o} className="size-3.5 shrink-0 stroke-[1.75]" />
             {editing === o.id ? (
               <input
                 autoFocus
