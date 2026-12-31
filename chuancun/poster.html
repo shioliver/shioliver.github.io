@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>川村 · 生成带二维码的海报</title>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef3e2;color:#24452f;display:flex;flex-direction:column;align-items:center;padding:24px 14px;gap:14px}
+.box{width:100%;max-width:640px;background:#fff;border-radius:18px;padding:18px 20px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+h2{margin:0 0 6px}small{color:#6b7d62;line-height:1.7;display:block}
+input{width:100%;box-sizing:border-box;height:42px;border-radius:10px;border:2px solid #9cc884;padding:0 12px;font-size:14px;margin:10px 0}
+button{height:44px;border:0;border-radius:999px;background:#2f6b3f;color:#fff;font-size:15px;font-weight:700;padding:0 22px;cursor:pointer;margin-right:8px}
+button.ghost{background:#fff;color:#2f6b3f;border:2px solid #9cc884}
+canvas{width:100%;max-width:640px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);background:#fff}
+#warn{color:#b0452e;font-weight:700;margin-top:6px}
+</style></head><body>
+<div class="box">
+  <h2>② 生成带二维码的海报</h2>
+  <small>二维码就是“打开手机相机扫一扫”的入口：手机原生相机、微信扫一扫都能识别它并直接跳转到 AR 页面；进入页面后会自动打开相机，对准海报画面，村庄就浮现出来。<br>把下面的网址改成你部署后 index.html 的 HTTPS 地址，再点生成。</small>
+  <input id="url" placeholder="https://你的域名/稻米小镇/index.html">
+  <div id="warn"></div>
+  <button id="go">生成海报</button><button id="dl" class="ghost">下载 PNG（打印用）</button><button id="dlqr" class="ghost">只下载二维码</button>
+</div>
+<canvas id="cv" width="2000" height="2900"></canvas>
+<script src="assets.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+const cv=document.getElementById('cv'), g=cv.getContext('2d'), urlIn=document.getElementById('url'), warn=document.getElementById('warn');
+urlIn.value = location.protocol.startsWith('http') ? location.href.replace(/poster\.html.*$/,'index.html') : '';
+const map=new Image(); map.src=window.__ASSETS['assets/map.jpg'];
+const FONT='"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Hiragino Sans GB",sans-serif';
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function qrCanvas(text,size){
+  const q=qrcode(0,'M'); q.addData(text); q.make();
+  const n=q.getModuleCount(), quiet=3, cell=Math.floor(size/(n+quiet*2)), real=cell*(n+quiet*2);
+  const c=document.createElement('canvas'); c.width=c.height=real; const x=c.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(0,0,real,real); x.fillStyle='#1f3d28';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+quiet)*cell,(r+quiet)*cell,cell,cell);
+  return c;
+}
+function draw(){
+  const url=urlIn.value.trim();
+  warn.textContent = !url ? '请先填写网址' : (!/^https:\/\//i.test(url) && !/localhost|127\.0\.0\.1/.test(url)) ? '提醒：手机相机只能在 HTTPS 网址下打开，请用 https:// 开头的地址' : '';
+  const W=2000,H=2900;
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#f8f3dd'); bg.addColorStop(1,'#e4f0d2'); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  g.lineWidth=18; g.strokeStyle='#6aa85a'; rr(40,40,W-80,H-80,70); g.stroke();
+  g.textAlign='center'; g.fillStyle='#2d6b3b'; g.font='900 150px '+FONT; g.fillText('川村 Chuancun',W/2,235);
+  g.fillStyle='#6b8a55'; g.font='700 52px '+FONT; g.fillText('AR 扫码导览 · 中文 / English / Français / Português / العربية',W/2,315);
+  // map (this area is the AR target)
+  g.save(); g.shadowColor='rgba(40,80,40,.28)'; g.shadowBlur=40; g.shadowOffsetY=16; g.fillStyle='#fffdf2'; rr(110,370,1780,1780,60); g.fill(); g.restore();
+  g.save(); rr(130,390,1740,1740,46); g.clip(); if(map.complete) g.drawImage(map,130,390,1740,1740); g.restore();
+  // footer
+  g.fillStyle='#fffbea'; rr(110,2210,1780,600,50); g.fill(); g.lineWidth=6; g.strokeStyle='#cfe1b8'; g.stroke();
+  if(url){ const q=qrCanvas(url,520); g.drawImage(q,170,2250,520,520); }
+  else { g.fillStyle='#eee'; g.fillRect(170,2250,520,520); g.fillStyle='#999'; g.font='700 44px '+FONT; g.fillText('二维码',430,2520); }
+  g.textAlign='left'; g.fillStyle='#2d6b3b'; g.font='900 78px '+FONT; g.fillText('扫码开启 AR 导览',760,2350);
+  g.fillStyle='#3d5a39'; g.font='700 46px '+FONT;
+  ['① 手机相机 / 微信扫一扫，扫描左侧二维码','② 允许使用相机，镜头对准上方画面','③ 村庄浮现在屏幕上，点地标听讲解'].forEach((l,i)=>g.fillText(l,760,2450+i*82));
+  g.fillStyle='#7a8a6e'; g.font='600 34px '+FONT; g.fillText('Scan the QR · Point at the map · Tap a landmark to listen',760,2720);
+}
+map.onload=draw; document.getElementById('go').onclick=draw; urlIn.addEventListener('change',draw);
+function save(c,name){ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();},'image/png'); }
+document.getElementById('dl').onclick=()=>{draw(); save(cv,'川村_AR海报.png');};
+document.getElementById('dlqr').onclick=()=>{const u=urlIn.value.trim(); if(u) save(qrCanvas(u,1000),'川村_二维码.png');};
+draw();
+</script></body></html>
