@@ -3,7 +3,7 @@ import type { LangKey } from '@/types/scene';
 
 export const GUIDE_LANGS: { k: LangKey; label: string; tts: string }[] = [{"k": "zh", "label": "中文", "tts": "zh-CN"}, {"k": "en", "label": "EN", "tts": "en-US"}, {"k": "fr", "label": "FR", "tts": "fr-FR"}, {"k": "pt", "label": "PT", "tts": "pt-PT"}, {"k": "ar", "label": "عربي", "tts": "ar-SA"}];
 
-export type UiKey = 'town' | 'sub' | 'start' | 'float' | 'tip' | 'idle' | 'scan' | 'found' | 'lost' | 'toFloat' | 'toAR' | 'loading' | 'compiling' | 'noVoice' | 'camFail' | 'arFail' | 'https' | 'drag' | 'playing' | 'paused' | 'camOpening' | 'camReady' | 'camFail2' | 'camRetry' | 'foundJump' | 'tapSound' | 'tapToHear' | 'engine' | 'space' | 'toSpace' | 'placeHint' | 'placed' | 'replace' | 'xrFail' | 'bigger' | 'smaller';
+export type UiKey = 'town' | 'sub' | 'start' | 'float' | 'tip' | 'idle' | 'scan' | 'found' | 'lost' | 'toFloat' | 'toAR' | 'loading' | 'compiling' | 'noVoice' | 'camFail' | 'arFail' | 'https' | 'drag' | 'playing' | 'paused' | 'camOpening' | 'camReady' | 'camFail2' | 'camRetry' | 'foundJump' | 'tapSound' | 'tapToHear' | 'engine' | 'space' | 'toSpace' | 'placeHint' | 'placed' | 'replace' | 'xrFail' | 'bigger' | 'smaller' | 'faceStart' | 'faceTip' | 'faceScan' | 'faceFound' | 'faceLost' | 'faceModel';
 
 export const UI: Record<LangKey, Record<UiKey, string>> = {
  "zh": {
@@ -42,7 +42,13 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "replace": "重新放置",
   "xrFail": "空间 AR 启动失败，已切换为悬浮模式",
   "bigger": "放大",
-  "smaller": "缩小"
+  "smaller": "缩小",
+  "faceStart": "🤳 打开前置相机",
+  "faceTip": "点下方按钮打开前置相机，把脸放进画面，特效就会戴到你脸上。",
+  "faceScan": "请把脸放进画面中间",
+  "faceFound": "已识别 · 点右下角拍照",
+  "faceLost": "没看到脸，请正对镜头",
+  "faceModel": "正在加载人脸识别"
  },
  "en": {
   "town": "AR Guide",
@@ -80,7 +86,13 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "replace": "Re-place",
   "xrFail": "Space AR failed to start, switched to floating view",
   "bigger": "Bigger",
-  "smaller": "Smaller"
+  "smaller": "Smaller",
+  "faceStart": "🤳 Open front camera",
+  "faceTip": "Tap the button to open the front camera and put your face in the frame — the effects will appear on you.",
+  "faceScan": "Put your face in the middle",
+  "faceFound": "Face found · tap the shutter to take a photo",
+  "faceLost": "No face found, look at the camera",
+  "faceModel": "Loading face tracking"
  },
  "fr": {
   "town": "Visite RA",
@@ -118,7 +130,13 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "replace": "Replacer",
   "xrFail": "Échec de l'AR spatiale, passage en vue flottante",
   "bigger": "Agrandir",
-  "smaller": "Réduire"
+  "smaller": "Réduire",
+  "faceStart": "🤳 Ouvrir la caméra frontale",
+  "faceTip": "Touchez le bouton, ouvrez la caméra frontale et placez votre visage dans le cadre : les effets apparaîtront sur vous.",
+  "faceScan": "Placez votre visage au centre",
+  "faceFound": "Visage détecté · touchez pour prendre une photo",
+  "faceLost": "Aucun visage, regardez la caméra",
+  "faceModel": "Chargement du suivi du visage"
  },
  "pt": {
   "town": "Visita RA",
@@ -156,7 +174,13 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "replace": "Recolocar",
   "xrFail": "A AR espacial falhou, mudou para vista flutuante",
   "bigger": "Aumentar",
-  "smaller": "Diminuir"
+  "smaller": "Diminuir",
+  "faceStart": "🤳 Abrir câmara frontal",
+  "faceTip": "Toque no botão, abra a câmara frontal e coloque o rosto no ecrã: os efeitos aparecem em si.",
+  "faceScan": "Coloque o rosto no centro",
+  "faceFound": "Rosto detetado · toque para tirar foto",
+  "faceLost": "Nenhum rosto, olhe para a câmara",
+  "faceModel": "A carregar o seguimento facial"
  },
  "ar": {
   "town": "جولة بالواقع المعزز",
@@ -194,7 +218,13 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "replace": "إعادة الوضع",
   "xrFail": "تعذّر تشغيل الواقع المعزز المكاني، تم التحويل إلى العرض العائم",
   "bigger": "تكبير",
-  "smaller": "تصغير"
+  "smaller": "تصغير",
+  "faceStart": "🤳 افتح الكاميرا الأمامية",
+  "faceTip": "اضغط الزر لفتح الكاميرا الأمامية وضع وجهك في الإطار، فتظهر المؤثرات عليك.",
+  "faceScan": "ضع وجهك في المنتصف",
+  "faceFound": "تم التعرّف على الوجه · اضغط لالتقاط صورة",
+  "faceLost": "لا يوجد وجه، انظر إلى الكاميرا",
+  "faceModel": "جارٍ تحميل تتبّع الوجه"
  }
 };
 

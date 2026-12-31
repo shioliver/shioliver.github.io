@@ -30,7 +30,8 @@ export function checkScene(scene: Scene): CheckItem[] {
   if (!scene.objects.some((o) => o.click.action !== 'none')) warn('场景里没有可以点击的物体');
   if (!findSpot(scene, scene.narration.intro)) warn('没有设置开场讲解');
   const ta = scene.assets[scene.target.asset];
-  if (!ta) warn('没有识别图');
+  if (scene.settings.track === 'face') out.push({ level: 'ok', text: '人脸作品：游客打开前置相机即可体验，不需要海报' });
+  else if (!ta) warn('没有识别图');
   else if (scene.target.mindUrl && scene.target.mindHash === ta.hash) out.push({ level: 'ok', text: '识别数据已生成，手机打开免等待' });
   else warn('识别数据还没生成：发布时会自动生成');
   if (!out.some((x) => x.level === 'warn')) out.push({ level: 'ok', text: '场景检查通过，可以发布' });

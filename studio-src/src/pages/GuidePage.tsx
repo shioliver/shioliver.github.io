@@ -17,6 +17,7 @@ import { GUIDE_LANGS, UI, detectLang, type UiKey } from '@/features/guide/i18n';
 import { Narrator } from '@/features/guide/narrator';
 import { isSpaceArSupported, loadArEngine, startArStage, startFloatStage, startSpaceStage, type SpaceStage, type Stage } from '@/features/guide/stages';
 import { resolveCollectionTarget, resolveTargetSrc } from '@/features/guide/target';
+import { startFaceStage } from '@/features/guide/face';
 import { SharePoster } from '@/features/guide/SharePoster';
 import { beam, burst } from '@/features/guide/fx';
 import '@/features/guide/guide.css';
@@ -348,6 +349,30 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     setCoverHidden(false);
     setCoverLeaving(false);
     setCam({ kind: 'loading', key: 'camOpening', pct: 5 });
+    if (s.settings.track === 'face' && !collection) {
+      try {
+        if (window.isSecureContext === false) throw new Error('https');
+        const st = await startFaceStage(arRef.current!, {
+          scene: s,
+          getLang: () => langRef.current,
+          onAction: (d, at) => onActionRef.current(d, at),
+          canTap: () => !cardRef.current,
+          onFound: () => onFoundRef.current(0),
+          onLost: () => setFound(false),
+          onProgress: (p) => { if (tok === tokRef.current) setCam({ kind: 'loading', key: p < 20 ? 'camOpening' : 'faceModel', pct: p }); },
+        });
+        if (tok !== tokRef.current) return st.dispose();
+        stageRef.current = st;
+        setCam({ kind: 'ok', key: 'faceScan', pct: 100 });
+      } catch (err) {
+        if (tok !== tokRef.current) return;
+        cleanupStage();
+        setPhase('cover');
+        const e = err as { name?: string; message?: string } | undefined;
+        setCam({ kind: 'err', key: e?.message === 'https' ? 'https' : 'camFail2', suffix: ` 〔${(e && (e.name || e.message)) || ''}〕` });
+      }
+      return;
+    }
     try {
       if (window.isSecureContext === false) throw new Error('https');
       await previewCamera();
@@ -562,7 +587,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
   const theme = LP.enabled ? LP.theme : '';
   const coverTitle = collection ? col.data?.name || scene.settings.name : LP.enabled && LP.title ? LP.title : scene.settings.name;
   const coverSub = LP.enabled && LP.subtitle ? LP.subtitle : t('sub');
-  const startText = LP.enabled && LP.button ? LP.button : t('start').replace(/^📷\s*/u, '');
+  const startText = LP.enabled && LP.button ? LP.button : scene.settings.track === 'face' && !collection ? t('faceStart').replace(/^🤳\s*/u, '') : t('start').replace(/^📷\s*/u, '');
   const bgAsset = LP.enabled ? scene.assets[LP.bg] : undefined;
   const hasBgm = !!scene.assets[scene.settings.bgm];
   const chrome = phase === 'float' || phase === 'space' || (phase === 'ar' && coverHidden);
@@ -579,8 +604,9 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     const i = card ? cardDefs.findIndex((d) => d.id === card.def.id) : -1;
     openCard(cardDefs[(Math.max(0, i) + dir + cardDefs.length) % cardDefs.length], { x: dir > 0 ? window.innerWidth - 30 : 30, y: window.innerHeight * 0.4 });
   };
-  const scanTip = phase === 'space' ? (placed ? t('placed') : t('placeHint')) : phase === 'float' ? t('drag') : found ? t('found') : t('lost');
-  const canSpace = spaceOk && scene.settings.space;
+  const scanTip = isFace && phase === 'ar' ? (found ? t('faceFound') : t('faceLost')) : phase === 'space' ? (placed ? t('placed') : t('placeHint')) : phase === 'float' ? t('drag') : found ? t('found') : t('lost');
+  const isFace = scene.settings.track === 'face' && !collection;
+  const canSpace = spaceOk && scene.settings.space && !isFace;
 
   return (
     <div ref={rootRef} className={cn('fixed inset-0 overflow-hidden select-none', phase === 'space' ? 'bg-transparent' : 'bg-ink')} style={{ WebkitTapHighlightColor: 'transparent' }}>
@@ -716,7 +742,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
               {phase !== 'cover' ? <div className="g-scan-line" /> : null}
             </div>
             <p className={cn('max-w-[88vw] rounded-full px-4 py-2 text-center text-sm font-semibold', phase === 'cover' ? 'bg-white text-slate-700 shadow-soft' : 'bg-ink/70 text-white')}>
-              {phase === 'cover' ? t('tip') : t('scan')}
+              {isFace ? (phase === 'cover' ? t('faceTip') : t('faceScan')) : phase === 'cover' ? t('tip') : t('scan')}
             </p>
           </div>
           <div className="relative flex flex-col items-center gap-3">

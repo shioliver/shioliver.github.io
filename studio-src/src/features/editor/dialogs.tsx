@@ -88,8 +88,9 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
       await saveNow();
       const scene = useEditorStore.getState().scene!;
       const ta = scene.assets[scene.target.asset];
-      if (!ta) throw new Error('还没有识别图');
-      if (!scene.target.mindUrl || scene.target.mindHash !== ta.hash) {
+      if (scene.settings.track === 'face') add('人脸作品，不需要生成识别数据');
+      else if (!ta) throw new Error('还没有识别图');
+      else if (!scene.target.mindUrl || scene.target.mindHash !== ta.hash) {
         add('生成识别数据（10~60 秒，请不要关闭页面）…');
         setPct(0);
         const bytes = await compileMindTarget(ta.src, (p) => setPct(Math.round(p)));

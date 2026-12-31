@@ -128,6 +128,10 @@ export interface SceneSettings {
   photo: boolean;
   /** 允许“放到地面”（空间 AR，不需要海报） */
   space: boolean;
+  /** 识别方式：image 识别海报 / face 人脸（前置相机） */
+  track: 'image' | 'face';
+  /** 发布后在作品广场展示 */
+  listed: boolean;
 }
 
 export interface SceneTarget {

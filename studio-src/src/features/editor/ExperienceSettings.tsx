@@ -1,5 +1,6 @@
 /* 体验设置：落地页、背景音乐、拍照分享 */
 import { useEditorStore } from '@/stores/editor';
+import { faceGuideImage } from '@/features/guide/face';
 import { Input, NativeSelect } from '@/components/ui/input';
 import type { Landing } from '@/types/scene';
 import { Row, Section, SwitchRow } from './fields';
@@ -11,8 +12,34 @@ export function ExperienceSettings() {
   const setL = (p: Partial<Landing>) => st().patchSettings({ landing: { ...L, ...p } });
   const audio = Object.values(scene.assets).filter((a) => a.kind === 'audio');
   const images = Object.values(scene.assets).filter((a) => !a.kind || a.kind === 'image');
+  function setTrack(track: 'image' | 'face') {
+    const s = st().scene;
+    if (!s || s.settings.track === track) return;
+    if (track === 'face') {
+      if (!s.assets.face_guide) st().addAsset({ id: 'face_guide', name: '人脸参考', src: faceGuideImage(), w: 600, h: 600, hash: 'face_guide_v1', kind: 'image' });
+      st().patchSettings({ track, space: false });
+      st().patchTarget({ asset: 'face_guide' });
+    } else {
+      const other = Object.values(s.assets).find((a) => a.id !== 'face_guide' && (!a.kind || a.kind === 'image'));
+      st().patchSettings({ track });
+      if (s.target.asset === 'face_guide') st().patchTarget({ asset: other?.id || '', mindUrl: '', mindHash: '' });
+    }
+  }
   return (
     <>
+      <Section title="识别方式">
+        <Row label="游客扫什么">
+          <NativeSelect value={scene.settings.track} onChange={(e) => setTrack(e.target.value as 'image' | 'face')}>
+            <option value="image">海报 / 图片（后置相机）</option>
+            <option value="face">人脸（前置相机，贴纸、头饰）</option>
+          </NativeSelect>
+        </Row>
+        {scene.settings.track === 'face' ? (
+          <p className="rounded-2xl bg-brand-50 p-3 text-[11.5px] leading-relaxed text-brand-700">
+            画面中间是脸的参考图，宽度 = 15 厘米。物体的 z（高度）就是离脸的距离：眼镜约 0.5，帽子放在头顶 y 约 0.7。实际效果请点右上角「手机预览」用前置相机看。
+          </p>
+        ) : null}
+      </Section>
       <Section title="落地页（进入 AR 之前）">
         <SwitchRow label="使用自定义落地页" hint="关闭时显示默认封面" checked={L.enabled} onChange={(v) => setL({ enabled: v })} />
         {L.enabled ? (
@@ -38,6 +65,7 @@ export function ExperienceSettings() {
           </NativeSelect>
         </Row>
         <SwitchRow label="允许放到地面（空间 AR）" hint="不用海报：游客对准地面或桌面，点一下就把作品放上去。安卓 Chrome、三星浏览器支持，苹果手机会自动隐藏这个按钮" checked={scene.settings.space} onChange={(v) => st().patchSettings({ space: v })} />
+        <SwitchRow label="发布后在作品广场展示" hint="关闭后仍可通过链接和二维码打开，只是不出现在广场里" checked={scene.settings.listed} onChange={(v) => st().patchSettings({ listed: v })} />
         <SwitchRow label="手机端显示拍照按钮" hint="游客可以拍下 AR 画面，生成带标题和二维码的分享海报" checked={scene.settings.photo} onChange={(v) => st().patchSettings({ photo: v })} />
       </Section>
     </>

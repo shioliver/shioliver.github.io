@@ -104,6 +104,8 @@ export function normalizeScene(raw: unknown): Scene {
       bgm: String(settings.bgm || ''),
       photo: settings.photo !== false,
       space: settings.space !== false,
+      track: settings.track === 'face' ? 'face' : 'image',
+      listed: settings.listed !== false,
     },
     assets,
     target: { asset: String(target.asset || Object.keys(assets)[0] || ''), mindUrl: String(target.mindUrl || ''), mindHash: String(target.mindHash || '') },
