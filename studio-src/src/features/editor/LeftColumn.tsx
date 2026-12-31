@@ -18,6 +18,7 @@ import type { LeftTab } from '@/stores/editor';
 import { addAssetObject, addLabelObject, DND_ASSET, DND_LAYER, DND_SPOT } from './actions';
 import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
 import { AiImageDialog } from './AiImageDialog';
+import { Ai3dDialog } from './Ai3dDialog';
 import type { Asset } from '@/types/scene';
 
 export function SceneCard({ onQr }: { onQr: () => void }) {
@@ -87,6 +88,7 @@ function ImagesTab() {
   const [busy, setBusy] = useState(false);
   const list = Object.values(scene.assets).filter((a) => !q || a.name.includes(q));
   const [aiOpen, setAiOpen] = useState(false);
+  const [ai3d, setAi3d] = useState(false);
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
     setBusy(true);
@@ -118,6 +120,8 @@ function ImagesTab() {
         </Button>
       </div>
       <AiImageDialog open={aiOpen} onOpenChange={setAiOpen} />
+      <Button variant="soft" className="w-full" onClick={() => setAi3d(true)}><Box />AI 生成 3D 模型</Button>
+      <Ai3dDialog open={ai3d} onOpenChange={setAi3d} />
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索素材" className="pl-8" />
