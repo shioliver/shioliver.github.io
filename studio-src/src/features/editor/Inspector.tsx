@@ -1,0 +1,401 @@
+import { useRef } from 'react';
+import { toast } from 'sonner';
+import { Copy, Download, FileUp, MousePointerClick, Play, RotateCcw, Trash2, Volume2, X, ArrowDownToLine, RectangleHorizontal, RectangleVertical, Crosshair } from 'lucide-react';
+import { selectedObject, useEditorStore } from '@/stores/editor';
+import { findSpot, objectLabel } from '@/features/scene/runtime';
+import { normalizeScene } from '@/features/scene/normalize';
+import { ACTION_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, TTS_TAGS } from '@/features/scene/constants';
+import { LANG_KEYS, type ActionType, type EnterType, type LoopType, type SceneObject, type Vec3 } from '@/types/scene';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input, NativeSelect, Textarea } from '@/components/ui/input';
+import { Slider } from '@/components/ui/slider';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn, fmtTime } from '@/lib/utils';
+import { NumberInput, Row, Section, SwitchRow, Vec3Input } from './fields';
+
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+
+function Header({ icon, title, sub, badge, onClose }: { icon: React.ReactNode; title: string; sub: string; badge?: React.ReactNode; onClose?: () => void }) {
+  return (
+    <div className="flex items-start gap-3 px-5 pt-5 pb-3">
+      <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-lg text-primary">{icon}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <h3 className="truncate text-[17px] font-bold tracking-tight">{title}</h3>
+          {badge}
+        </div>
+        <p className="text-[11px] text-muted-foreground">{sub}</p>
+      </div>
+      {onClose ? (
+        <button onClick={onClose} aria-label="关闭" className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted">
+          <X className="size-4" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: SceneObject) => void }) {
+  const scene = useEditorStore((s) => s.scene)!;
+  const lang = useEditorStore((s) => s.lang);
+  const lockScale = useEditorStore((s) => s.lockScale);
+  const savedAt = useEditorStore((s) => s.savedAt);
+  const st = useEditorStore.getState;
+  const patch = (p: Partial<SceneObject>, commit = true) => st().patchObject(d.id, p, commit);
+  const commit = () => st().commit();
+  const sp = findSpot(scene, d.click.spot);
+  const L = objectLabel(scene, d, lang);
+  const asset = scene.assets[d.asset];
+  const card = scene.assets[d.click.card];
+  const asp = d.type === 'image' ? (asset ? asset.h / asset.w : 1) : 0.32;
+  const pw = scene.settings.printWidth;
+  const realW = Math.round(d.scale[0] * pw * 100), realH = Math.round(d.scale[1] * asp * pw * 100);
+  const setVec = (k: 'position' | 'rotation' | 'scale') => (i: number, v: number) => {
+    if (k === 'scale' && lockScale) return patch({ scale: [v, v, v] }, false);
+    const next = [...d[k]] as Vec3;
+    next[i] = v;
+    patch({ [k]: next } as Partial<SceneObject>, false);
+  };
+  const others = scene.objects.filter((o) => o.id !== d.id);
+  const actionDesc =
+    d.click.action === 'none' ? '游客点它没有反应' :
+    d.click.action === 'card' ? `弹出卡片${sp ? `，并讲解「${sp.name.zh}」` : ''}` :
+    d.click.action === 'narrate' ? (sp ? `播放讲解「${sp.name.zh}」` : '还没选讲解') :
+    d.click.action === 'link' ? d.click.url || '还没填链接' :
+    `${ACTION_LABELS[d.click.action]}：${d.click.targets.map((t) => scene.objects.find((o) => o.id === t)?.name).filter(Boolean).join('、') || '未选目标'}`;
+  const thumbs = [asset?.src, card?.src].filter(Boolean) as string[];
+
+  return (
+    <>
+      <Header
+        icon={d.type === 'label' ? L.icon : '🖼️'}
+        title={d.name}
+        sub={`上次保存：${fmtTime(savedAt)}`}
+        badge={<Badge variant="muted">{d.type === 'label' ? '标签' : '图片'}</Badge>}
+        onClose={() => st().select(null)}
+      />
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5">
+        <div className="rounded-2xl bg-muted/70 p-3">
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground"><MousePointerClick className="size-3.5" />点击后</div>
+          <div className="mt-0.5 text-sm font-semibold">{ACTION_LABELS[d.click.action]}</div>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{actionDesc}</p>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+            <span>高度 <b>{(d.position[2] * pw).toFixed(2)} m</b></span>
+            <span>实际约 <b>{realW}×{realH} cm</b></span>
+            <span>出场 <b>{ENTER_LABELS[d.anim.enter]}</b></span>
+          </div>
+        </div>
+        {thumbs.length ? (
+          <div className="mt-3 flex gap-2">
+            {thumbs.map((t, i) => (
+              <div key={i} className="h-20 flex-1 overflow-hidden rounded-xl bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:12px_12px] ring-1 ring-border">
+                <img src={t} alt="" className="h-full w-full object-contain" />
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        <Tabs defaultValue="transform" className="mt-4">
+          <TabsList>
+            <TabsTrigger value="transform">变换</TabsTrigger>
+            <TabsTrigger value="anim">动画</TabsTrigger>
+            <TabsTrigger value="click">交互</TabsTrigger>
+            <TabsTrigger value="basic">外观</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="transform">
+            <Section title="位置 · 海报宽 = 1">
+              <Vec3Input value={d.position} onChange={setVec('position')} onCommit={commit} />
+            </Section>
+            <Section title="旋转（度）">
+              <Vec3Input value={d.rotation} onChange={setVec('rotation')} onCommit={commit} step={5} />
+            </Section>
+            <Section
+              title="缩放"
+              extra={
+                <button className={cn('rounded-full px-2 py-0.5 text-[11px]', lockScale ? 'bg-accent text-primary' : 'text-muted-foreground')} onClick={() => st().set({ lockScale: !lockScale })}>
+                  {lockScale ? '🔗 等比' : '自由'}
+                </button>
+              }
+            >
+              <Vec3Input value={d.scale} onChange={setVec('scale')} onCommit={commit} />
+            </Section>
+            <div className="grid grid-cols-2 gap-2 pb-3">
+              <Button variant="secondary" size="sm" onClick={() => patch({ rotation: [0, 0, d.rotation[2]], position: [d.position[0], d.position[1], 0.01] })}><RectangleHorizontal />平放</Button>
+              <Button variant="secondary" size="sm" onClick={() => patch({ rotation: [90, 0, d.rotation[1]], position: [d.position[0], d.position[1], r3((d.scale[1] * asp) / 2)] })}><RectangleVertical />立起</Button>
+              <Button variant="secondary" size="sm" onClick={() => patch({ position: [d.position[0], d.position[1], Math.abs(Math.abs(d.rotation[0]) - 90) < 30 ? r3((d.scale[1] * asp) / 2) : 0.01] })}><ArrowDownToLine />贴海报</Button>
+              <Button variant="secondary" size="sm" onClick={() => patch({ position: [0, 0, d.position[2]] })}><Crosshair />回中心</Button>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="anim">
+            <Section title="出场动画" extra={<Button size="sm" variant="soft" onClick={() => st().set({ playing: true })}><Play />预览</Button>}>
+              <Row label="方式">
+                <NativeSelect value={d.anim.enter} onChange={(e) => patch({ anim: { ...d.anim, enter: e.target.value as EnterType } })}>
+                  {Object.entries(ENTER_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </NativeSelect>
+              </Row>
+              <Row label="延迟 / 时长">
+                <NumberInput value={d.anim.delay} step={0.1} min={0} onChange={(v) => patch({ anim: { ...d.anim, delay: v } }, false)} onCommit={commit} />
+                <NumberInput value={d.anim.duration} step={0.1} min={0.1} onChange={(v) => patch({ anim: { ...d.anim, duration: v } }, false)} onCommit={commit} />
+              </Row>
+            </Section>
+            <Section title="循环动画">
+              <Row label="效果">
+                <NativeSelect value={d.anim.loop} onChange={(e) => patch({ anim: { ...d.anim, loop: e.target.value as LoopType } })}>
+                  {Object.entries(LOOP_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </NativeSelect>
+              </Row>
+              <Row label="速度 / 幅度">
+                <NumberInput value={d.anim.speed} step={0.1} min={0.1} onChange={(v) => patch({ anim: { ...d.anim, speed: v } }, false)} onCommit={commit} />
+                <NumberInput value={d.anim.amp} step={0.1} min={0} onChange={(v) => patch({ anim: { ...d.anim, amp: v } }, false)} onCommit={commit} />
+              </Row>
+            </Section>
+          </TabsContent>
+
+          <TabsContent value="click">
+            <Section title="点击交互">
+              <Row label="点击后">
+                <NativeSelect value={d.click.action} onChange={(e) => patch({ click: { ...d.click, action: e.target.value as ActionType } })}>
+                  {Object.entries(ACTION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </NativeSelect>
+              </Row>
+              {d.click.action === 'card' ? (
+                <Row label="卡片图">
+                  <NativeSelect value={d.click.card} onChange={(e) => patch({ click: { ...d.click, card: e.target.value } })}>
+                    <option value="">自动生成（截取识别图）</option>
+                    {Object.values(scene.assets).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </NativeSelect>
+                </Row>
+              ) : null}
+              {d.click.action !== 'none' ? (
+                <Row label="同时讲解">
+                  <NativeSelect value={d.click.spot} onChange={(e) => patch({ click: { ...d.click, spot: e.target.value } })}>
+                    <option value="">（无）</option>
+                    {scene.narration.spots.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name.zh}</option>)}
+                  </NativeSelect>
+                </Row>
+              ) : null}
+              {['show', 'hide', 'toggle'].includes(d.click.action) ? (
+                <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border p-2">
+                  {others.map((o) => (
+                    <label key={o.id} className="flex items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={d.click.targets.includes(o.id)}
+                        onChange={(e) => {
+                          const s = new Set(d.click.targets);
+                          if (e.target.checked) s.add(o.id);
+                          else s.delete(o.id);
+                          patch({ click: { ...d.click, targets: [...s] } });
+                        }}
+                      />
+                      <span className="truncate">{o.name}</span>
+                      {!o.visible ? <span className="text-[10px] text-amber-600">初始隐藏</span> : null}
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+              {d.click.action === 'link' ? (
+                <Row label="链接">
+                  <Input value={d.click.url} placeholder="https://" onChange={(e) => patch({ click: { ...d.click, url: e.target.value } }, false)} onBlur={commit} />
+                </Row>
+              ) : null}
+            </Section>
+          </TabsContent>
+
+          <TabsContent value="basic">
+            <Section title="基本">
+              <Row label="名称"><Input value={d.name} onChange={(e) => patch({ name: e.target.value }, false)} onBlur={commit} /></Row>
+              {d.type === 'image' ? (
+                <Row label="图片">
+                  <NativeSelect value={d.asset} onChange={(e) => patch({ asset: e.target.value })}>
+                    {Object.values(scene.assets).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </NativeSelect>
+                </Row>
+              ) : (
+                <>
+                  {LANG_KEYS.map((k) => (
+                    <Row key={k} label={LANG_NAMES[k]}>
+                      <Input
+                        value={d.text[k] || ''}
+                        dir={k === 'ar' ? 'rtl' : 'ltr'}
+                        placeholder={sp ? sp.name[k] || '用讲解名称' : '标签文字'}
+                        onChange={(e) => {
+                          const text = { ...d.text };
+                          if (e.target.value) text[k] = e.target.value;
+                          else delete text[k];
+                          patch({ text }, false);
+                        }}
+                        onBlur={commit}
+                      />
+                    </Row>
+                  ))}
+                  <Row label="图标 / 颜色">
+                    <Input value={d.icon} placeholder={sp?.icon || '📍'} className="w-16" onChange={(e) => patch({ icon: e.target.value }, false)} onBlur={commit} />
+                    <input type="color" value={d.color || sp?.color || '#1f6bff'} className="h-9 w-12 rounded-lg border" onChange={(e) => patch({ color: e.target.value })} />
+                  </Row>
+                </>
+              )}
+            </Section>
+            <Section title="显示">
+              <Row label={`不透明 ${Math.round(d.opacity * 100)}%`}>
+                <Slider value={[d.opacity]} min={0} max={1} step={0.05} onValueChange={([v]) => patch({ opacity: v }, false)} onValueCommit={commit} />
+              </Row>
+              <SwitchRow label="扫到海报时立刻显示" hint="关闭后需要点击其他物体来显示它" checked={d.visible} onChange={(v) => patch({ visible: v })} />
+              <SwitchRow label="始终朝向镜头" hint="开启后旋转设置不生效" checked={d.billboard} onChange={(v) => patch({ billboard: v })} />
+              <SwitchRow label="显示在右侧按钮列表" checked={d.list} onChange={(v) => patch({ list: v })} />
+            </Section>
+          </TabsContent>
+        </Tabs>
+      </div>
+      <div className="flex items-center gap-2 border-t px-5 py-4">
+        <Button className="flex-1" onClick={() => onPreview(d)}>
+          <Play />
+          预览交互
+        </Button>
+        <Button variant="secondary" size="icon" aria-label="复制" onClick={() => st().duplicateObject(d.id)}><Copy /></Button>
+        <Button variant="destructive" size="icon" aria-label="删除" onClick={() => st().removeObject(d.id)}><Trash2 /></Button>
+      </div>
+    </>
+  );
+}
+
+function SceneInspector() {
+  const scene = useEditorStore((s) => s.scene)!;
+  const st = useEditorStore.getState;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const clicks = scene.objects.filter((o) => o.click.action !== 'none').length;
+  function exportScene() {
+    const blob = new Blob([JSON.stringify(scene, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${scene.slug}.scene.json`;
+    a.click();
+  }
+  async function importScene(f?: File) {
+    if (!f) return;
+    try {
+      const d = normalizeScene(JSON.parse(await f.text()));
+      const cur = st().scene!;
+      st().load({ ...d, id: cur.id, slug: cur.slug, status: cur.status, publishedVersion: cur.publishedVersion, publishedAt: cur.publishedAt });
+      useEditorStore.setState((s) => ({ rev: s.rev + 1 }));
+      toast.success('已导入场景，会自动保存');
+    } catch (e) {
+      toast.error('文件格式不对');
+    }
+  }
+  return (
+    <>
+      <Header icon="🗺️" title="场景设置" sub="在画面或图层里点一个物体即可编辑它" />
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            ['物体', scene.objects.length],
+            ['可点击', clicks],
+            ['讲解', scene.narration.spots.length],
+          ].map(([k, v]) => (
+            <div key={String(k)} className="rounded-2xl bg-muted/70 p-3">
+              <div className="text-[11px] text-muted-foreground">{k}</div>
+              <div className="text-xl font-bold tabular-nums">{v}</div>
+            </div>
+          ))}
+        </div>
+        <Section title="基本信息">
+          <Row label="名称"><Input value={scene.settings.name} onChange={(e) => st().patchSettings({ name: e.target.value })} /></Row>
+          <Row label="海报宽度">
+            <NumberInput value={scene.settings.printWidth} step={0.05} min={0.1} onChange={(v) => st().patchSettings({ printWidth: Math.max(0.05, v) })} />
+            <span className="text-xs text-muted-foreground">米</span>
+          </Row>
+          <Row label="开场讲解">
+            <NativeSelect value={scene.narration.intro} onChange={(e) => st().setIntro(e.target.value)}>
+              <option value="">（不播放）</option>
+              {scene.narration.spots.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name.zh}</option>)}
+            </NativeSelect>
+          </Row>
+        </Section>
+        <Section title="场景文件">
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" size="sm" onClick={exportScene}><Download />导出 JSON</Button>
+            <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}><FileUp />导入 JSON</Button>
+          </div>
+          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { importScene(e.target.files?.[0]); e.target.value = ''; }} />
+        </Section>
+        <div className="rounded-2xl bg-brand-50 p-3 text-[11.5px] leading-relaxed text-brand-700">
+          快捷键：W 移动 · E 旋转 · R 缩放 · F 聚焦 · Delete 删除 · Ctrl+D 复制 · Ctrl+Z / Ctrl+Y 撤销重做 · 空格 播放预览
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SpotEditor() {
+  const scene = useEditorStore((s) => s.scene)!;
+  const id = useEditorStore((s) => s.selectedSpotId);
+  const st = useEditorStore.getState;
+  const s = scene.narration.spots.find((p) => p.id === id) || scene.narration.spots[0];
+  if (!s) return <SceneInspector />;
+  const used = scene.objects.filter((o) => o.click.spot === s.id).map((o) => o.name);
+  const speak = (k: (typeof LANG_KEYS)[number]) => {
+    const ss = window.speechSynthesis;
+    if (!ss) return toast('这个浏览器不支持朗读');
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(s.text[k] || '');
+    u.lang = TTS_TAGS[k];
+    const v = ss.getVoices().find((x) => x.lang.toLowerCase().startsWith(k));
+    if (v) u.voice = v;
+    else toast(`这台电脑没有${LANG_NAMES[k]}朗读声音，手机上可能有`);
+    ss.speak(u);
+  };
+  return (
+    <>
+      <Header icon={s.icon} title={s.name.zh || '讲解'} sub={`编号 ${s.id}${s.id === scene.narration.intro ? ' · 开场讲解' : ''}`} />
+      <div className="scrollbar-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-5">
+        <div className="flex items-center gap-2">
+          <Input value={s.icon} className="w-16" onChange={(e) => st().patchSpot(s.id, { icon: e.target.value }, false)} onBlur={() => st().commit()} />
+          <input type="color" value={s.color} className="h-9 w-12 rounded-lg border" onChange={(e) => st().patchSpot(s.id, { color: e.target.value })} />
+          <span className="truncate text-[11px] text-muted-foreground">{used.length ? '使用它的物体：' + used.join('、') : '还没有物体使用这段讲解'}</span>
+        </div>
+        {LANG_KEYS.map((k) => (
+          <div key={k} className="rounded-2xl border p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-semibold">{LANG_NAMES[k]}</span>
+              <Button size="sm" variant="ghost" onClick={() => speak(k)}><Volume2 />试听</Button>
+            </div>
+            <Input
+              value={s.name[k] || ''}
+              dir={k === 'ar' ? 'rtl' : 'ltr'}
+              placeholder="名称"
+              onChange={(e) => st().patchSpot(s.id, { name: { ...s.name, [k]: e.target.value } }, false)}
+              onBlur={() => st().commit()}
+            />
+            <Textarea
+              className="mt-2"
+              rows={4}
+              value={s.text[k] || ''}
+              dir={k === 'ar' ? 'rtl' : 'ltr'}
+              placeholder="讲解内容"
+              onChange={(e) => st().patchSpot(s.id, { text: { ...s.text, [k]: e.target.value } }, false)}
+              onBlur={() => st().commit()}
+            />
+          </div>
+        ))}
+        <Button variant="destructive" className="w-full" onClick={() => { if (confirm(`删除讲解「${s.name.zh}」？`)) st().removeSpot(s.id); }}>
+          <RotateCcw />
+          删除这段讲解
+        </Button>
+      </div>
+    </>
+  );
+}
+
+export function Inspector({ onPreview }: { onPreview: (d: SceneObject) => void }) {
+  const obj = useEditorStore(selectedObject);
+  const tab = useEditorStore((s) => s.leftTab);
+  return (
+    <div className="glass flex h-full flex-col overflow-hidden rounded-3xl shadow-soft ring-1 ring-white">
+      {obj ? <ObjectInspector key={obj.id} d={obj} onPreview={onPreview} /> : tab === 'narration' ? <SpotEditor /> : <SceneInspector />}
+    </div>
+  );
+}

@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* ---------- 设计令牌（参考 Healix / Carelink：浅灰蓝底、白色圆角卡片、明亮蓝主色） ---------- */
+@theme {
+  --font-sans: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --color-background: #eef2f7;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-primary: #1f6bff;
+  --color-primary-foreground: #ffffff;
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe7ff;
+  --color-brand-200: #bcd2ff;
+  --color-brand-400: #5b93ff;
+  --color-brand-500: #1f6bff;
+  --color-brand-600: #155ae6;
+  --color-brand-700: #1147bb;
+  --color-ink: #0b1220;
+  --color-muted: #f2f5f9;
+  --color-muted-foreground: #64748b;
+  --color-accent: #eef4ff;
+  --color-accent-foreground: #155ae6;
+  --color-border: #e5eaf1;
+  --color-input: #e2e8f0;
+  --color-ring: #1f6bff;
+  --color-destructive: #ef4444;
+  --color-success: #12b886;
+  --color-warning: #f59f00;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+  --shadow-soft: 0 12px 32px -14px rgb(15 23 42 / 0.18), 0 2px 6px -2px rgb(15 23 42 / 0.05);
+  --shadow-float: 0 18px 44px -18px rgb(31 107 255 / 0.35), 0 4px 12px -4px rgb(15 23 42 / 0.08);
+  --shadow-glow: 0 0 0 6px rgb(31 107 255 / 0.14), 0 8px 20px -6px rgb(31 107 255 / 0.55);
+  --animate-float: float 4.5s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2s ease-out infinite;
+  --animate-fade-up: fade-up 0.45s cubic-bezier(.2,.8,.2,1) both;
+  @keyframes float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+  @keyframes pulse-ring { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(2.4); opacity: 0 } }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html, body, #root { height: 100%; }
+  body { @apply bg-background text-foreground antialiased; font-family: var(--font-sans); }
+  button { cursor: pointer; }
+  input[type='number']::-webkit-inner-spin-button { opacity: .4; }
+}
+
+@utility bg-dots {
+  background-image: radial-gradient(rgb(15 23 42 / 0.09) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+@utility glass {
+  background: rgb(255 255 255 / 0.78);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / .5) transparent;
+}
+
+/* 编辑器画面上的热点编号（参考 Healix 人体上的编号圆点） */
+.vp-marker {
+  position: absolute; left: 0; top: 0; margin: -44px 0 0 -13px;
+  width: 26px; height: 26px; border-radius: 9999px; pointer-events: auto;
+  display: grid; place-items: center; font-size: 11px; font-weight: 700;
+  color: var(--color-primary); background: rgb(255 255 255 / .92);
+  border: 1.5px solid rgb(31 107 255 / .35);
+  box-shadow: 0 6px 14px -4px rgb(31 107 255 / .45);
+  backdrop-filter: blur(6px); transition: background .15s, color .15s, scale .15s;
+}
+.vp-marker:hover { scale: 1.12; }
+.vp-marker.is-active { background: var(--color-primary); color: #fff; border-color: #fff; box-shadow: var(--shadow-glow); scale: 1.15; }

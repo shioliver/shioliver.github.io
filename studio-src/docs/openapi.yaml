@@ -1,0 +1,194 @@
+openapi: 3.1.0
+info:
+  title: 川村 AR Studio API
+  version: 1.0.0
+  description: |
+    前端（React）依赖的全部接口。统一前缀 /api（Nginx 反代到 FastAPI）。
+    鉴权：Authorization: Bearer <JWT>；/public/* 无需登录（游客手机访问）。
+    错误：沿用 FastAPI 默认格式 {"detail": "错误说明"}；401 时前端会自动退出登录。
+    时间：ISO 8601 字符串（UTC）。
+servers:
+  - url: /api
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    LangText:
+      type: object
+      description: 多语言文本，键为 zh / en / fr / pt / ar，均可缺省
+      properties: { zh: {type: string}, en: {type: string}, fr: {type: string}, pt: {type: string}, ar: {type: string} }
+    Vec3: { type: array, items: { type: number }, minItems: 3, maxItems: 3 }
+    Asset:
+      type: object
+      required: [id, name, src, w, h, hash]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        src: { type: string, description: 图片 URL（可为 /media/... 相对地址或 CDN 地址） }
+        w: { type: integer }
+        h: { type: integer }
+        hash: { type: string, description: 文件内容哈希（建议 sha256 前 16 位），用于判断识别数据是否过期 }
+        size: { type: integer }
+    SceneObject:
+      type: object
+      required: [id, name, type, position, rotation, scale, anim, click]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [image, label] }
+        asset: { type: string, description: type=image 时引用的素材 id }
+        text: { $ref: '#/components/schemas/LangText' }
+        icon: { type: string }
+        color: { type: string }
+        position: { $ref: '#/components/schemas/Vec3' }
+        rotation: { $ref: '#/components/schemas/Vec3' }
+        scale: { $ref: '#/components/schemas/Vec3' }
+        opacity: { type: number }
+        visible: { type: boolean }
+        billboard: { type: boolean }
+        list: { type: boolean }
+        anim:
+          type: object
+          properties:
+            enter: { type: string, enum: [none, fade, pop, rise, drop, spin, unfold] }
+            delay: { type: number }
+            duration: { type: number }
+            loop: { type: string, enum: [none, bob, spin, pulse, sway] }
+            speed: { type: number }
+            amp: { type: number }
+        click:
+          type: object
+          properties:
+            action: { type: string, enum: [none, card, narrate, show, hide, toggle, link] }
+            card: { type: string }
+            spot: { type: string }
+            targets: { type: array, items: { type: string } }
+            url: { type: string }
+    Spot:
+      type: object
+      required: [id, name, text]
+      properties:
+        id: { type: string }
+        icon: { type: string }
+        color: { type: string }
+        name: { $ref: '#/components/schemas/LangText' }
+        text: { $ref: '#/components/schemas/LangText' }
+        tag: { type: string }
+    Scene:
+      type: object
+      description: 整份场景文档。后端可直接存为一个 JSONB 字段，不需要拆表。
+      required: [id, slug, schemaVersion, settings, assets, target, narration, objects, status, updatedAt]
+      properties:
+        id: { type: string }
+        slug: { type: string, description: 手机访问地址 /guide/{slug} }
+        schemaVersion: { type: integer, enum: [1] }
+        settings: { type: object, properties: { name: {type: string}, printWidth: {type: number, description: 海报打印宽度（米）} } }
+        assets: { type: object, additionalProperties: { $ref: '#/components/schemas/Asset' } }
+        target: { type: object, properties: { asset: {type: string}, mindUrl: {type: string}, mindHash: {type: string} } }
+        narration: { type: object, properties: { intro: {type: string}, spots: { type: array, items: { $ref: '#/components/schemas/Spot' } } } }
+        objects: { type: array, items: { $ref: '#/components/schemas/SceneObject' } }
+        status: { type: string, enum: [draft, published] }
+        updatedAt: { type: string, format: date-time }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        publishedVersion: { type: integer }
+    SceneSummary:
+      type: object
+      properties:
+        id: {type: string}
+        slug: {type: string}
+        name: {type: string}
+        thumbnail: {type: string}
+        status: {type: string, enum: [draft, published]}
+        updatedAt: {type: string}
+        publishedAt: {type: [string, 'null']}
+        publishedVersion: {type: integer}
+        objectCount: {type: integer}
+    User:
+      type: object
+      properties: { id: {type: string}, name: {type: string}, role: {type: string, enum: [admin, editor]} }
+    SceneStats:
+      type: object
+      properties:
+        range: { type: string, enum: [7d, 30d] }
+        scans: { type: integer }
+        scanSuccessRate: { type: number, description: 0~1 }
+        visitors: { type: integer }
+        plays: { type: integer }
+        avgDwellSec: { type: integer }
+        daily: { type: array, items: { type: object, properties: { date: {type: string, format: date}, scans: {type: integer}, plays: {type: integer} } } }
+        byLang: { type: object, properties: { zh: {type: integer}, en: {type: integer}, fr: {type: integer}, pt: {type: integer}, ar: {type: integer} } }
+        topSpots: { type: array, items: { type: object, properties: { spotId: {type: string}, plays: {type: integer} } } }
+security:
+  - bearer: []
+paths:
+  /auth/login:
+    post:
+      security: []
+      summary: 登录
+      requestBody: { content: { application/json: { schema: { type: object, required: [username, password], properties: { username: {type: string}, password: {type: string} } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { access_token: {type: string}, token_type: {type: string, enum: [bearer]}, user: { $ref: '#/components/schemas/User' } } } } } }
+        '401': { description: 账号或密码错误 }
+  /auth/me:
+    get:
+      summary: 当前用户
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } } }
+  /scenes:
+    get:
+      summary: 场景列表
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SceneSummary' } } } } } }
+    post:
+      summary: 新建场景（可复制模板识别图）
+      requestBody: { content: { application/json: { schema: { type: object, required: [name], properties: { name: {type: string}, slug: {type: string} } } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } } }
+  /scenes/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: 读取草稿
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } }, '404': { description: 不存在 } }
+    put:
+      summary: 保存草稿（整份覆盖；编辑器约 1.5 秒自动保存一次）
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } }
+      responses: { '200': { description: 返回保存后的 Scene（更新 updatedAt）, content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } } }
+  /scenes/{id}/publish:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: 把当前草稿复制为已发布版本（publishedVersion + 1）
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { id: {type: string}, slug: {type: string}, version: {type: integer}, publishedAt: {type: string} } } } } } }
+  /scenes/{id}/assets:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: 上传图片素材（前端已压缩到 1024px 以内）
+      requestBody:
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary }, name: {type: string}, w: {type: integer}, h: {type: integer} } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } } }
+  /scenes/{id}/assets/{assetId}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: assetId, in: path, required: true, schema: { type: string } }]
+    delete:
+      summary: 删除素材文件
+      responses: { '204': { description: 已删除 } }
+  /scenes/{id}/target-mind:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: hash, in: query, required: true, schema: { type: string } }]
+    put:
+      summary: 上传识别数据 .mind（前端在浏览器里生成，后端只需存文件）
+      requestBody: { content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { mindUrl: {type: string}, mindHash: {type: string} } } } } } }
+  /scenes/{id}/stats:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: range, in: query, schema: { type: string, enum: [7d, 30d], default: 7d } }]
+    get:
+      summary: 统计（由 /public/events 埋点汇总）
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SceneStats' } } } } }
+  /public/scenes/{slug}:
+    parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+    get:
+      security: []
+      summary: 游客手机读取已发布场景（建议加缓存）
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } }, '404': { description: 未发布 } }
+  /public/events:
+    post:
+      security: []
+      summary: 埋点（open / scan_success / narration_play / card_open / lang_change），建议按 IP 限流
+      requestBody: { content: { application/json: { schema: { type: object, required: [sceneId, type, lang], properties: { sceneId: {type: string}, type: {type: string}, lang: {type: string}, spotId: {type: string} } } } } }
+      responses: { '204': { description: OK } }

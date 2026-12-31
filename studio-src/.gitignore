@@ -1,0 +1,7 @@
+node_modules
+dist
+.env.local
+*.log
+install.out
+tc.out
+build.out
