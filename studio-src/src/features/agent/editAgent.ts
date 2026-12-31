@@ -1,0 +1,160 @@
+/* 编辑 Agent：用自然语言修改当前场景。在场景副本上执行工具，结果整体交给编辑器（可撤销） */
+import type { LangKey, Scene, SceneObject } from '@/types/scene';
+import { LANG_KEYS } from '@/types/scene';
+import { normalizeObject, newId } from '@/features/scene/normalize';
+import { findSpot } from '@/features/scene/runtime';
+import { LANG_NAMES } from '@/features/scene/constants';
+import { chat, type ChatMessage, type ContentPart } from './llm';
+import type { ModelConfig } from './modelStore';
+import { EDIT_SYSTEM, EDIT_TOOLS } from './prompts';
+import { r3, sceneDigest, SPOT_COLORS, targetAspect, uvToPos } from './sceneMath';
+import { modelImage } from './images';
+
+type Args = Record<string, unknown>;
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+const ENTERS = ['none', 'fade', 'pop', 'rise', 'drop', 'spin', 'unfold'];
+const LOOPS = ['none', 'bob', 'spin', 'pulse', 'sway'];
+const ACTIONS = ['none', 'card', 'narrate', 'show', 'hide', 'toggle', 'link'];
+
+function findObj(scene: Scene, ref: unknown): SceneObject | undefined {
+  const r = String(ref || '').trim();
+  if (!r) return undefined;
+  return (
+    scene.objects.find((o) => o.id === r) ||
+    scene.objects.find((o) => o.name === r) ||
+    scene.objects.find((o) => o.name.includes(r) || (o.text.zh || '').includes(r) || (findSpot(scene, o.click.spot)?.name.zh || '') === r)
+  );
+}
+function findSpotRef(scene: Scene, ref: unknown) {
+  const r = String(ref || '').trim();
+  if (!r) return undefined;
+  return scene.narration.spots.find((s) => s.id === r) || scene.narration.spots.find((s) => s.name.zh === r) || scene.narration.spots.find((s) => (s.name.zh || '').includes(r));
+}
+function findAsset(scene: Scene, ref: unknown) {
+  const r = String(ref || '').trim();
+  return scene.assets[r] || Object.values(scene.assets).find((a) => a.name === r || a.name.includes(r));
+}
+
+export function runTool(scene: Scene, name: string, a: Args): string {
+  const ar = targetAspect(scene);
+  if (name === 'update_object') {
+    const o = findObj(scene, a.object);
+    if (!o) return `没有找到物体「${String(a.object)}」`;
+    const u = num(a.u), v = num(a.v), h = num(a.height), s = num(a.scale);
+    if (u !== undefined) o.position[0] = r3(u - 0.5);
+    if (v !== undefined) o.position[1] = r3((0.5 - v) * ar);
+    if (h !== undefined) o.position[2] = r3(h);
+    if (s !== undefined && s > 0) o.scale = [r3(s), r3(s), r3(s)];
+    if (num(a.rotationX) !== undefined) o.rotation[0] = num(a.rotationX) as number;
+    if (num(a.rotationZ) !== undefined) o.rotation[2] = num(a.rotationZ) as number;
+    if (str(a.name)) o.name = a.name as string;
+    if (str(a.label_zh)) o.text = { ...o.text, zh: a.label_zh as string };
+    if (str(a.icon)) o.icon = a.icon as string;
+    if (str(a.enter) && ENTERS.includes(a.enter as string)) o.anim.enter = a.enter as SceneObject['anim']['enter'];
+    if (str(a.loop) && LOOPS.includes(a.loop as string)) o.anim.loop = a.loop as SceneObject['anim']['loop'];
+    if (num(a.delay) !== undefined) o.anim.delay = Math.max(0, num(a.delay) as number);
+    if (num(a.duration) !== undefined) o.anim.duration = Math.max(0.1, num(a.duration) as number);
+    if (num(a.speed) !== undefined) o.anim.speed = Math.max(0.1, num(a.speed) as number);
+    if (typeof a.visible === 'boolean') o.visible = a.visible;
+    if (num(a.opacity) !== undefined) o.opacity = Math.max(0, Math.min(1, num(a.opacity) as number));
+    if (str(a.color) && /^#[0-9a-f]{6}$/i.test(a.color as string)) o.color = a.color as string;
+    if (str(a.click) && ACTIONS.includes(a.click as string)) o.click.action = a.click as SceneObject['click']['action'];
+    if (typeof a.card === 'string') o.click.card = a.card ? findAsset(scene, a.card)?.id || o.click.card : '';
+    if (str(a.spot)) o.click.spot = findSpotRef(scene, a.spot)?.id || o.click.spot;
+    if (Array.isArray(a.targets)) o.click.targets = a.targets.map((t) => findObj(scene, t)?.id).filter((x): x is string => !!x);
+    if (str(a.url)) o.click.url = a.url as string;
+    return `已修改「${o.name}」`;
+  }
+  if (name === 'add_label') {
+    const label = str(a.label_zh) || '新标签';
+    const spotId = newId('sp');
+    scene.narration.spots.push({ id: spotId, icon: str(a.icon) || '📍', color: SPOT_COLORS[scene.narration.spots.length % SPOT_COLORS.length], name: { zh: label }, text: { zh: str(a.narration_zh) || '' } });
+    const card = findAsset(scene, a.card);
+    const o = normalizeObject({
+      id: newId('lb'), name: `${label} 标签`, type: 'label', position: uvToPos(scene, num(a.u) ?? 0.5, num(a.v) ?? 0.5), scale: [0.2, 0.2, 0.2], billboard: true, list: true,
+      anim: { enter: 'pop', delay: 0.6, duration: 0.55, loop: 'bob', speed: 1, amp: 1 },
+      click: { action: card ? 'card' : 'narrate', card: card?.id || '', spot: spotId, targets: [], url: '' },
+    });
+    scene.objects.push(o);
+    return `已新增标签「${label}」（${o.id}），讲解 ${spotId}`;
+  }
+  if (name === 'add_image') {
+    const asset = findAsset(scene, a.asset);
+    if (!asset) return `没有找到素材「${String(a.asset)}」`;
+    const s = Math.max(0.05, Math.min(1, num(a.scale) ?? 0.3));
+    const standing = a.standing !== false;
+    const [x, y] = uvToPos(scene, num(a.u) ?? 0.5, num(a.v) ?? 0.5);
+    const o = normalizeObject({
+      id: newId('img'), name: asset.name, type: 'image', asset: asset.id, position: [x, y, standing ? r3((s * asset.h) / Math.max(1, asset.w) / 2) : 0.01],
+      rotation: [standing ? 90 : 0, 0, 0], scale: [s, s, s], list: false, anim: { enter: standing ? 'unfold' : 'fade', delay: 0.4, duration: 0.8, loop: 'none', speed: 1, amp: 1 }, click: { action: 'none' },
+    });
+    scene.objects.push(o);
+    return `已放入「${asset.name}」（${o.id}）`;
+  }
+  if (name === 'remove_object') {
+    const o = findObj(scene, a.object);
+    if (!o) return `没有找到物体「${String(a.object)}」`;
+    scene.objects = scene.objects.filter((x) => x.id !== o.id);
+    scene.objects.forEach((x) => {
+      x.click.targets = x.click.targets.filter((t) => t !== o.id);
+    });
+    return `已删除「${o.name}」`;
+  }
+  if (name === 'set_narration') {
+    const s = findSpotRef(scene, a.spot);
+    if (!s) return `没有找到讲解「${String(a.spot)}」`;
+    const nm = (a.name || {}) as Args, tx = (a.text || {}) as Args;
+    LANG_KEYS.forEach((k) => {
+      if (str(nm[k])) s.name[k] = nm[k] as string;
+      if (str(tx[k])) s.text[k] = tx[k] as string;
+    });
+    if (a.makeIntro === true) scene.narration.intro = s.id;
+    return `已更新讲解「${s.name.zh || s.id}」`;
+  }
+  if (name === 'set_title') {
+    if (str(a.title)) scene.settings.name = a.title as string;
+    return `作品名称改为「${scene.settings.name}」`;
+  }
+  return `未知工具 ${name}`;
+}
+
+export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; error?: boolean }
+
+export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string) {
+  const work: Scene = JSON.parse(JSON.stringify(scene));
+  const system = `${EDIT_SYSTEM}\n\n作品的讲解语言：${langs.map((l) => LANG_NAMES[l]).join('、')}。${selectedName ? `用户当前选中的物体：「${selectedName}」，用户说“它”“这个”时指它。` : ''}\n当前场景（JSON）：\n${sceneDigest(work)}`;
+  const messages: ChatMessage[] = [{ role: 'system', content: system }];
+  history.filter((t) => !t.error).slice(-6).forEach((t) => messages.push({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }));
+  const userContent: ContentPart[] = [{ type: 'text', text: userText }];
+  const ta = work.assets[work.target.asset];
+  if (cfg.vision && ta) {
+    try {
+      userContent.push({ type: 'text', text: '识别图：' }, { type: 'image_url', image_url: { url: await modelImage(ta.src, 768), detail: 'high' } });
+    } catch {
+      /* 图片读不到就只用文字 */
+    }
+  }
+  messages.push({ role: 'user', content: userContent });
+  const changes: string[] = [];
+  let reply = '';
+  for (let round = 0; round < 5; round++) {
+    const res = await chat(cfg, { messages, tools: EDIT_TOOLS, maxTokens: 4096 });
+    if (res.content.trim()) reply = res.content.trim();
+    if (!res.toolCalls.length) break;
+    messages.push(res.message);
+    for (const call of res.toolCalls) {
+      let args: Args = {};
+      try {
+        args = JSON.parse(call.function.arguments || '{}') as Args;
+      } catch {
+        /* 参数格式错误 */
+      }
+      const out = runTool(work, call.function.name, args);
+      changes.push(out);
+      messages.push({ role: 'tool', tool_call_id: call.id, content: out });
+    }
+  }
+  if (!reply) reply = changes.length ? '已按你的要求修改。' : '我没理解要改哪里，可以说得具体一点，比如「把村史馆标签放大一倍」。';
+  return { scene: work, reply, changes };
+}

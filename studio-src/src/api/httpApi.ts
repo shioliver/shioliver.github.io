@@ -11,6 +11,7 @@ export const httpApi: ApiService = {
   createScene: (body) => http('/scenes', { method: 'POST', json: body }),
   getScene: (id) => http(`/scenes/${enc(id)}`),
   saveScene: (scene) => http(`/scenes/${enc(scene.id)}`, { method: 'PUT', json: scene }),
+  deleteScene: (id) => http(`/scenes/${enc(id)}`, { method: 'DELETE' }),
   publishScene: (id) => http(`/scenes/${enc(id)}/publish`, { method: 'POST' }),
   getPublishedScene: (slug) => http(`/public/scenes/${enc(slug)}`, { auth: false }),
   uploadAsset: (sceneId, file, meta) => {

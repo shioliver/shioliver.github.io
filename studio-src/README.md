@@ -1,6 +1,6 @@
-# 川村 AR Studio
+# AR Studio · AR 创作工作台
 
-扫码 AR 导览的**场景编辑平台 + 手机导览页**。编辑器里摆放图片、文字标签，设置动画、点击交互和五语讲解；发布后游客用手机扫码、对准海报，就能看到同样的效果。
+每个用户的个人 AR 创作空间：上传图片、用一句话描述效果，**Agent 自动生成 AR 场景**；在 3D 编辑器里继续用对话或手动调整；发布后用手机扫码、对准海报即可看到同样的效果。川村村街导览是第一个模板。
 
 ## 技术栈
 React 18 + TypeScript + Vite 6 + Tailwind CSS 4 + shadcn/ui 组件规范（Radix）+ TanStack Query + Zustand + React Router；
@@ -22,7 +22,8 @@ npm run build        # 产物在 dist/
 ## 页面
 | 路由 | 说明 |
 | --- | --- |
-| `/` | 总览：扫码、讲解播放、语言分布、地标热度、我的场景 |
+| `/` | 个人工作台：Agent 创作输入框、我的作品、模板 |
+| `/settings` | 模型接口：GPT-6.3（主用）/ DeepSeek / 其他兼容接口 |
 | `/editor/:sceneId` | 场景编辑器（参考 Kivicube） |
 | `/guide` | 手机导览入口：手机预览框、二维码、打印海报 |
 | `/guide/:slug` | 游客手机页（公开访问） |

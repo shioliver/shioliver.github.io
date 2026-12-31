@@ -468,7 +468,7 @@ export default function GuidePage() {
             <button aria-label="返回" onClick={goHome} className="glass grid size-10 place-items-center rounded-full shadow-soft"><ChevronLeft className="size-5" /></button>
             <div className="glass flex min-w-0 flex-1 items-center gap-2 rounded-full px-4 py-2 shadow-soft">
               <ScanLine className="size-4 shrink-0 text-primary" />
-              <span className="truncate text-sm font-semibold">{t('town')}</span>
+              <span className="truncate text-sm font-semibold">{scene.settings.name}</span>
               <span className="truncate text-[11px] text-muted-foreground">· {scanTip}</span>
             </div>
             <button onClick={() => { closeCard(true); if (phase === 'ar') startFloat(); else startAR(); }} className="glass flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-primary shadow-soft">
@@ -501,7 +501,7 @@ export default function GuidePage() {
                 {narr.playing ? <Pause className="size-5" /> : <Play className="size-5" />}
               </button>
               <div className="min-w-0 flex-1" dir={rtl ? 'rtl' : 'ltr'}>
-                <div className="truncate text-[15px] font-bold">{narr.item ? `${narr.item.icon} ${narr.item.name[lang] || narr.item.name.zh || ''}` : t('town')}</div>
+                <div className="truncate text-[15px] font-bold">{narr.item ? `${narr.item.icon} ${narr.item.name[lang] || narr.item.name.zh || ''}` : scene.settings.name}</div>
                 <div className="text-[11px] text-muted-foreground">{narr.playing ? t('playing') : t('paused')}</div>
               </div>
             </div>
@@ -527,7 +527,7 @@ export default function GuidePage() {
         >
           <div className="relative flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="text-[26px] font-bold tracking-wide">{t('town')}</div>
+              <div className="text-[26px] font-bold tracking-wide">{scene.settings.name}</div>
               <div className={cn('text-xs', phase === 'cover' ? 'text-muted-foreground' : 'text-white/80')}>{t('sub')}</div>
             </div>
             <LangPills lang={lang} onChange={setLang} className="w-full max-w-[22rem]" />

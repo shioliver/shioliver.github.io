@@ -138,14 +138,17 @@ paths:
       summary: 场景列表
       responses: { '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SceneSummary' } } } } } }
     post:
-      summary: 新建场景（可复制模板识别图）
-      requestBody: { content: { application/json: { schema: { type: object, required: [name], properties: { name: {type: string}, slug: {type: string} } } } } }
+      summary: 新建作品。带 scene 时按传入的完整场景创建（模板、Agent 生成、复制作品），不带则新建空白场景
+      requestBody: { content: { application/json: { schema: { type: object, required: [name], properties: { name: {type: string}, slug: {type: string}, scene: { $ref: '#/components/schemas/Scene' } } } } } }
       responses: { '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } } }
   /scenes/{id}:
     parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
     get:
       summary: 读取草稿
       responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } }, '404': { description: 不存在 } }
+    delete:
+      summary: 删除作品（草稿和已发布版本一起删除）
+      responses: { '204': { description: 已删除 } }
     put:
       summary: 保存草稿（整份覆盖；编辑器约 1.5 秒自动保存一次）
       requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Scene' } } } }

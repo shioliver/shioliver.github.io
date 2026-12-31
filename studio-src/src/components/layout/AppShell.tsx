@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Bell, Box, LayoutGrid, LogOut, PlugZap, Smartphone } from 'lucide-react';
+import { Bell, Box, KeyRound, LayoutGrid, LogOut, PlugZap, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/stores/auth';
 import { env } from '@/config/env';
 
 const NAV = [
-  { to: '/', label: '总览', icon: LayoutGrid, end: true },
+  { to: '/', label: '工作台', icon: LayoutGrid, end: true },
   { to: '/editor', label: '场景编辑', icon: Box, end: false },
   { to: '/guide', label: '手机导览', icon: Smartphone, end: true },
+  { to: '/settings', label: '模型接口', icon: KeyRound, end: true },
   { to: '/integration', label: '接口联调', icon: PlugZap, end: true },
 ];
 
@@ -20,8 +21,8 @@ export function BrandLogo() {
         <svg viewBox="0 0 32 32" className="size-5"><path d="M9 21l7-11 7 11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="16" cy="22" r="2.2" fill="currentColor" /></svg>
       </div>
       <div className="leading-tight">
-        <div className="text-[17px] font-bold tracking-tight">川村 AR Studio</div>
-        <div className="text-[10.5px] text-muted-foreground">扫码导览 · 场景编辑平台</div>
+        <div className="text-[17px] font-bold tracking-tight">AR Studio</div>
+        <div className="text-[10.5px] text-muted-foreground">AR 创作工作台</div>
       </div>
     </div>
   );
@@ -64,8 +65,8 @@ export function AppShell({ children, actions, fullHeight = false }: { children: 
               {(user?.name || '管').slice(0, 1)}
             </div>
             <div className="hidden text-xs leading-tight lg:block">
-              <div className="font-semibold">{user?.name || '演示管理员'}</div>
-              <div className="text-muted-foreground">{user?.role === 'editor' ? '编辑' : '管理员'}</div>
+              <div className="font-semibold">{user?.name || '创作者'}</div>
+              <div className="text-muted-foreground">{user?.role === 'editor' ? '编辑' : '个人工作台'}</div>
             </div>
             {env.authRequired ? (
               <button className="ml-1 text-muted-foreground hover:text-foreground" aria-label="退出" onClick={() => { logout(); nav('/login'); }}>

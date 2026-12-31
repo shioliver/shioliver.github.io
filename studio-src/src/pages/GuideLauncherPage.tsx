@@ -12,7 +12,7 @@ import { absoluteUrl, guideUrl } from '@/config/env';
 import { loadImage } from '@/lib/image';
 import { errMsg } from '@/lib/utils';
 
-const STEPS = ['用手机相机或微信「扫一扫」扫描二维码', '点「打开相机扫描海报」，允许使用相机', '把镜头对准海报画面，村庄就会浮现', '点地标听讲解，右下角可切换 5 种语言'];
+const STEPS = ['用手机相机或微信「扫一扫」扫描二维码', '点「打开相机扫描海报」，允许使用相机', '把镜头对准海报画面，AR 内容就会浮现', '点地标听讲解，右下角可切换 5 种语言'];
 
 export default function GuideLauncherPage() {
   const scenes = useScenes();
@@ -21,7 +21,7 @@ export default function GuideLauncherPage() {
   const sceneQ = useScene(cur?.id ?? '');
   if (scenes.isLoading) return <AppShell><PageLoader /></AppShell>;
   if (scenes.isError) return <AppShell><PageError error={scenes.error} /></AppShell>;
-  if (!cur) return <AppShell><PageError error="还没有场景" /></AppShell>;
+  if (!cur) return <AppShell><PageError error="还没有作品，先回到工作台创建一个" /></AppShell>;
   const url = guideUrl(cur.slug);
   const inner = absoluteUrl(`/guide/${cur.slug}?mode=float`);
 

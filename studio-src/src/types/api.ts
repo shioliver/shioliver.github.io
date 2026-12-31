@@ -1,5 +1,5 @@
 /* 前后端接口契约（与 docs/openapi.yaml 保持一致） */
-import type { LangKey, SceneStatus } from './scene';
+import type { LangKey, Scene, SceneStatus } from './scene';
 
 export interface User {
   id: string;
@@ -29,6 +29,8 @@ export interface SceneSummary {
 export interface CreateSceneRequest {
   name: string;
   slug?: string;
+  /** 带上完整场景（模板、Agent 生成、复制作品时使用）；不带则新建空白场景 */
+  scene?: Scene;
 }
 export interface PublishResult {
   id: string;

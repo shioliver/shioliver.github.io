@@ -4,7 +4,8 @@ import { env } from '@/config/env';
 import { RequireAuth } from '@/components/layout/RequireAuth';
 import { PageLoader } from '@/components/PageLoader';
 
-const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
+const WorkbenchPage = lazy(() => import('@/pages/WorkbenchPage'));
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const EditorIndexPage = lazy(() => import('@/pages/EditorIndexPage'));
 const EditorPage = lazy(() => import('@/pages/EditorPage'));
 const GuidePage = lazy(() => import('@/pages/GuidePage'));
@@ -21,7 +22,8 @@ const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
-      { path: '/', element: S(<DashboardPage />) },
+      { path: '/', element: S(<WorkbenchPage />) },
+      { path: '/settings', element: S(<SettingsPage />) },
       { path: '/editor', element: S(<EditorIndexPage />) },
       { path: '/editor/:sceneId', element: S(<EditorPage />) },
       { path: '/guide', element: S(<GuideLauncherPage />) },

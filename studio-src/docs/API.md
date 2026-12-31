@@ -1,6 +1,6 @@
 # 后端对接说明
 
-前端已经完成，**后端只需要实现 `docs/openapi.yaml` 里的 13 个接口**，然后把前端环境变量 `VITE_USE_MOCK` 改成 `false`。
+前端已经完成，**后端只需要实现 `docs/openapi.yaml` 里的 14 个接口**，然后把前端环境变量 `VITE_USE_MOCK` 改成 `false`。
 
 ## 关键约定
 | 项目 | 约定 |
@@ -23,3 +23,8 @@
 ## 前端代码位置
 - 接口定义：`src/api/service.ts`（接口）、`src/api/httpApi.ts`（真实请求）、`src/api/mockApi.ts`（演示数据）
 - 数据类型：`src/types/scene.ts`、`src/types/api.ts`；Python 版见 `docs/backend_models.py`
+
+## Agent 的模型调用
+- 演示阶段：浏览器直接调用 OpenAI 兼容的 `/chat/completions`（默认 GPT-6.3，DeepSeek 已预留），Key 只存在用户本机浏览器。代码在 `src/features/agent/`。
+- 正式上线：后端提供代理 `POST /api/llm/chat/completions`，请求体原样转发给模型（LiteLLM 即可），Key 保存在后端。前端在「模型接口」页把接口地址改成 `/api/llm`，Key 填任意值或由后端忽略即可，代码不用改。
+- Agent 只通过工具修改场景（plan_ar_scene、translate_items、update_object、add_label、add_image、remove_object、set_narration、set_title），提示词和工具定义见 `src/features/agent/prompts.ts`。

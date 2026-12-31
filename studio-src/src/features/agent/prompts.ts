@@ -1,0 +1,125 @@
+/* Agent 提示词与工具定义 */
+import type { ToolDef } from './llm';
+
+export function planSystem(vision: boolean) {
+  return `你是 AR 场景策划 Agent。用户上传几张图片，并用一句话描述想要的 AR 效果，你要把它规划成一个可以扫码的 AR 场景。
+${vision
+    ? '你能看到每张图片。请认真看图：判断哪张是识别图（手机扫描的海报/底图），并在识别图上找到每个地标、建筑或要点的真实位置。'
+    : '你看不到图片本身，只能看到每张图的文件名、尺寸、宽高比、透明区域比例、亮度和主色，请据此判断用途。'}
+图片用途：
+- 识别图：手机扫的那一张。通常是第一张、不透明、尺寸最大；用户描述里说“底图”“海报”“图一”的优先。只能有一张。
+- 卡片：点击地标后弹到屏幕上的图片，通常有透明背景、或画的是某个具体地点。把卡片和识别图上对应的地标配对（cardImage）。
+- 立体素材：要立在识别图上的物体（人物、吉祥物、产品等），一般有透明背景，放进 standees。
+规划要求：
+1. 每个卡片、每个需要讲解的地点生成一个热点。name_zh 用简短中文名（2~8 个字），icon 选一个贴切的 emoji。
+2. narration_zh 是 60~110 字口语化讲解，第一句点明“这里是……”。不要编造具体年份、数字、荣誉，除非用户描述里给了。
+3. u、v 是热点在识别图上的位置（0~1，左上角为原点，u 向右，v 向下）。${vision ? '按你在识别图上看到的真实位置填写，标在该地点的中心。' : '用户没说位置时，均匀分布在 0.15~0.85 之间，彼此至少间隔 0.18。'}
+4. intro 是扫到识别图后自动播放的开场讲解，40~80 字。
+5. 只调用一次 plan_ar_scene 工具。`;
+}
+
+export const PLAN_TOOL: ToolDef = {
+  name: 'plan_ar_scene',
+  description: '输出完整的 AR 场景规划',
+  parameters: {
+    type: 'object',
+    required: ['title', 'targetImage', 'intro', 'hotspots'],
+    properties: {
+      title: { type: 'string', description: '作品名称，12 字以内' },
+      targetImage: { type: 'integer', description: '识别图在图片列表中的序号（从 0 开始）' },
+      intro: { type: 'object', required: ['name_zh', 'text_zh'], properties: { name_zh: { type: 'string' }, text_zh: { type: 'string' } } },
+      hotspots: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['name_zh', 'u', 'v', 'narration_zh'],
+          properties: {
+            name_zh: { type: 'string' },
+            icon: { type: 'string' },
+            u: { type: 'number' },
+            v: { type: 'number' },
+            narration_zh: { type: 'string' },
+            cardImage: { type: 'integer', description: '点击后弹出的卡片图序号，没有就填 -1' },
+            tag_zh: { type: 'string', description: '一句话简介，20 字以内' },
+          },
+        },
+      },
+      standees: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['image', 'u', 'v'],
+          properties: { image: { type: 'integer' }, u: { type: 'number' }, v: { type: 'number' }, size: { type: 'number', description: '宽度占识别图宽度的比例，0.1~0.5' } },
+        },
+      },
+      style: {
+        type: 'object',
+        properties: {
+          labelEnter: { type: 'string', enum: ['pop', 'fade', 'drop', 'rise'] },
+          labelLoop: { type: 'string', enum: ['none', 'bob', 'pulse', 'sway'] },
+          baseEnter: { type: 'string', enum: ['spin', 'fade', 'pop', 'rise'] },
+        },
+      },
+    },
+  },
+};
+
+export const TRANSLATE_SYSTEM = '你是导览讲解翻译。把中文的地名和讲解翻译成指定语言，保持口语化、适合朗读。只调用 translate_items 工具。';
+export const TRANSLATE_TOOL: ToolDef = {
+  name: 'translate_items',
+  description: '返回翻译结果',
+  parameters: {
+    type: 'object',
+    required: ['items'],
+    properties: { items: { type: 'array', items: { type: 'object', required: ['id', 'name', 'text'], properties: { id: { type: 'string' }, name: { type: 'string' }, text: { type: 'string' } } } } },
+  },
+};
+
+export const EDIT_SYSTEM = `你是 AR 场景编辑 Agent，根据用户的自然语言修改当前 AR 场景。
+坐标：u、v 是在识别图上的位置（0~1，左上为原点）；height 是离开识别图的高度（识别图宽度为 1）；scale 是宽度占识别图宽度的比例。
+出场动画 enter：none/fade/pop/rise/drop/spin/unfold；循环动画 loop：none/bob/spin/pulse/sway。
+点击动作 click：none（无）/card（弹出卡片并讲解）/narrate（播放讲解）/show/hide/toggle（显示、隐藏其他物体）/link（打开链接）。
+规则：
+1. 用工具完成修改，可以一次调用多个工具；改完后用一两句中文告诉用户改了什么。
+2. 修改讲解时，作品有几种语言，就在 set_narration 里同时给出几种语言的文字。
+3. 要求含糊时，按最常见的理解去做，并在回复里说明你的理解。
+4. 不要删除或改动用户没提到的物体。`;
+
+const objRef = { type: 'string', description: '物体 id 或名称' };
+const lang5 = { type: 'object', properties: { zh: { type: 'string' }, en: { type: 'string' }, fr: { type: 'string' }, pt: { type: 'string' }, ar: { type: 'string' } } };
+export const EDIT_TOOLS: ToolDef[] = [
+  {
+    name: 'update_object',
+    description: '修改一个物体的位置、大小、动画、显示或点击效果（只填要改的字段）',
+    parameters: {
+      type: 'object',
+      required: ['object'],
+      properties: {
+        object: objRef, name: { type: 'string' }, label_zh: { type: 'string', description: '标签显示的中文文字' }, icon: { type: 'string' },
+        u: { type: 'number' }, v: { type: 'number' }, height: { type: 'number' }, scale: { type: 'number' },
+        rotationX: { type: 'number', description: '0 平放，90 立起' }, rotationZ: { type: 'number' },
+        enter: { type: 'string' }, loop: { type: 'string' }, delay: { type: 'number' }, duration: { type: 'number' }, speed: { type: 'number' },
+        visible: { type: 'boolean' }, opacity: { type: 'number' }, color: { type: 'string', description: '#RRGGBB' },
+        click: { type: 'string' }, card: { type: 'string', description: '卡片素材 id' }, spot: { type: 'string', description: '讲解 id 或名称' },
+        targets: { type: 'array', items: { type: 'string' } }, url: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'add_label',
+    description: '新增一个文字标签，同时新建一段讲解',
+    parameters: { type: 'object', required: ['label_zh', 'u', 'v'], properties: { label_zh: { type: 'string' }, icon: { type: 'string' }, u: { type: 'number' }, v: { type: 'number' }, narration_zh: { type: 'string' }, card: { type: 'string' } } },
+  },
+  {
+    name: 'add_image',
+    description: '把一张素材图放进场景',
+    parameters: { type: 'object', required: ['asset', 'u', 'v'], properties: { asset: { type: 'string' }, u: { type: 'number' }, v: { type: 'number' }, scale: { type: 'number' }, standing: { type: 'boolean', description: 'true 立起，false 平放' } } },
+  },
+  { name: 'remove_object', description: '删除一个物体', parameters: { type: 'object', required: ['object'], properties: { object: objRef } } },
+  {
+    name: 'set_narration',
+    description: '修改一段讲解的名称或文字，可同时给出多种语言',
+    parameters: { type: 'object', required: ['spot'], properties: { spot: { type: 'string', description: '讲解 id 或中文名称' }, name: lang5, text: lang5, makeIntro: { type: 'boolean', description: '设为开场讲解' } } },
+  },
+  { name: 'set_title', description: '修改作品名称', parameters: { type: 'object', required: ['title'], properties: { title: { type: 'string' } } } },
+];

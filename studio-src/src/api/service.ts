@@ -11,6 +11,7 @@ export interface ApiService {
   createScene(body: CreateSceneRequest): Promise<Scene>;
   getScene(id: string): Promise<Scene>;
   saveScene(scene: Scene): Promise<Scene>;
+  deleteScene(id: string): Promise<void>;
   publishScene(id: string): Promise<PublishResult>;
   getPublishedScene(slug: string): Promise<Scene>;
   uploadAsset(sceneId: string, file: Blob, meta: { name: string; w: number; h: number }): Promise<Asset>;

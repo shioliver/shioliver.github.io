@@ -29,6 +29,8 @@ export interface EditorState {
   savedRev: number;
   savedAt: string | null;
   load: (scene: Scene) => void;
+  /** 整体替换场景（Agent 修改后调用，计入撤销历史） */
+  replaceScene: (scene: Scene) => void;
   commit: () => void;
   undo: () => void;
   redo: () => void;
@@ -71,6 +73,13 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     load: (scene) =>
       set({ scene, base: snapOf(scene), past: [], future: [], rev: 0, savedRev: 0, savedAt: scene.updatedAt, selectedId: null,
         selectedSpotId: scene.narration.spots[0]?.id ?? null, playing: false }),
+    replaceScene: (next) => {
+      const s = get().scene;
+      if (!s) return;
+      set({ scene: { ...next, id: s.id, slug: s.slug, status: s.status, publishedAt: s.publishedAt, publishedVersion: s.publishedVersion } });
+      get().commit();
+      fixSelection();
+    },
     commit: () => {
       const { scene, base, past, rev } = get();
       if (!scene) return;

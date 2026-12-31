@@ -10,7 +10,7 @@ import { useSaveScene, useScene } from '@/hooks/api';
 import { useEditorStore, type TransformTool } from '@/stores/editor';
 import { Viewport, type CameraView, type ViewportHandle } from '@/features/editor/Viewport';
 import { LayersCard, LibraryCard, SceneCard } from '@/features/editor/LeftColumn';
-import { Inspector } from '@/features/editor/Inspector';
+import { RightPanel } from '@/features/editor/RightPanel';
 import { ActionPreviewDialog, CheckDialog, PublishDialog, QrDialog } from '@/features/editor/dialogs';
 import { LANG_NAMES } from '@/features/scene/constants';
 import { LANG_KEYS, type LangKey, type SceneObject } from '@/types/scene';
@@ -196,7 +196,7 @@ export default function EditorPage() {
 
         {/* 右侧：属性面板 */}
         <div className="absolute top-4 right-4 bottom-4 w-[340px]">
-          <Inspector onPreview={(d) => setPreview(d)} />
+          <RightPanel onPreview={(d) => setPreview(d)} />
         </div>
 
         {/* 底部：播放预览 */}
