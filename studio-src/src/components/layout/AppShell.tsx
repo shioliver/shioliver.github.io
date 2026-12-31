@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Bell, Box, KeyRound, LayoutGrid, LogOut, PlugZap, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Tip } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/stores/auth';
 import { env } from '@/config/env';
 
@@ -36,22 +35,7 @@ export function AppShell({ children, actions, fullHeight = false }: { children: 
     <div className={cn('flex flex-col bg-background', fullHeight ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
       <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center gap-4 bg-background/80 px-5 backdrop-blur">
         <BrandLogo />
-        <nav className="mx-auto hidden items-center gap-1 rounded-full bg-white/80 p-1 shadow-soft ring-1 ring-white md:flex">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.end}
-              className={({ isActive }) =>
-                cn('flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition', isActive ? 'bg-ink text-white shadow' : 'text-slate-600 hover:bg-muted')
-              }
-            >
-              <n.icon className="size-4" />
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex items-center gap-2">
           {actions}
           {env.useMock ? (
             <span className="hidden rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-600 ring-1 ring-amber-200 lg:inline">演示数据</span>
@@ -77,21 +61,39 @@ export function AppShell({ children, actions, fullHeight = false }: { children: 
         </div>
       </header>
       <div className={cn('flex min-h-0 flex-1 gap-4 px-5 pb-5', fullHeight && 'overflow-hidden')}>
-        <aside className="hidden w-14 shrink-0 flex-col items-center gap-2 rounded-full bg-white/70 py-3 shadow-soft ring-1 ring-white sm:flex sm:self-start">
+        <aside className="hidden w-[84px] shrink-0 flex-col gap-1 self-start rounded-3xl bg-white p-2 shadow-soft ring-1 ring-border sm:flex" aria-label="主导航">
           {NAV.map((n) => (
-            <Tip key={n.to} label={n.label} side="right">
-              <NavLink
-                to={n.to}
-                end={n.end}
-                className={({ isActive }) => cn('grid size-10 place-items-center rounded-full transition', isActive ? 'bg-primary text-white shadow-float' : 'text-slate-500 hover:bg-muted')}
-              >
-                <n.icon className="size-[18px]" />
-              </NavLink>
-            </Tip>
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.end}
+              className={({ isActive }) =>
+                cn(
+                  'flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[12px] leading-tight font-medium transition',
+                  isActive ? 'bg-primary text-white shadow-float' : 'text-slate-700 hover:bg-muted hover:text-foreground',
+                )
+              }
+            >
+              <n.icon className="size-5" />
+              <span className="text-center whitespace-nowrap">{n.label}</span>
+            </NavLink>
           ))}
         </aside>
-        <main className={cn('min-w-0 flex-1', fullHeight && 'min-h-0')}>{children}</main>
+        <main className={cn('min-w-0 flex-1 pb-20 sm:pb-0', fullHeight && 'min-h-0')}>{children}</main>
       </div>
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-white/95 px-1 pt-1 pb-[calc(4px+env(safe-area-inset-bottom))] backdrop-blur sm:hidden" aria-label="主导航">
+        {NAV.map((n) => (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.end}
+            className={({ isActive }) => cn('flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium', isActive ? 'text-primary' : 'text-slate-600')}
+          >
+            <n.icon className="size-5" />
+            {n.label}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }
