@@ -318,7 +318,7 @@ export default function GuidePage() {
       stopCamera();
       setPhase('cover');
       const e = err as { name?: string; message?: string } | undefined;
-      const diag = ` 〔${location.protocol.replace(':', '')} · secure=${window.isSecureContext ? 'Y' : 'N'} · camera=${navigator.mediaDevices?.getUserMedia ? 'Y' : 'N'} · ${(e && (e.name || e.message)) || ''}〕`;
+      const diag = ` 〔${location.protocol.replace(':', '')} · secure=${window.isSecureContext ? 'Y' : 'N'} · camera=${typeof navigator.mediaDevices?.getUserMedia === 'function' ? 'Y' : 'N'} · ${(e && (e.name || e.message)) || ''}〕`;
       setCam({ kind: 'err', key: e?.message === 'https' ? 'https' : 'camFail2', suffix: diag });
     }
   };
