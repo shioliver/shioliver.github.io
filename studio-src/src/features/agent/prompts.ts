@@ -159,7 +159,7 @@ export const EDIT_TOOLS: ToolDef[] = [
       properties: {
         landingEnabled: { type: 'boolean' }, landingTitle: { type: 'string' }, landingSubtitle: { type: 'string' }, landingButton: { type: 'string' },
         theme: { type: 'string', description: '#RRGGBB' }, landingBg: { type: 'string', description: '背景图素材 id 或名称，空字符串 = 不用' },
-        bgm: { type: 'string', description: '背景音乐素材 id 或名称，空字符串 = 关闭' }, photo: { type: 'boolean' },
+        bgm: { type: 'string', description: '背景音乐素材 id 或名称，空字符串 = 关闭' }, photo: { type: 'boolean' }, space: { type: 'boolean', description: '允许放到地面（空间 AR）' },
       },
     },
   },

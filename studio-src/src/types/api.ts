@@ -42,7 +42,7 @@ export interface TargetUploadResult {
   mindUrl: string;
   mindHash: string;
 }
-export type AnalyticsEventType = 'open' | 'scan_success' | 'narration_play' | 'card_open' | 'lang_change' | 'photo' | 'float_open';
+export type AnalyticsEventType = 'open' | 'scan_success' | 'narration_play' | 'card_open' | 'lang_change' | 'photo' | 'float_open' | 'space_open';
 export interface AnalyticsEvent {
   sceneId: string;
   type: AnalyticsEventType;

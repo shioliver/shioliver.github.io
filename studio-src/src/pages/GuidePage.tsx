@@ -5,7 +5,7 @@
    ===================================================================== */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Aperture, Camera, ChevronLeft, ChevronRight, Layers, Loader2, Music, Pause, Play, ScanLine, Sparkles, VolumeX, X } from 'lucide-react';
+import { Aperture, Camera, Compass, Minus, Plus, RotateCcw, ChevronLeft, ChevronRight, Layers, Loader2, Music, Pause, Play, ScanLine, Sparkles, VolumeX, X } from 'lucide-react';
 import { usePublishedCollection, usePublishedScene, useScene } from '@/hooks/api';
 import { api } from '@/api';
 import { assetBase } from '@/config/env';
@@ -15,13 +15,13 @@ import type { LangKey, Scene, SceneObject, Spot } from '@/types/scene';
 import type { AnalyticsEventType } from '@/types/api';
 import { GUIDE_LANGS, UI, detectLang, type UiKey } from '@/features/guide/i18n';
 import { Narrator } from '@/features/guide/narrator';
-import { loadArEngine, startArStage, startFloatStage, type Stage } from '@/features/guide/stages';
+import { isSpaceArSupported, loadArEngine, startArStage, startFloatStage, startSpaceStage, type SpaceStage, type Stage } from '@/features/guide/stages';
 import { resolveCollectionTarget, resolveTargetSrc } from '@/features/guide/target';
 import { SharePoster } from '@/features/guide/SharePoster';
 import { beam, burst } from '@/features/guide/fx';
 import '@/features/guide/guide.css';
 
-type Phase = 'cover' | 'ar' | 'float';
+type Phase = 'cover' | 'ar' | 'float' | 'space';
 interface CamState { kind: 'idle' | 'loading' | 'ok' | 'err'; key: UiKey; pct?: number; suffix?: string }
 interface CardState { def: SceneObject; from?: TapPoint; n: number }
 
@@ -152,6 +152,13 @@ export default function GuidePage({ collection = false }: { collection?: boolean
   const [card, setCard] = useState<CardState | null>(null);
   const [toastMsg, setToastMsg] = useState('');
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const [spaceOk, setSpaceOk] = useState(false);
+  const [placed, setPlaced] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const spaceRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    isSpaceArSupported().then(setSpaceOk);
+  }, []);
   const [bgmOn, setBgmOn] = useState(true);
   const bgmRef = useRef<HTMLAudioElement | null>(null);
   const bgmOnRef = useRef(bgmOn);
@@ -411,6 +418,44 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     }
   };
 
+  // ---------- 空间 AR ----------
+  const startSpace = async () => {
+    const s = sceneRef.current;
+    if (!s || !spaceRef.current || !rootRef.current) return;
+    const tok = ++tokRef.current;
+    closeCard(true);
+    cleanupStage();
+    stopCamera();
+    setPlaced(false);
+    try {
+      const st: SpaceStage = await startSpaceStage(spaceRef.current, rootRef.current, {
+        scene: s,
+        getLang: () => langRef.current,
+        onAction: (d, at) => onActionRef.current(d, at),
+        canTap: () => !cardRef.current,
+        onPlaced: () => {
+          setPlaced(true);
+          try { navigator.vibrate?.(40); } catch { /* ignore */ }
+          startBgm();
+          track('scan_success');
+          window.setTimeout(() => { if (phaseRef.current === 'space' && !cardRef.current) autoNarrate(introSpot()); }, 900);
+        },
+        onSearching: () => setPlaced(false),
+        onEnd: () => { if (tok === tokRef.current) goHome(); },
+      });
+      if (tok !== tokRef.current) return st.dispose();
+      stageRef.current = st;
+      setPhase('space');
+      setCoverHidden(true);
+      track('space_open');
+    } catch {
+      if (tok !== tokRef.current) return;
+      toast(tRef.current('xrFail'));
+      startFloat();
+    }
+  };
+  const spaceStage = () => (phaseRef.current === 'space' ? (stageRef.current as SpaceStage | null) : null);
+
   const goHome = () => {
     tokRef.current++;
     closeCard(true);
@@ -425,6 +470,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     setCam({ kind: 'idle', key: 'idle' });
     introDoneRef.current = false;
     introDone.current.clear();
+    setPlaced(false);
     stopBgm();
     markActive('');
   };
@@ -519,7 +565,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
   const startText = LP.enabled && LP.button ? LP.button : t('start').replace(/^📷\s*/u, '');
   const bgAsset = LP.enabled ? scene.assets[LP.bg] : undefined;
   const hasBgm = !!scene.assets[scene.settings.bgm];
-  const chrome = phase === 'float' || (phase === 'ar' && coverHidden);
+  const chrome = phase === 'float' || phase === 'space' || (phase === 'ar' && coverHidden);
   const intro = findSpot(scene, scene.narration.intro);
   const rtl = lang === 'ar';
   const pills: { id: string; icon: string; text: string; run: (from: TapPoint) => void }[] = [];
@@ -533,10 +579,12 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     const i = card ? cardDefs.findIndex((d) => d.id === card.def.id) : -1;
     openCard(cardDefs[(Math.max(0, i) + dir + cardDefs.length) % cardDefs.length], { x: dir > 0 ? window.innerWidth - 30 : 30, y: window.innerHeight * 0.4 });
   };
-  const scanTip = phase === 'float' ? t('drag') : found ? t('found') : t('lost');
+  const scanTip = phase === 'space' ? (placed ? t('placed') : t('placeHint')) : phase === 'float' ? t('drag') : found ? t('found') : t('lost');
+  const canSpace = spaceOk && scene.settings.space;
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-ink select-none" style={{ WebkitTapHighlightColor: 'transparent' }}>
+    <div ref={rootRef} className={cn('fixed inset-0 overflow-hidden select-none', phase === 'space' ? 'bg-transparent' : 'bg-ink')} style={{ WebkitTapHighlightColor: 'transparent' }}>
+      <div ref={spaceRef} className="pointer-events-none absolute inset-0 hidden" />
       <video ref={videoRef} playsInline muted autoPlay className={cn('absolute inset-0 h-full w-full object-cover', !camOn && 'hidden')} />
       {(phase === 'float' && (fallback || !camOn)) ? <div className="g-fallback absolute inset-0" /> : null}
       <div ref={arRef} className={cn('absolute inset-0 overflow-hidden', phase !== 'ar' && 'hidden')} />
@@ -566,10 +614,19 @@ export default function GuidePage({ collection = false }: { collection?: boolean
             {phase === 'float' && scenes.length > 1 ? (
               <button aria-label="切换作品" onClick={switchFloatScene} className="glass grid size-10 place-items-center rounded-full shadow-soft"><Layers className="size-4 text-primary" /></button>
             ) : null}
-            <button onClick={() => { closeCard(true); if (phase === 'ar') startFloat(); else startAR(); }} className="glass flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-primary shadow-soft">
-              {phase === 'ar' ? <Sparkles className="size-4" /> : <Camera className="size-4" />}
-              {phase === 'ar' ? t('toFloat') : t('toAR')}
-            </button>
+            {phase === 'space' ? (
+              <button onClick={() => { closeCard(true); startFloat(); }} className="glass flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-primary shadow-soft">
+                <Sparkles className="size-4" />{t('toFloat')}
+              </button>
+            ) : (
+              <button onClick={() => { closeCard(true); if (phase === 'ar') startFloat(); else startAR(); }} className="glass flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-primary shadow-soft">
+                {phase === 'ar' ? <Sparkles className="size-4" /> : <Camera className="size-4" />}
+                {phase === 'ar' ? t('toFloat') : t('toAR')}
+              </button>
+            )}
+            {phase === 'float' && canSpace ? (
+              <button aria-label={t('toSpace')} onClick={() => { closeCard(true); startSpace(); }} className="glass grid size-10 place-items-center rounded-full shadow-soft"><Compass className="size-4 text-primary" /></button>
+            ) : null}
           </header>
 
           <nav className={cn('scrollbar-none absolute top-[calc(68px+env(safe-area-inset-top))] right-2 bottom-[calc(30vh+24px)] z-20 flex flex-col justify-center gap-2 overflow-y-auto', card && 'invisible')}>
@@ -586,7 +643,20 @@ export default function GuidePage({ collection = false }: { collection?: boolean
             ))}
           </nav>
 
-          {scene.settings.photo && !card ? (
+          {phase === 'space' && !placed ? (
+            <div className="pointer-events-none absolute inset-x-0 top-[38%] z-20 flex flex-col items-center gap-3">
+              <div className="g-scan-ring size-24 rounded-full border-4 border-white/80" />
+              <p className="max-w-[80vw] rounded-2xl bg-ink/75 px-4 py-2 text-center text-[13px] text-white">{t('placeHint')}</p>
+            </div>
+          ) : null}
+          {phase === 'space' && placed ? (
+            <div data-xr-ui className="absolute right-3 bottom-[calc(30vh+24px)] z-30 flex flex-col gap-2">
+              <button aria-label={t('bigger')} onClick={(e) => { e.stopPropagation(); spaceStage()?.zoom(1.25); }} className="glass grid size-11 place-items-center rounded-full shadow-soft"><Plus className="size-5" /></button>
+              <button aria-label={t('smaller')} onClick={(e) => { e.stopPropagation(); spaceStage()?.zoom(0.8); }} className="glass grid size-11 place-items-center rounded-full shadow-soft"><Minus className="size-5" /></button>
+              <button aria-label={t('replace')} onClick={(e) => { e.stopPropagation(); closeCard(true); narrator.stop(); spaceStage()?.replace(); }} className="glass grid size-11 place-items-center rounded-full shadow-soft"><RotateCcw className="size-5" /></button>
+            </div>
+          ) : null}
+          {scene.settings.photo && !card && phase !== 'space' ? (
             <button
               aria-label="拍照"
               onClick={(e) => { e.stopPropagation(); takePhoto(); }}
@@ -663,6 +733,11 @@ export default function GuidePage({ collection = false }: { collection?: boolean
               <button onClick={startAR} style={theme ? { background: theme } : undefined} className="flex h-14 w-full max-w-[22rem] items-center justify-center gap-2 rounded-full bg-primary text-[17px] font-bold text-white shadow-float active:scale-[.98]">
                 <Camera className="size-5" />
                 {startText}
+              </button>
+            ) : null}
+            {phase === 'cover' && canSpace ? (
+              <button onClick={startSpace} className={cn('flex h-11 w-full max-w-[22rem] items-center justify-center gap-1.5 rounded-full text-sm font-semibold', bgAsset ? 'bg-white/90 text-primary' : 'bg-white text-primary shadow-soft ring-1 ring-brand-100')}>
+                <Compass className="size-4" />{t('space').replace(/^🧭\s*/u, '')}
               </button>
             ) : null}
             <button onClick={startFloat} className={cn('h-11 w-full max-w-[22rem] rounded-full text-sm font-semibold', phase === 'cover' ? 'bg-white text-primary shadow-soft ring-1 ring-brand-100' : 'bg-white/15 text-white ring-1 ring-white/30')}>

@@ -309,3 +309,189 @@ export function startFloatStage(container: HTMLElement, o: StageOptions & { back
     },
   };
 }
+
+
+/* ===================== 空间 AR（WebXR：识别地面/桌面，点击放置） ===================== */
+interface XrHitResult { getPose(space: unknown): { transform: { matrix: Float32Array } } | undefined }
+interface XrFrameLike { getHitTestResults(src: unknown): XrHitResult[] }
+interface XrSessionLike {
+  requestReferenceSpace(type: string): Promise<unknown>;
+  requestHitTestSource?(o: { space: unknown }): Promise<{ cancel(): void }> | undefined;
+  addEventListener(type: string, cb: () => void): void;
+  end(): Promise<void>;
+}
+interface XrSystemLike {
+  isSessionSupported(mode: string): Promise<boolean>;
+  requestSession(mode: string, init: unknown): Promise<XrSessionLike>;
+}
+const xrSystem = () => (navigator as unknown as { xr?: XrSystemLike }).xr;
+
+/** 这台手机 / 浏览器是否支持空间 AR（安卓 Chrome、三星浏览器等支持；苹果 Safari 暂不支持） */
+export async function isSpaceArSupported(): Promise<boolean> {
+  const xr = xrSystem();
+  if (!xr || !window.isSecureContext) return false;
+  try {
+    return await xr.isSessionSupported('immersive-ar');
+  } catch {
+    return false;
+  }
+}
+
+export interface SpaceStage extends Stage {
+  replace: () => void;
+  zoom: (k: number) => void;
+}
+
+/**
+ * 必须在用户点击里直接调用（浏览器要求）。
+ * overlay：AR 画面上仍然显示的网页界面（按钮、讲解面板）。
+ */
+export async function startSpaceStage(
+  container: HTMLElement,
+  overlay: HTMLElement,
+  o: StageOptions & { onPlaced: () => void; onSearching: () => void; onEnd: () => void },
+): Promise<SpaceStage> {
+  const xr = xrSystem();
+  if (!xr) throw new Error('no-xr');
+  const session = await xr.requestSession('immersive-ar', {
+    requiredFeatures: ['hit-test'],
+    optionalFeatures: ['dom-overlay', 'local-floor'],
+    domOverlay: { root: overlay },
+  });
+  container.innerHTML = '';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType('local');
+  renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
+  container.appendChild(renderer.domElement);
+  renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 50);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(0.5, 2, 1);
+  scene.add(sun);
+
+  // 光圈：找到平面时显示
+  const reticle = new THREE.Mesh(
+    new THREE.RingGeometry(0.07, 0.09, 40).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x4f8bff, transparent: true, opacity: 0.95 }),
+  );
+  reticle.matrixAutoUpdate = false;
+  reticle.visible = false;
+  scene.add(reticle);
+
+  // 放置点：海报平放在地面上，作品“立”起来；宽度 = 海报打印宽度（米）
+  const place = new THREE.Group();
+  place.visible = false;
+  scene.add(place);
+  const anchor = new THREE.Group();
+  anchor.rotation.x = -Math.PI / 2;
+  place.add(anchor);
+  const rt = createRuntime(o.scene, { mode: 'play', getLang: o.getLang, onAction: o.onAction });
+  anchor.add(rt.root);
+  const motes = makeMotes(anchor);
+  const baseSize = Math.max(0.3, o.scene.settings.printWidth || 0.6);
+  let zoom = 1;
+  const applyScale = () => place.scale.setScalar(baseSize * zoom);
+  applyScale();
+
+  // 网页按钮上的点击不算作“放置”
+  const onBeforeSelect = (e: Event) => {
+    const t = e.target as HTMLElement | null;
+    if (t && t.closest('button,a,input,select,textarea,section,nav,header,[data-xr-ui]')) e.preventDefault();
+  };
+  overlay.addEventListener('beforexrselect', onBeforeSelect);
+
+  let placed = false, hitSource: { cancel(): void } | null = null, viewerSpace: unknown = null, disposed = false;
+  const tmp = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), camPos = new THREE.Vector3();
+  const ray = new THREE.Raycaster();
+
+  function doPlace() {
+    if (!reticle.visible) return;
+    reticle.matrix.decompose(pos, quat, scl);
+    place.position.copy(pos);
+    renderer.xr.getCamera().getWorldPosition(camPos);
+    place.rotation.set(0, Math.atan2(camPos.x - pos.x, camPos.z - pos.z), 0);
+    place.visible = true;
+    reticle.visible = false;
+    placed = true;
+    rt.start();
+    o.onPlaced();
+  }
+  const controller = renderer.xr.getController(0);
+  scene.add(controller);
+  controller.addEventListener('select', () => {
+    if (!placed) return doPlace();
+    if (!o.canTap()) return;
+    tmp.identity().extractRotation(controller.matrixWorld);
+    ray.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+    ray.ray.direction.set(0, 0, -1).applyMatrix4(tmp);
+    const def = rt.pick(ray);
+    if (def) rt.trigger(def, { x: window.innerWidth / 2, y: window.innerHeight / 2 });
+  });
+
+  await renderer.xr.setSession(session as unknown as Parameters<typeof renderer.xr.setSession>[0]);
+  try {
+    viewerSpace = await session.requestReferenceSpace('viewer');
+    hitSource = (await session.requestHitTestSource?.({ space: viewerSpace })) || null;
+  } catch {
+    hitSource = null;
+  }
+  const shot = makeCapture(container, renderer);
+  let last = performance.now();
+  renderer.setAnimationLoop((_t: number, frame?: unknown) => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!placed && frame && hitSource) {
+      const hits = (frame as XrFrameLike).getHitTestResults(hitSource);
+      const pose = hits.length ? hits[0].getPose(renderer.xr.getReferenceSpace()) : undefined;
+      reticle.visible = !!pose;
+      if (pose) reticle.matrix.fromArray(pose.transform.matrix);
+    }
+    const cam = renderer.xr.getCamera();
+    rt.update(now, cam);
+    if (placed) motes(dt);
+    renderer.render(scene, camera);
+    shot.after();
+  });
+
+  const stage: SpaceStage = {
+    rt,
+    rts: [rt],
+    setIndex: () => undefined,
+    capture: shot.capture,
+    replace() {
+      placed = false;
+      place.visible = false;
+      rt.stop();
+      rt.pauseMedia();
+      o.onSearching();
+    },
+    zoom(k) {
+      zoom = clamp(zoom * k, 0.25, 4);
+      applyScale();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      overlay.removeEventListener('beforexrselect', onBeforeSelect);
+      renderer.setAnimationLoop(null);
+      try { hitSource?.cancel(); } catch { /* ignore */ }
+      session.end().catch(() => undefined);
+      rt.dispose();
+      try { renderer.dispose(); } catch { /* ignore */ }
+      container.innerHTML = '';
+    },
+  };
+  session.addEventListener('end', () => {
+    if (!disposed) {
+      stage.dispose();
+      o.onEnd();
+    }
+  });
+  return stage;
+}

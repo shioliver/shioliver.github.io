@@ -37,6 +37,7 @@ export function ExperienceSettings() {
             {audio.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </NativeSelect>
         </Row>
+        <SwitchRow label="允许放到地面（空间 AR）" hint="不用海报：游客对准地面或桌面，点一下就把作品放上去。安卓 Chrome、三星浏览器支持，苹果手机会自动隐藏这个按钮" checked={scene.settings.space} onChange={(v) => st().patchSettings({ space: v })} />
         <SwitchRow label="手机端显示拍照按钮" hint="游客可以拍下 AR 画面，生成带标题和二维码的分享海报" checked={scene.settings.photo} onChange={(v) => st().patchSettings({ photo: v })} />
       </Section>
     </>

@@ -3,7 +3,7 @@ import type { LangKey } from '@/types/scene';
 
 export const GUIDE_LANGS: { k: LangKey; label: string; tts: string }[] = [{"k": "zh", "label": "中文", "tts": "zh-CN"}, {"k": "en", "label": "EN", "tts": "en-US"}, {"k": "fr", "label": "FR", "tts": "fr-FR"}, {"k": "pt", "label": "PT", "tts": "pt-PT"}, {"k": "ar", "label": "عربي", "tts": "ar-SA"}];
 
-export type UiKey = 'town' | 'sub' | 'start' | 'float' | 'tip' | 'idle' | 'scan' | 'found' | 'lost' | 'toFloat' | 'toAR' | 'loading' | 'compiling' | 'noVoice' | 'camFail' | 'arFail' | 'https' | 'drag' | 'playing' | 'paused' | 'camOpening' | 'camReady' | 'camFail2' | 'camRetry' | 'foundJump' | 'tapSound' | 'tapToHear' | 'engine';
+export type UiKey = 'town' | 'sub' | 'start' | 'float' | 'tip' | 'idle' | 'scan' | 'found' | 'lost' | 'toFloat' | 'toAR' | 'loading' | 'compiling' | 'noVoice' | 'camFail' | 'arFail' | 'https' | 'drag' | 'playing' | 'paused' | 'camOpening' | 'camReady' | 'camFail2' | 'camRetry' | 'foundJump' | 'tapSound' | 'tapToHear' | 'engine' | 'space' | 'toSpace' | 'placeHint' | 'placed' | 'replace' | 'xrFail' | 'bigger' | 'smaller';
 
 export const UI: Record<LangKey, Record<UiKey, string>> = {
  "zh": {
@@ -34,7 +34,15 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "foundJump": "识别成功！",
   "tapSound": "🔊 轻触开启语音讲解",
   "tapToHear": "轻触屏幕即可收听讲解",
-  "engine": "正在加载 AR 引擎"
+  "engine": "正在加载 AR 引擎",
+  "space": "🧭 放到地面（空间 AR）",
+  "toSpace": "地面",
+  "placeHint": "慢慢移动手机找到地面或桌面，出现光圈后轻触屏幕放置",
+  "placed": "已放置 · 点击地标听讲解",
+  "replace": "重新放置",
+  "xrFail": "空间 AR 启动失败，已切换为悬浮模式",
+  "bigger": "放大",
+  "smaller": "缩小"
  },
  "en": {
   "town": "AR Guide",
@@ -64,7 +72,15 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "foundJump": "Poster recognised!",
   "tapSound": "🔊 Tap to turn on the audio guide",
   "tapToHear": "Tap the screen to hear the guide",
-  "engine": "Loading AR engine"
+  "engine": "Loading AR engine",
+  "space": "🧭 Place on the floor (space AR)",
+  "toSpace": "Floor",
+  "placeHint": "Move your phone slowly to find the floor or a table, then tap to place when the ring appears",
+  "placed": "Placed · tap a landmark",
+  "replace": "Re-place",
+  "xrFail": "Space AR failed to start, switched to floating view",
+  "bigger": "Bigger",
+  "smaller": "Smaller"
  },
  "fr": {
   "town": "Visite RA",
@@ -94,7 +110,15 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "foundJump": "Affiche reconnue !",
   "tapSound": "🔊 Touchez pour activer le son",
   "tapToHear": "Touchez l’écran pour écouter le guide",
-  "engine": "Chargement du moteur RA"
+  "engine": "Chargement du moteur RA",
+  "space": "🧭 Poser au sol (AR spatiale)",
+  "toSpace": "Sol",
+  "placeHint": "Déplacez lentement le téléphone pour trouver le sol ou une table, puis touchez l'écran quand l'anneau apparaît",
+  "placed": "Posé · touchez un lieu",
+  "replace": "Replacer",
+  "xrFail": "Échec de l'AR spatiale, passage en vue flottante",
+  "bigger": "Agrandir",
+  "smaller": "Réduire"
  },
  "pt": {
   "town": "Visita RA",
@@ -124,7 +148,15 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "foundJump": "Cartaz reconhecido!",
   "tapSound": "🔊 Toque para ligar o som",
   "tapToHear": "Toque no ecrã para ouvir o guia",
-  "engine": "A carregar o motor de RA"
+  "engine": "A carregar o motor de RA",
+  "space": "🧭 Colocar no chão (AR espacial)",
+  "toSpace": "Chão",
+  "placeHint": "Mova o telemóvel devagar para encontrar o chão ou uma mesa e toque quando aparecer o anel",
+  "placed": "Colocado · toque num local",
+  "replace": "Recolocar",
+  "xrFail": "A AR espacial falhou, mudou para vista flutuante",
+  "bigger": "Aumentar",
+  "smaller": "Diminuir"
  },
  "ar": {
   "town": "جولة بالواقع المعزز",
@@ -154,7 +186,15 @@ export const UI: Record<LangKey, Record<UiKey, string>> = {
   "foundJump": "تم التعرّف على الملصق!",
   "tapSound": "🔊 اضغط لتشغيل الصوت",
   "tapToHear": "اضغط على الشاشة للاستماع إلى الشرح",
-  "engine": "جارٍ تحميل محرك الواقع المعزز"
+  "engine": "جارٍ تحميل محرك الواقع المعزز",
+  "space": "🧭 ضعه على الأرض (واقع معزز مكاني)",
+  "toSpace": "الأرض",
+  "placeHint": "حرّك الهاتف ببطء للعثور على الأرض أو طاولة، ثم اضغط عند ظهور الحلقة",
+  "placed": "تم الوضع · اضغط على معلم",
+  "replace": "إعادة الوضع",
+  "xrFail": "تعذّر تشغيل الواقع المعزز المكاني، تم التحويل إلى العرض العائم",
+  "bigger": "تكبير",
+  "smaller": "تصغير"
  }
 };
 

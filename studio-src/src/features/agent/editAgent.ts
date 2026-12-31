@@ -175,6 +175,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
       scene.settings.bgm = m?.id || '';
     }
     if (typeof a.photo === 'boolean') scene.settings.photo = a.photo;
+    if (typeof a.space === 'boolean') scene.settings.space = a.space;
     return '已更新体验设置（落地页 / 音乐 / 拍照）';
   }
   if (name === 'set_title') {

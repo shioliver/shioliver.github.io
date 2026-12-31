@@ -126,6 +126,8 @@ export interface SceneSettings {
   bgm: string;
   /** 手机端显示拍照按钮 */
   photo: boolean;
+  /** 允许“放到地面”（空间 AR，不需要海报） */
+  space: boolean;
 }
 
 export interface SceneTarget {

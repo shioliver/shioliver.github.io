@@ -103,6 +103,7 @@ export function normalizeScene(raw: unknown): Scene {
       landing: normalizeLanding(settings.landing, String(settings.name || '')),
       bgm: String(settings.bgm || ''),
       photo: settings.photo !== false,
+      space: settings.space !== false,
     },
     assets,
     target: { asset: String(target.asset || Object.keys(assets)[0] || ''), mindUrl: String(target.mindUrl || ''), mindHash: String(target.mindHash || '') },

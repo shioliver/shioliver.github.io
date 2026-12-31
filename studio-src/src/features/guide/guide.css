@@ -52,3 +52,6 @@
 .g-fx-beam { position: absolute; height: 6px; margin-top: -3px; transform-origin: 0 50%; border-radius: 6px; background: linear-gradient(90deg, rgb(91 147 255 / 0), rgb(219 231 255 / .95), rgb(255 255 255 / 0)); filter: blur(1px); }
 .g-play-ring::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid rgb(31 107 255 / .5); animation: g-pulse 1.3s ease-out infinite; }
 @keyframes g-pulse { from { transform: scale(.9); opacity: 1 } to { transform: scale(1.25); opacity: 0 } }
+
+.g-scan-ring{animation:g-ring 1.6s ease-in-out infinite}
+@keyframes g-ring{0%,100%{transform:scale(.85);opacity:.55}50%{transform:scale(1.05);opacity:1}}
