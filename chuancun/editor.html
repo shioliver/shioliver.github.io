@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>川村 AR 场景编辑器</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<style>
+:root{--ac:#13b5a6;--ac2:#0e9488;--acbg:#e3f7f5;--bd:#e3e7eb;--tx:#26303b;--tx2:#6b7684;--bg:#f6f7f9;--warn:#e0793a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:#fff;font-size:13px}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input,select,textarea{font-family:inherit;font-size:12.5px;color:var(--tx)}
+[hidden]{display:none!important}
+/* top bar */
+#top{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--bd);background:#fff}
+.back{width:32px;height:32px;border-radius:7px;border:0;background:var(--ac);color:#fff;font-size:18px}
+.logo{font-weight:800;font-size:15px;white-space:nowrap}
+#sceneName{width:150px;height:30px;border:1px solid transparent;border-radius:6px;padding:0 8px;font-weight:700;background:transparent}
+#sceneName:hover,#sceneName:focus{border-color:var(--bd);background:#fff}
+.center{flex:1;display:flex;justify-content:center;gap:4px}
+.tbtn{height:44px;min-width:58px;border:0;background:none;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--tx2)}
+.tbtn b{font-size:16px;font-weight:400;color:var(--tx)}
+.tbtn:hover{background:var(--bg)}
+.tbtn.on{background:var(--acbg);color:var(--ac2)}
+.right{display:flex;gap:6px;align-items:center}
+.hb{height:34px;padding:0 14px;border-radius:7px;border:1px solid var(--ac);background:#fff;color:var(--ac2);font-weight:700;white-space:nowrap}
+.hb.fill{background:var(--ac);color:#fff}
+.hb.icon{padding:0 9px;border-color:var(--bd);color:var(--tx)}
+#saveState{font-size:11.5px;color:var(--tx2);white-space:nowrap;min-width:84px;text-align:right}
+/* layout */
+#main{position:absolute;top:56px;left:0;right:0;bottom:0;display:flex}
+#rail{width:64px;flex:none;border-right:1px solid var(--bd);display:flex;flex-direction:column;background:#fff}
+#rail button{border:0;background:none;padding:11px 0 9px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tx2);font-size:11.5px}
+#rail button .i{font-size:19px;line-height:1}
+#rail button.on{background:var(--ac);color:#fff}
+#assets{width:214px;flex:none;border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:8px;padding:10px;overflow:auto;background:#fff}
+.ptitle{font-weight:800;font-size:14px;color:var(--ac2);display:flex;justify-content:space-between;align-items:center}
+.btnA{width:100%;height:36px;border-radius:7px;border:0;background:var(--ac);color:#fff;font-weight:700}
+.btnO{width:100%;height:34px;border-radius:7px;border:1px solid var(--ac);background:#fff;color:var(--ac2);font-weight:700}
+.btnD{height:30px;border-radius:6px;border:1px solid #f0c4c4;background:#fff;color:#c0392b;padding:0 10px}
+.search{height:32px;border:1px solid var(--bd);border-radius:7px;padding:0 10px;width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.asset{position:relative;border:1px solid var(--bd);border-radius:7px;background:repeating-conic-gradient(#f3f4f6 0 25%,#fff 0 50%) 0 0/14px 14px;aspect-ratio:1;overflow:hidden;cursor:grab}
+.asset:hover{border-color:var(--ac)}
+.asset img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.asset span{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);font-size:11px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asset .x{position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:18px;padding:0;display:none}
+.asset:hover .x{display:block}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:7px;background:#fff;cursor:pointer;text-align:left;width:100%}
+.li:hover{border-color:var(--ac)}
+.li.on{border-color:var(--ac);background:var(--acbg)}
+.li small{color:var(--tx2);margin-left:auto;font-size:11px}
+.tip{font-size:11.5px;line-height:1.6;color:var(--tx2);background:var(--bg);border-radius:7px;padding:8px 10px}
+#tools{width:52px;flex:none;border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding-top:6px;gap:2px;background:#fff}
+#tools button{width:42px;height:40px;border:0;border-radius:7px;background:none;font-size:16px}
+#tools button:hover{background:var(--bg)}
+#tools button.on{background:var(--ac);color:#fff}
+#tools hr{width:30px;border:0;border-top:1px solid var(--bd);margin:4px 0}
+#view{flex:1;position:relative;min-width:240px;background:#eef1f4;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%;outline:none}
+.ov{position:absolute;pointer-events:none}
+#hint{left:10px;top:8px;font-size:11.5px;color:var(--tx2);background:rgba(255,255,255,.85);padding:4px 9px;border-radius:6px}
+#playBar{left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--bd);border-radius:999px;padding:5px 12px 5px 5px;box-shadow:0 4px 14px rgba(0,0,0,.08);pointer-events:auto}
+#btnPlayScene{height:32px;padding:0 14px;border-radius:999px;border:0;background:var(--ac);color:#fff;font-weight:700}
+#btnPlayScene.on{background:#e05555}
+#playInfo{font-size:12px;color:var(--tx2)}
+#scaleInfo{right:12px;bottom:16px;font-size:11.5px;color:var(--tx2);background:rgba(255,255,255,.85);padding:4px 9px;border-radius:6px}
+#dropHint{inset:0;border:3px dashed var(--ac);background:rgba(19,181,166,.08);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--ac2)}
+#props{width:312px;flex:none;border-left:1px solid var(--bd);overflow:auto;background:#fff}
+.phead{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--bd);padding:10px 12px;font-weight:800;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.phead small{font-weight:400;color:var(--tx2);font-size:11.5px}
+.sec{border-bottom:1px solid var(--bd);padding:10px 12px}
+.sec h4{margin:0 0 6px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;color:#3b4652}
+.row{display:flex;align-items:center;gap:6px;margin:6px 0}
+.row>label{width:62px;flex:none;color:var(--tx2);font-size:12px}
+.row input[type=text],.row input[type=number],.row input[type=url],.row select{flex:1;min-width:0;height:28px;border:1px solid var(--bd);border-radius:5px;padding:0 6px;background:#fff}
+.row input[type=color]{width:40px;height:28px;border:1px solid var(--bd);border-radius:5px;padding:1px;background:#fff}
+.row input[type=range]{flex:1}
+.row textarea,textarea.full{flex:1;min-width:0;border:1px solid var(--bd);border-radius:5px;padding:6px;resize:vertical;line-height:1.55}
+textarea.full{width:100%}
+.xyz{display:flex;gap:4px;flex:1;min-width:0}
+.xyz div{flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--bd);border-radius:5px;overflow:hidden;background:#fff}
+.xyz em{font-style:normal;font-size:10.5px;font-weight:700;width:15px;text-align:center;color:#fff;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.xyz div:nth-child(1) em{background:#e0605a}.xyz div:nth-child(2) em{background:#5cb85c}.xyz div:nth-child(3) em{background:#4a90d9}
+.xyz input{flex:1;min-width:0;width:100%;height:26px;border:0;padding:0 4px;outline:none}
+.lock{border:1px solid var(--bd);background:#fff;border-radius:5px;width:28px;height:28px;padding:0}
+.lock.on{background:var(--acbg);border-color:var(--ac)}
+.mini{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.mini button{height:26px;padding:0 9px;border-radius:5px;border:1px solid var(--bd);background:#fff;font-size:12px}
+.mini button:hover{border-color:var(--ac);color:var(--ac2)}
+.sw{position:relative;width:36px;height:20px;flex:none;margin-left:auto}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;border-radius:20px;background:#d3d8dd;transition:.2s;cursor:pointer}
+.sw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--ac)}
+.sw input:checked+i::after{left:18px}
+.swrow{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:12.5px}
+.swrow small{color:var(--tx2);font-size:11px}
+.hintline{font-size:11px;color:var(--tx2);margin:2px 0 0 68px}
+.chk{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto;border:1px solid var(--bd);border-radius:5px;padding:6px;flex:1}
+.chk label{display:flex;gap:6px;align-items:center;font-size:12px}
+details{margin:6px 0}
+details summary{cursor:pointer;color:var(--ac2);font-size:12px}
+.lgh{display:flex;align-items:center;gap:6px;margin:10px 0 4px;font-size:11.5px;color:var(--tx2);font-weight:700}
+.lgh b{flex:1}
+.langblk{border:1px solid var(--bd);border-radius:7px;padding:8px;margin:8px 0}
+.langblk h5{margin:0 0 6px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px}
+.langblk h5 button{height:24px;border:1px solid var(--bd);background:#fff;border-radius:5px;font-size:11.5px}
+#layers{width:214px;flex:none;border-left:1px solid var(--bd);overflow:auto;background:#fff;padding-bottom:20px}
+.lrow{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 18px;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.lrow:hover{background:var(--bg)}
+.lrow.on{background:var(--acbg);color:var(--ac2);font-weight:700}
+.lrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis}
+.lrow .tag{font-size:10px;padding:0 4px;border-radius:4px;background:#fff1e6;color:var(--warn)}
+.lrow .eye{border:0;background:none;padding:0 2px;font-size:13px;opacity:.75}
+.lrow .eye.off{opacity:.3}
+.lgroup{padding:8px 10px 4px;font-size:11.5px;color:var(--tx2);font-weight:700}
+/* modal & toast */
+#mask{position:fixed;inset:0;background:rgba(20,30,40,.45);z-index:50;display:flex;align-items:center;justify-content:center}
+.modal{width:min(560px,94vw);max-height:88vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0;padding:14px 16px;border-bottom:1px solid var(--bd);font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.modal h3 button{border:0;background:none;font-size:20px;color:var(--tx2)}
+.mbody{padding:14px 16px}
+.mfoot{padding:12px 16px;border-top:1px solid var(--bd);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.mfoot .hb{height:36px}
+#pubLog{background:#0f1e18;color:#cfe8d6;font-family:Consolas,monospace;font-size:12px;border-radius:8px;padding:10px;min-height:70px;max-height:180px;overflow:auto;white-space:pre-wrap;margin-top:10px}
+.check{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--bd);font-size:12.5px;line-height:1.5}
+.cardprev{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cardprev img{max-width:100%;max-height:52vh;border-radius:12px}
+.cardprev p{margin:0;line-height:1.7;font-size:13px;color:#33433a;background:var(--bg);padding:10px;border-radius:8px;width:100%}
+#toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-10px);opacity:0;z-index:60;background:rgba(30,40,50,.92);color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;transition:.25s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#menu{position:fixed;z-index:55;background:#fff;border:1px solid var(--bd);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:6px;display:flex;flex-direction:column;min-width:220px}
+#menu button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:6px;font-size:13px}
+#menu button:hover{background:var(--acbg)}
+#menu button small{display:block;color:var(--tx2);font-size:11px;margin-top:2px}
+</style>
+</head>
+<body>
+<header id="top">
+  <button class="back" id="btnBack" title="打开导览页">←</button>
+  <span class="logo">AR 场景编辑器</span>
+  <input id="sceneName" title="场景名称">
+  <div class="center">
+    <button class="tbtn on" data-view="persp"><b>🧭</b>透视</button>
+    <button class="tbtn" data-view="top"><b>⬇️</b>俯视</button>
+    <button class="tbtn" data-view="phone"><b>📱</b>手机视角</button>
+    <button class="tbtn on" id="tgGrid"><b>▦</b>网格</button>
+    <button class="tbtn on" id="tgPoster"><b>🖼️</b>识别图</button>
+    <label class="tbtn" title="标签和讲解的预览语言"><b>🌐</b><select id="editLang" style="border:0;background:none;font-size:11.5px;color:inherit;padding:0"></select></label>
+  </div>
+  <div class="right">
+    <span id="saveState"></span>
+    <button class="hb icon" id="btnUndo" title="撤销 Ctrl+Z">↶</button>
+    <button class="hb icon" id="btnRedo" title="重做 Ctrl+Y">↷</button>
+    <button class="hb" id="btnSave">保存</button>
+    <button class="hb" id="btnPreview">预览</button>
+    <button class="hb fill" id="btnPublish">⬆ 发布</button>
+    <button class="hb" id="btnCheck">场景检查</button>
+  </div>
+</header>
+<div id="main">
+  <nav id="rail">
+    <button data-rail="image" class="on"><span class="i">🖼️</span>图片</button>
+    <button data-rail="label"><span class="i">🏷️</span>标签</button>
+    <button data-rail="target"><span class="i">🎯</span>识别图</button>
+    <button data-rail="narr"><span class="i">🎙️</span>讲解词</button>
+    <button data-rail="help"><span class="i">❔</span>帮助</button>
+  </nav>
+  <aside id="assets"></aside>
+  <div id="tools">
+    <button data-mode="translate" class="on" title="移动 (W)">✥</button>
+    <button data-mode="rotate" title="旋转 (E)">⟳</button>
+    <button data-mode="scale" title="缩放 (R)">⤢</button>
+    <button id="tgSpace" title="切换 本地/世界 坐标轴">🌐</button>
+    <hr>
+    <button id="tDup" title="复制 (Ctrl+D)">⧉</button>
+    <button id="tDel" title="删除 (Delete)">🗑</button>
+    <hr>
+    <button id="tFlat" title="平放在海报上">▭</button>
+    <button id="tStand" title="竖立起来">▯</button>
+    <button id="tGround" title="贴到海报表面">⤓</button>
+    <button id="tFocus" title="聚焦选中物体 (F)">◎</button>
+  </div>
+  <section id="view">
+    <div id="hint" class="ov">左键点选物体 · 拖动空白处旋转视角 · 右键平移 · 滚轮缩放 · 从左侧把素材拖进来</div>
+    <div id="playBar" class="ov"><button id="btnPlayScene">▶ 播放预览</button><span id="playInfo">点击播放，模拟扫到海报后的效果</span></div>
+    <div id="scaleInfo" class="ov"></div>
+    <div id="dropHint" class="ov" hidden>松开鼠标，放到这个位置</div>
+  </section>
+  <aside id="props"></aside>
+  <aside id="layers"></aside>
+</div>
+<div id="mask" hidden><div class="modal" id="modal"></div></div>
+<div id="menu" hidden></div>
+<div id="toast"></div>
+<input type="file" id="fileImg" accept="image/*" multiple hidden>
+<input type="file" id="fileTarget" accept="image/*" hidden>
+<input type="file" id="fileScene" accept=".json,application/json" hidden>
+<script src="assets.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { createRuntime, normalizeScene, normalizeObject, resolveSrc, idb, hashStr, newId, DEG, ENTER_TYPES, LOOP_TYPES, ACTIONS, LANG_KEYS } from './js/runtime.js';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r3 = v => Math.round(v * 1000) / 1000, r1 = v => Math.round(v * 10) / 10;
+const LANG_NAMES = { zh: '中文', en: 'English', fr: 'Français', pt: 'Português', ar: 'العربية' };
+const TTS = { zh: 'zh-CN', en: 'en-US', fr: 'fr-FR', pt: 'pt-PT', ar: 'ar-SA' };
+let scene = null, rt = null, sel = null, rail = 'image', selSpot = null, editLang = 'zh', lockScale = true, search = '';
+let undoStack = [], redoStack = [], lastSnap = '', saveTimer = 0;
+
+function toast(m, ms = 2200) { const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ms); }
+const spotById = id => scene.narration.spots.find(s => s.id === id);
+const defById = id => scene.objects.find(o => o.id === id);
+
+/* ================= 3D 视口 ================= */
+const view = $('#view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setClearColor(0xeef1f4);
+view.prepend(renderer.domElement);
+const world = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+const orbit = new OrbitControls(camera, renderer.domElement); orbit.enableDamping = true; orbit.dampingFactor = .12;
+const grid = new THREE.GridHelper(6, 60, 0x9aa5b1, 0xd3d9de); world.add(grid);
+const anchor = new THREE.Group(); anchor.rotation.x = -Math.PI / 2; world.add(anchor);   // 海报平放在地面，和 MindAR 锚点坐标一致
+const posterMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: .96, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+const poster = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), posterMat); poster.position.z = -0.002; anchor.add(poster);
+const posterEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: 0x13b5a6 })); anchor.add(posterEdge);
+const axes = new THREE.AxesHelper(0.15); axes.position.z = 0.001; anchor.add(axes);
+const tc = new TransformControls(camera, renderer.domElement); tc.setSize(.85); world.add(tc);
+const box = new THREE.BoxHelper(undefined, 0x13b5a6); box.visible = false; world.add(box);
+const VIEWS = { persp: [0, 1.15, 1.55], top: [0, 2.3, 0.001], phone: [0, 0.55, 1.75] };
+function setView(k) { camera.position.fromArray(VIEWS[k]); orbit.target.set(0, 0, 0); orbit.update(); $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === k)); }
+setView('persp');
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+
+tc.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; if (!e.value) commit(); });
+tc.addEventListener('objectChange', () => {
+  const it = sel && rt.items.get(sel); if (!it) return;
+  const g = it.g, d = it.def;
+  if (lockScale && tc.getMode() === 'scale') { const ax = String(tc.axis || 'X')[0].toLowerCase(); const v = g.scale[ax] || g.scale.x; g.scale.set(v, v, v); }
+  d.position = g.position.toArray().map(r3);
+  d.rotation = [g.rotation.x, g.rotation.y, g.rotation.z].map(v => r1(v / DEG));
+  d.scale = g.scale.toArray().map(r3);
+  fillTransform();
+});
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function setRay(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function groundAt(e) { setRay(e); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(ground, p)) return [0, 0]; anchor.worldToLocal(p); return [r3(p.x), r3(p.y)]; }
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, axis: tc.axis, b: e.button }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4, ax = down.axis, b = down.b; down = null;
+  if (moved || ax || b !== 0) return;
+  setRay(e);
+  if (rt.playing) { const d = rt.pick(ray); if (d) rt.trigger(d, { x: e.clientX, y: e.clientY }); return; }
+  const d = rt.pick(ray, true); select(d ? d.id : null);
+});
+view.addEventListener('dragover', e => { if ([...e.dataTransfer.types].some(t => t.startsWith('text/x-'))) { e.preventDefault(); $('#dropHint').hidden = false; } });
+view.addEventListener('dragleave', e => { if (!view.contains(e.relatedTarget)) $('#dropHint').hidden = true; });
+view.addEventListener('drop', e => {
+  e.preventDefault(); $('#dropHint').hidden = true;
+  const at = groundAt(e), aid = e.dataTransfer.getData('text/x-asset'), sp = e.dataTransfer.getData('text/x-spot');
+  if (aid) addImage(aid, at); else if (sp !== '') addLabel(sp === '_' ? '' : sp, at);
+});
+function loop() {
+  requestAnimationFrame(loop);
+  orbit.update();
+  if (rt) rt.update(performance.now(), camera);
+  if (box.visible) box.update();
+  renderer.render(world, camera);
+}
+
+/* ================= 数据：加载 / 保存 / 撤销 ================= */
+const snap = () => JSON.stringify({ objects: scene.objects, narration: scene.narration, settings: scene.settings, target: scene.target });
+function commit() { const s = snap(); if (s === lastSnap) return; undoStack.push(lastSnap); if (undoStack.length > 80) undoStack.shift(); redoStack = []; lastSnap = s; scheduleSave(); renderLayers(); }
+function applySnap(s) {
+  Object.assign(scene, JSON.parse(s)); normalizeScene(scene); lastSnap = s;
+  rt.rebuild(); if (sel && !defById(sel)) sel = null; updatePoster(); select(sel, true); renderAssets(); scheduleSave();
+}
+function doUndo() { if (!undoStack.length) return toast('没有可撤销的操作'); redoStack.push(lastSnap); applySnap(undoStack.pop()); }
+function doRedo() { if (!redoStack.length) return toast('没有可重做的操作'); undoStack.push(lastSnap); applySnap(redoStack.pop()); }
+function scheduleSave() { $('#saveState').textContent = '未保存…'; clearTimeout(saveTimer); saveTimer = setTimeout(() => save(true), 1200); }
+async function save(silent) {
+  clearTimeout(saveTimer);
+  const ok = await idb.set('draft', JSON.parse(JSON.stringify(scene)));
+  const tm = new Date().toTimeString().slice(0, 5);
+  $('#saveState').textContent = ok ? '已保存 ' + tm : '保存失败';
+  if (!silent) toast(ok ? '已保存草稿（保存在这台电脑的浏览器里）' : '保存失败');
+}
+async function loadScene() {
+  let d = null;
+  if (!new URLSearchParams(location.search).has('reset')) d = await idb.get('draft');
+  if (!d) { try { const r = await fetch('scene.json?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) d = await r.json(); } catch (e) {} }
+  return normalizeScene(d || {});
+}
+
+/* ================= 识别图 ================= */
+const texLoader = new THREE.TextureLoader();
+function updatePoster() {
+  const a = scene.assets[scene.target.asset]; if (!a) return;
+  const r = a.w ? a.h / a.w : 1; poster.scale.set(1, r, 1); posterEdge.scale.set(1, r, 1);
+  texLoader.load(resolveSrc(a.src), t => { t.colorSpace = THREE.SRGBColorSpace; if (posterMat.map) posterMat.map.dispose(); posterMat.map = t; posterMat.needsUpdate = true; if (t.image && t.image.width) { const rr = t.image.height / t.image.width; poster.scale.set(1, rr, 1); posterEdge.scale.set(1, rr, 1); } });
+  $('#scaleInfo').textContent = `单位：海报宽 = 1（打印约 ${Math.round((scene.settings.printWidth || .6) * 100)} cm）`;
+}
+
+/* ================= 选择 & 编辑操作 ================= */
+function select(id, keepPanel) {
+  sel = id && rt.items.get(id) ? id : null;
+  if (sel && !rt.playing) { const it = rt.items.get(sel); tc.attach(it.g); box.setFromObject(it.g); box.visible = true; }
+  else { tc.detach(); box.visible = false; }
+  if (sel && (rail === 'narr' || rail === 'help')) setRail('image', true);
+  renderProps(); renderLayers();
+}
+function itemAspect(id) { const it = rt.items.get(id); return it ? it.aspect : 1; }
+function addObj(o) { const d = normalizeObject(o); scene.objects.push(d); rt.add(d); select(d.id); commit(); return d; }
+function addImage(aid, at) {
+  const a = scene.assets[aid]; if (!a) return;
+  const asp = a.w ? a.h / a.w : 1, s = 0.3, p = at || [0, 0];
+  addObj({ id: newId('img'), name: a.name, type: 'image', asset: aid, position: [p[0], p[1], r3(s * asp / 2)], rotation: [90, 0, 0], scale: [s, s, s],
+    anim: { enter: 'unfold', delay: 0.3, duration: 0.8, loop: 'none' }, click: { action: 'none' }, list: false });
+  toast('已添加图片，可用左侧工具或右侧数值调整位置');
+}
+function addLabel(spotId, at) {
+  const sp = spotById(spotId), p = at || [0, 0];
+  addObj({ id: newId('lb'), name: (sp ? sp.name.zh : '文字') + ' 标签', type: 'label', text: sp ? {} : { zh: '新标签' }, billboard: true,
+    position: [p[0], p[1], 0.1], rotation: [0, 0, 0], scale: [0.2, 0.2, 0.2], anim: { enter: 'pop', delay: 0.6, duration: 0.55, loop: 'bob' },
+    click: { action: sp ? 'narrate' : 'none', spot: spotId || '' }, list: !!sp });
+}
+function dup() {
+  const d = sel && defById(sel); if (!d) return;
+  const c = JSON.parse(JSON.stringify(d)); c.id = newId(d.type === 'label' ? 'lb' : 'img'); c.name = d.name + ' 副本'; c.position = [r3(d.position[0] + .06), r3(d.position[1] - .06), d.position[2]];
+  addObj(c);
+}
+function del() {
+  const d = sel && defById(sel); if (!d) return;
+  scene.objects = scene.objects.filter(o => o.id !== d.id);
+  scene.objects.forEach(o => { o.click.targets = (o.click.targets || []).filter(x => x !== d.id); });
+  rt.remove(d.id); select(null); commit(); toast('已删除「' + d.name + '」');
+}
+function edit(fn) { const d = sel && defById(sel); if (!d) return; fn(d); rt.refresh(d.id); box.setFromObject(rt.items.get(d.id).g); fillTransform(); commit(); }
+const standing = d => Math.abs(Math.abs(d.rotation[0]) - 90) < 30;
+function toGround(d) { d.position[2] = standing(d) ? r3(d.scale[1] * itemAspect(d.id) / 2) : 0.01; }
+function focusSel() {
+  const it = sel && rt.items.get(sel); if (!it) return;
+  const p = new THREE.Vector3(); it.g.getWorldPosition(p);
+  const off = camera.position.clone().sub(orbit.target).setLength(Math.max(.5, it.def.scale[0] * 3));
+  orbit.target.copy(p); camera.position.copy(p).add(off); orbit.update();
+}
+function setMode(m) { tc.setMode(m); $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); }
+
+/* ================= 素材栏（左侧） ================= */
+function setRail(r, noProps) { rail = r; $$('[data-rail]').forEach(b => b.classList.toggle('on', b.dataset.rail === r)); renderAssets(); if (!noProps) renderProps(); }
+async function readImage(file, max, forceJpg) {
+  const url = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); });
+  const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  let w = im.naturalWidth, h = im.naturalHeight; const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h);
+  const png = !forceJpg && /png|webp|gif/.test(file.type);
+  const src = c.toDataURL(png ? 'image/png' : 'image/jpeg', .88);
+  return { name: file.name.replace(/\.[^.]+$/, ''), src, w, h, hash: hashStr(src), uploaded: true };
+}
+$('#fileImg').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  for (const f of fs) { try { const a = await readImage(f, 1024); scene.assets[newId('up')] = a; } catch (er) { toast('无法读取图片：' + f.name); } }
+  renderAssets(); scheduleSave(); toast(`已上传 ${fs.length} 张图片，点击或拖到画面里使用`);
+};
+$('#fileTarget').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const a = await readImage(f, 1200, true); a.name = '识别图·' + a.name; const id = newId('tg'); scene.assets[id] = a;
+  scene.target.asset = id; updatePoster(); renderAssets(); commit(); toast('已更换识别图。记得在海报上印同一张图，发布时会重新生成识别数据');
+};
+function assetUsed(id) { return scene.target.asset === id || scene.objects.some(o => o.asset === id || o.click.card === id); }
+function renderAssets() {
+  const el = $('#assets');
+  if (rail === 'image') {
+    const list = Object.entries(scene.assets).filter(([k, a]) => !search || (a.name || '').includes(search));
+    el.innerHTML = `<div class="ptitle">我的素材 <small style="font-weight:400;color:var(--tx2)">${list.length} 个</small></div>
+      <button class="btnA" id="btnUp">＋ 上传图片</button>
+      <input class="search" id="srch" placeholder="🔍 搜索素材" value="${esc(search)}">
+      <div class="grid">${list.map(([k, a]) => `<div class="asset" draggable="true" data-a="${k}" title="${esc(a.name)}（点击添加 / 拖到画面）"><img src="${esc(resolveSrc(a.src))}" alt=""><span>${esc(a.name)}</span>${a.uploaded ? `<button class="x" data-del="${k}" title="删除素材">×</button>` : ''}</div>`).join('')}</div>
+      <div class="tip">支持 PNG（透明背景效果最好）、JPG。图片会自动压缩到 1024 像素以内。<br>点击素材 = 添加到海报中心；拖进画面 = 放到鼠标位置。</div>`;
+    $('#btnUp').onclick = () => $('#fileImg').click();
+    $('#srch').oninput = e => { search = e.target.value; const pos = e.target.selectionStart; renderAssets(); const s = $('#srch'); s.focus(); s.setSelectionRange(pos, pos); };
+    $$('.asset').forEach(n => {
+      n.onclick = e => { if (e.target.dataset.del) return; addImage(n.dataset.a); };
+      n.ondragstart = e => { e.dataTransfer.setData('text/x-asset', n.dataset.a); e.dataTransfer.effectAllowed = 'copy'; };
+    });
+    $$('[data-del]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.del; if (assetUsed(k)) return toast('这张图片正在被使用，先删除用到它的物体'); delete scene.assets[k]; renderAssets(); scheduleSave(); });
+  } else if (rail === 'label') {
+    el.innerHTML = `<div class="ptitle">文字标签</div>
+      <div class="tip">标签是始终朝向手机镜头的气泡，文字会跟随游客选择的语言自动切换。点击添加，或拖到画面里。</div>
+      <button class="btnO" draggable="true" data-sp="_">＋ 空白文字标签</button>
+      <div class="lgh"><b>按讲解点添加</b></div>
+      <div class="list">${scene.narration.spots.map(s => `<button class="li" draggable="true" data-sp="${esc(s.id)}"><span>${esc(s.icon)}</span>${esc(s.name.zh)}<small>${scene.objects.filter(o => o.type === 'label' && o.click.spot === s.id).length || ''}</small></button>`).join('')}</div>`;
+    $$('[data-sp]').forEach(b => { const v = b.dataset.sp; b.onclick = () => addLabel(v === '_' ? '' : v); b.ondragstart = e => { e.dataTransfer.setData('text/x-spot', v); }; });
+  } else if (rail === 'target') {
+    const a = scene.assets[scene.target.asset] || {};
+    const fresh = scene.target.mind && scene.target.mindHash === (a.hash || hashStr(a.src));
+    el.innerHTML = `<div class="ptitle">识别图（海报）</div>
+      <div class="asset" style="cursor:default"><img src="${esc(resolveSrc(a.src || ''))}" alt=""><span>${esc(a.name || '')}</span></div>
+      <button class="btnA" id="btnTg">更换识别图</button>
+      <div class="row"><label>打印宽度</label><input type="number" step="0.05" min="0.1" id="pw" value="${scene.settings.printWidth}"><span>米</span></div>
+      <div class="tip">手机扫的就是这张图，场景以它的中心为原点、宽度为 1 来摆放。<br>识别数据：${fresh ? '✅ 已随上次发布生成，手机打开免等待' : '⚠️ 还没生成，发布时会自动生成'}<br>图案细节越丰富、对比越强，识别越稳。</div>`;
+    $('#btnTg').onclick = () => $('#fileTarget').click();
+    $('#pw').onchange = e => { scene.settings.printWidth = Math.max(.05, parseFloat(e.target.value) || .6); updatePoster(); commit(); renderProps(); };
+  } else if (rail === 'narr') {
+    el.innerHTML = `<div class="ptitle">讲解词</div>
+      <div class="row"><label>开场讲解</label><select id="introSel"><option value="">（不播放）</option>${scene.narration.spots.map(s => `<option value="${esc(s.id)}" ${s.id === scene.narration.intro ? 'selected' : ''}>${esc(s.icon + ' ' + s.name.zh)}</option>`).join('')}</select></div>
+      <div class="list">${scene.narration.spots.map(s => `<button class="li ${s.id === selSpot ? 'on' : ''}" data-s="${esc(s.id)}"><span>${esc(s.icon)}</span>${esc(s.name.zh)}<small>${LANG_KEYS.filter(k => (s.text[k] || '').trim()).length}/5</small></button>`).join('')}</div>
+      <button class="btnO" id="btnAddSpot">＋ 新增讲解</button>
+      <div class="tip">每段讲解有 5 种语言。在物体的「点击交互」里选择讲解，游客点击它时就播放。放入 audio/{编号}_{语言}.mp3 可替换为真人配音。</div>`;
+    $('#introSel').onchange = e => { scene.narration.intro = e.target.value; commit(); };
+    $$('[data-s]').forEach(b => b.onclick = () => { selSpot = b.dataset.s; renderAssets(); renderProps(); });
+    $('#btnAddSpot').onclick = () => { const id = newId('sp'); scene.narration.spots.push({ id, icon: '📍', color: '#3f8fbf', name: { zh: '新讲解' }, text: {} }); selSpot = id; commit(); renderAssets(); renderProps(); };
+  } else {
+    el.innerHTML = `<div class="ptitle">使用说明</div><div class="tip" style="font-size:12px">
+      <b>1. 摆放</b>：左侧点素材添加，或拖进画面。选中后用 ✥ 移动、⟳ 旋转、⤢ 缩放（快捷键 W / E / R），也可以在右侧直接输入数值。<br><br>
+      <b>2. 动画</b>：右侧「动画」里设置出场方式、延迟和循环效果，点画面下方「▶ 播放预览」查看。<br><br>
+      <b>3. 交互</b>：「点击交互」里设置游客点它时的效果：弹出卡片、播放讲解、显示/隐藏其他物体、打开链接。播放预览时可以直接点物体试。<br><br>
+      <b>4. 预览</b>：「预览」会在新窗口打开成品页，读取这台电脑上的草稿。<br><br>
+      <b>5. 发布</b>：「⬆ 发布」把场景上传到网站，所有手机扫码看到的就是新版本，大约 1 分钟后生效。<br><br>
+      坐标：x 向右、y 向海报上方、z 是离开海报的高度；海报宽 = 1。</div>`;
+  }
+}
+
+/* ================= 属性面板（右侧） ================= */
+const opts = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+const spotOpts = cur => `<option value="">（无）</option>` + scene.narration.spots.map(s => `<option value="${esc(s.id)}" ${s.id === cur ? 'selected' : ''}>${esc(s.icon + ' ' + s.name.zh)}</option>`).join('');
+const assetOpts = (cur, none) => (none ? `<option value="">${none}</option>` : '') + Object.entries(scene.assets).map(([k, a]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+const sw = (f, on, title, sub) => `<div class="swrow">${title}${sub ? ` <small>${sub}</small>` : ''}<label class="sw"><input type="checkbox" data-f="${f}" ${on ? 'checked' : ''}><i></i></label></div>`;
+const xyz = (f, v, step) => `<div class="xyz">${[0, 1, 2].map(i => `<div><em>${'XYZ'[i]}</em><input type="number" step="${step}" data-f="${f}.${i}" value="${v[i]}"></div>`).join('')}</div>`;
+function renderProps() {
+  const el = $('#props');
+  if (rail === 'narr') { el.innerHTML = spotProps(); bindSpot(); return; }
+  const d = sel && defById(sel);
+  if (!d) { el.innerHTML = sceneProps(); bindScene(); return; }
+  const c = d.click, A = d.anim, pw = scene.settings.printWidth || .6;
+  const realW = Math.round(d.scale[0] * pw * 100), realH = Math.round(d.scale[1] * itemAspect(d.id) * pw * 100);
+  const others = scene.objects.filter(o => o.id !== d.id);
+  el.innerHTML = `
+  <div class="phead">物体设置 <small>${d.type === 'label' ? '🏷️ 文字标签' : '🖼️ 图片'}</small></div>
+  <div class="sec"><h4>基本</h4>
+    <div class="row"><label>名称</label><input type="text" data-f="name" value="${esc(d.name)}"></div>
+    ${d.type === 'image' ? `<div class="row"><label>图片</label><select data-f="asset" data-re="1">${assetOpts(d.asset)}</select></div>` : `
+    <div class="row"><label>文字</label><input type="text" data-f="text.zh" value="${esc(d.text.zh || '')}" placeholder="${esc((spotById(c.spot) || {}).name ? spotById(c.spot).name.zh + '（用讲解名称）' : '标签文字')}"></div>
+    <details><summary>其他语言文字（留空则自动用讲解名称）</summary>${LANG_KEYS.slice(1).map(k => `<div class="row"><label>${LANG_NAMES[k]}</label><input type="text" data-f="text.${k}" value="${esc(d.text[k] || '')}" dir="${k === 'ar' ? 'rtl' : 'ltr'}"></div>`).join('')}</details>
+    <div class="row"><label>图标</label><input type="text" data-f="icon" value="${esc(d.icon)}" placeholder="${esc((spotById(c.spot) || {}).icon || '📍')}" style="max-width:70px"><label style="width:auto">颜色</label><input type="color" data-f="color" value="${esc(d.color || (spotById(c.spot) || {}).color || '#2f8f5b')}"></div>`}
+  </div>
+  <div class="sec"><h4>变换 <small style="font-weight:400;color:var(--tx2)">海报宽 = 1</small></h4>
+    <div class="row"><label>位置</label>${xyz('position', d.position, .01)}</div>
+    <div class="row"><label>旋转 °</label>${xyz('rotation', d.rotation, 5)}</div>
+    <div class="row"><label>缩放</label>${xyz('scale', d.scale, .01)}<button class="lock ${lockScale ? 'on' : ''}" id="lockS" title="等比缩放">🔗</button></div>
+    <div class="hintline" id="realSize">实际约 ${realW} × ${realH} cm（按海报打印宽 ${Math.round(pw * 100)} cm）</div>
+    <div class="mini"><button data-q="flat">▭ 平放</button><button data-q="stand">▯ 立起</button><button data-q="ground">⤓ 贴海报</button><button data-q="center">⊕ 回到中心</button><button data-q="reset">↺ 重置旋转</button></div>
+  </div>
+  <div class="sec"><h4>显示</h4>
+    <div class="row"><label>不透明度</label><input type="range" min="0" max="1" step="0.05" data-f="opacity" value="${d.opacity}"><span style="width:34px;text-align:right">${Math.round(d.opacity * 100)}%</span></div>
+    ${sw('visible', d.visible !== false, '初始显示', '关闭后需要点击其他物体来显示它')}
+    ${sw('billboard', d.billboard, '始终朝向镜头', '开启后旋转设置不生效')}
+    ${sw('list', d.list !== false, '显示在右侧按钮列表', '')}
+  </div>
+  <div class="sec"><h4>动画 <button class="hb" style="height:26px;padding:0 10px;font-size:12px" id="btnAnimPrev">▶ 预览</button></h4>
+    <div class="row"><label>出场</label><select data-f="anim.enter">${opts(ENTER_TYPES, A.enter)}</select></div>
+    <div class="row"><label>延迟 秒</label><input type="number" step="0.1" min="0" data-f="anim.delay" value="${A.delay}"><label style="width:auto">时长</label><input type="number" step="0.1" min="0.1" data-f="anim.duration" value="${A.duration}"></div>
+    <div class="row"><label>循环</label><select data-f="anim.loop">${opts(LOOP_TYPES, A.loop)}</select></div>
+    <div class="row"><label>速度</label><input type="number" step="0.1" min="0.1" data-f="anim.speed" value="${A.speed}"><label style="width:auto">幅度</label><input type="number" step="0.1" min="0" data-f="anim.amp" value="${A.amp}"></div>
+  </div>
+  <div class="sec"><h4>点击交互</h4>
+    <div class="row"><label>点击后</label><select data-f="click.action" data-re="1">${opts(ACTIONS, c.action)}</select></div>
+    ${c.action === 'card' ? `<div class="row"><label>卡片图</label><select data-f="click.card">${assetOpts(c.card, '自动生成（截取识别图局部）')}</select></div>` : ''}
+    ${['card', 'narrate', 'show', 'hide', 'toggle', 'link'].includes(c.action) ? `<div class="row"><label>同时讲解</label><select data-f="click.spot" data-re="1">${spotOpts(c.spot)}</select></div>` : ''}
+    ${['show', 'hide', 'toggle'].includes(c.action) ? `<div class="row" style="align-items:flex-start"><label>目标物体</label><div class="chk">${others.length ? others.map(o => `<label><input type="checkbox" data-tg="${o.id}" ${(c.targets || []).includes(o.id) ? 'checked' : ''}>${esc(o.name)}${o.visible === false ? ' <small style="color:var(--warn)">(初始隐藏)</small>' : ''}</label>`).join('') : '<small>场景里没有其他物体</small>'}</div></div>` : ''}
+    ${c.action === 'link' ? `<div class="row"><label>链接</label><input type="url" data-f="click.url" value="${esc(c.url)}" placeholder="https://"></div>` : ''}
+    <div class="tip" style="margin-top:6px">点画面下方「▶ 播放预览」后，可以直接点击物体测试交互。</div>
+  </div>
+  <div class="sec" style="display:flex;gap:8px"><button class="hb" id="pDup" style="flex:1">⧉ 复制</button><button class="btnD" id="pDel" style="flex:1;height:34px">🗑 删除</button></div>`;
+  bindObj(d);
+}
+function setPath(o, path, v) { const ks = path.split('.'); let x = o; for (let i = 0; i < ks.length - 1; i++) { if (x[ks[i]] == null) x[ks[i]] = {}; x = x[ks[i]]; } const last = ks[ks.length - 1]; if (Array.isArray(x)) x[+last] = v; else x[last] = v; }
+function readInput(inp) { if (inp.type === 'checkbox') return inp.checked; if (inp.type === 'number' || inp.type === 'range') { const v = parseFloat(inp.value); return isNaN(v) ? 0 : v; } return inp.value; }
+function bindObj(d) {
+  $$('#props [data-f]').forEach(inp => {
+    const f = inp.dataset.f;
+    const apply = () => {
+      let v = readInput(inp);
+      if (f.startsWith('scale.') && lockScale) { d.scale = [v, v, v]; } else setPath(d, f, v);
+      if (f.startsWith('text.') && v === '') delete d.text[f.slice(5)];
+      rt.refresh(d.id); const it = rt.items.get(d.id); if (it) box.setFromObject(it.g);
+      if (f.startsWith('scale.')) fillTransform();
+      if (f === 'opacity') inp.nextElementSibling.textContent = Math.round(v * 100) + '%';
+    };
+    inp.addEventListener('input', apply);
+    inp.addEventListener('change', () => { apply(); commit(); if (inp.dataset.re || inp.type === 'checkbox') renderProps(); });
+  });
+  $$('#props [data-tg]').forEach(cb => cb.onchange = () => { const s = new Set(d.click.targets || []); cb.checked ? s.add(cb.dataset.tg) : s.delete(cb.dataset.tg); d.click.targets = [...s]; commit(); });
+  $('#lockS').onclick = () => { lockScale = !lockScale; $('#lockS').classList.toggle('on', lockScale); };
+  $$('[data-q]').forEach(b => b.onclick = () => edit(x => {
+    const q = b.dataset.q;
+    if (q === 'flat') { x.rotation = [0, 0, x.rotation[2]]; x.position[2] = 0.01; }
+    if (q === 'stand') { x.rotation = [90, 0, x.rotation[1] || 0]; x.position[2] = r3(x.scale[1] * itemAspect(x.id) / 2); }
+    if (q === 'ground') toGround(x);
+    if (q === 'center') { x.position[0] = 0; x.position[1] = 0; }
+    if (q === 'reset') x.rotation = [standing(x) ? 90 : 0, 0, 0];
+  }));
+  $('#btnAnimPrev').onclick = () => { if (!rt.playing) togglePlay(); else { rt.start(); } };
+  $('#pDup').onclick = dup; $('#pDel').onclick = del;
+}
+function fillTransform() {
+  const d = sel && defById(sel); if (!d) return;
+  ['position', 'rotation', 'scale'].forEach(f => [0, 1, 2].forEach(i => { const inp = $(`#props [data-f="${f}.${i}"]`); if (inp && document.activeElement !== inp) inp.value = d[f][i]; }));
+  const rs = $('#realSize'); if (rs) { const pw = scene.settings.printWidth || .6; rs.textContent = `实际约 ${Math.round(d.scale[0] * pw * 100)} × ${Math.round(d.scale[1] * itemAspect(d.id) * pw * 100)} cm（按海报打印宽 ${Math.round(pw * 100)} cm）`; }
+}
+function sceneProps() {
+  const n = scene.objects.length, clicks = scene.objects.filter(o => o.click.action !== 'none').length;
+  return `<div class="phead">场景设置</div>
+  <div class="sec"><div class="row"><label>场景名称</label><input type="text" data-g="settings.name" value="${esc(scene.settings.name)}"></div>
+    <div class="row"><label>开场讲解</label><select data-g="narration.intro"><option value="">（不播放）</option>${scene.narration.spots.map(s => `<option value="${esc(s.id)}" ${s.id === scene.narration.intro ? 'selected' : ''}>${esc(s.icon + ' ' + s.name.zh)}</option>`).join('')}</select></div>
+    <div class="row"><label>海报宽度</label><input type="number" step="0.05" data-g="settings.printWidth" value="${scene.settings.printWidth}"><span>米</span></div></div>
+  <div class="sec"><h4>概况</h4><div class="tip">共 ${n} 个物体，其中 ${clicks} 个可点击；${scene.narration.spots.length} 段讲解；${Object.keys(scene.assets).length} 个素材。<br>在画面或右侧图层里点一个物体即可编辑它。</div></div>
+  <div class="sec"><h4>场景文件</h4><div class="mini"><button id="btnExport">⬇ 导出 scene.json</button><button id="btnImport">⬆ 导入</button><button id="btnRestore">↺ 恢复为线上版本</button></div>
+  <div class="tip" style="margin-top:8px">草稿自动保存在这台电脑的浏览器里。换电脑编辑时，先「导出」再在新电脑「导入」。</div></div>`;
+}
+function bindScene() {
+  $$('#props [data-g]').forEach(inp => inp.onchange = () => { let v = readInput(inp); setPath(scene, inp.dataset.g, inp.type === 'number' ? Math.max(.05, v) : v); if (inp.dataset.g === 'settings.name') $('#sceneName').value = v; updatePoster(); commit(); });
+  $('#btnExport').onclick = exportScene; $('#btnImport').onclick = () => $('#fileScene').click();
+  $('#btnRestore').onclick = async () => { if (!confirm('放弃这台电脑上的草稿，重新载入网站上已发布的版本？')) return; await idb.del('draft'); location.href = 'editor.html?reset=1'; };
+}
+function spotProps() {
+  const s = spotById(selSpot) || scene.narration.spots[0]; if (!s) return '<div class="phead">讲解词</div><div class="sec tip">还没有讲解，点左侧「新增讲解」。</div>';
+  selSpot = s.id;
+  const used = scene.objects.filter(o => o.click.spot === s.id).map(o => o.name);
+  return `<div class="phead">讲解：${esc(s.name.zh)} <small>编号 ${esc(s.id)}</small></div>
+  <div class="sec"><div class="row"><label>图标</label><input type="text" data-s="icon" value="${esc(s.icon)}" style="max-width:70px"><label style="width:auto">颜色</label><input type="color" data-s="color" value="${esc(s.color || '#3f8fbf')}"></div>
+  <div class="tip">${used.length ? '使用它的物体：' + used.map(esc).join('、') : '还没有物体使用这段讲解。'}${s.id === scene.narration.intro ? '<br>这是开场讲解，扫到海报后自动播放。' : ''}</div></div>
+  <div class="sec">${LANG_KEYS.map(k => `<div class="langblk"><h5>${LANG_NAMES[k]} <button data-tts="${k}">🔊 试听</button></h5>
+    <div class="row"><label>名称</label><input type="text" data-s="name.${k}" value="${esc(s.name[k] || '')}" dir="${k === 'ar' ? 'rtl' : 'ltr'}"></div>
+    <textarea class="full" rows="4" data-s="text.${k}" dir="${k === 'ar' ? 'rtl' : 'ltr'}" placeholder="讲解内容">${esc(s.text[k] || '')}</textarea></div>`).join('')}</div>
+  <div class="sec"><button class="btnD" id="spDel">删除这段讲解</button></div>`;
+}
+function bindSpot() {
+  const s = spotById(selSpot); if (!s) return;
+  $$('#props [data-s]').forEach(inp => {
+    inp.oninput = () => { setPath(s, inp.dataset.s, inp.value); rt.setLang(); };
+    inp.onchange = () => { setPath(s, inp.dataset.s, inp.value); rt.setLang(); scene.objects.forEach(o => o.click.spot === s.id && rt.refresh(o.id)); commit(); renderAssets(); };
+  });
+  $$('[data-tts]').forEach(b => b.onclick = () => { const k = b.dataset.tts, ss = window.speechSynthesis; if (!ss) return toast('浏览器不支持朗读'); ss.cancel(); const u = new SpeechSynthesisUtterance(s.text[k] || ''); u.lang = TTS[k]; const v = ss.getVoices().find(v => v.lang.toLowerCase().startsWith(k)); if (v) u.voice = v; else toast('这台电脑没有' + LANG_NAMES[k] + '朗读声音，手机上可能有'); ss.speak(u); });
+  $('#spDel').onclick = () => { if (!confirm('删除讲解「' + s.name.zh + '」？')) return; scene.narration.spots = scene.narration.spots.filter(x => x.id !== s.id); scene.objects.forEach(o => { if (o.click.spot === s.id) o.click.spot = ''; }); if (scene.narration.intro === s.id) scene.narration.intro = ''; selSpot = null; rt.rebuild(); commit(); renderAssets(); renderProps(); };
+}
+
+/* ================= 图层（最右侧） ================= */
+function renderLayers() {
+  const el = $('#layers');
+  el.innerHTML = `<div class="phead">图层</div>
+    <div class="lgroup">🎯 识别图</div><div class="lrow" data-tgt="1"><span>🖼️</span><span class="nm">${esc((scene.assets[scene.target.asset] || {}).name || '海报')}</span></div>
+    <div class="lgroup">📦 跟踪内容（${scene.objects.length}）</div>
+    ${scene.objects.map(o => `<div class="lrow ${o.id === sel ? 'on' : ''}" data-id="${o.id}" draggable="true"><span>${o.type === 'label' ? '🏷️' : '🖼️'}</span><span class="nm" title="${esc(o.name)}">${esc(o.name)}</span>${o.click.action !== 'none' ? '<span class="tag">点击</span>' : ''}<button class="eye ${o.visible === false ? 'off' : ''}" data-eye="${o.id}" title="初始显示 / 隐藏">👁</button></div>`).join('')}
+    <div class="tip" style="margin:10px">拖动图层可以调整顺序。👁 = 扫到海报时是否立刻显示。</div>`;
+  $$('#layers [data-id]').forEach(r => {
+    r.onclick = e => { if (e.target.dataset.eye) return; select(r.dataset.id); };
+    r.ondblclick = () => { const d = defById(r.dataset.id); const n = prompt('重命名', d.name); if (n) { d.name = n; commit(); renderProps(); } };
+    r.ondragstart = e => e.dataTransfer.setData('text/x-layer', r.dataset.id);
+    r.ondragover = e => { if ([...e.dataTransfer.types].includes('text/x-layer')) e.preventDefault(); };
+    r.ondrop = e => { const from = e.dataTransfer.getData('text/x-layer'), to = r.dataset.id; if (!from || from === to) return; const arr = scene.objects, a = arr.findIndex(o => o.id === from), b = arr.findIndex(o => o.id === to); const [m] = arr.splice(a, 1); arr.splice(b, 0, m); commit(); };
+  });
+  $$('[data-eye]').forEach(b => b.onclick = e => { e.stopPropagation(); const d = defById(b.dataset.eye); d.visible = d.visible === false; commit(); if (d.id === sel) renderProps(); });
+  $('[data-tgt]').onclick = () => { select(null); setRail('target'); };
+}
+
+/* ================= 播放预览 ================= */
+function togglePlay() {
+  if (!rt.playing) { tc.detach(); box.visible = false; rt.start(); $('#btnPlayScene').textContent = '■ 停止'; $('#btnPlayScene').classList.add('on'); $('#playInfo').textContent = '播放中：可以点击物体测试交互'; }
+  else { rt.stop(); window.speechSynthesis && speechSynthesis.cancel(); $('#btnPlayScene').textContent = '▶ 播放预览'; $('#btnPlayScene').classList.remove('on'); $('#playInfo').textContent = '点击播放，模拟扫到海报后的效果'; select(sel); }
+}
+function previewAction(def, c) {
+  const sp = spotById(c.spot), txt = sp ? (sp.text[editLang] || sp.text.zh || '') : '';
+  if (c.action === 'card' || (sp && c.action === 'narrate')) {
+    const a = scene.assets[c.card];
+    modal(`${c.action === 'card' ? '弹出卡片' : '播放讲解'}预览：${esc(def.name)}`, `<div class="cardprev">${c.action === 'card' ? (a ? `<img src="${esc(resolveSrc(a.src))}">` : '<div class="tip">（自动生成卡片：截取识别图上这个位置的画面）</div>') : ''}${sp ? `<p dir="${editLang === 'ar' ? 'rtl' : 'ltr'}"><b>${esc(sp.icon + ' ' + (sp.name[editLang] || sp.name.zh))}</b><br>${esc(txt)}</p>` : ''}</div>`, `<button class="hb fill" data-close>好的</button>`);
+    if (txt && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(txt); u.lang = TTS[editLang]; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  } else if (c.action === 'link') toast('将打开链接：' + (c.url || '（未填写）'));
+  else if (['show', 'hide', 'toggle'].includes(c.action)) toast((ACTIONS[c.action]) + '：' + ((c.targets || []).map(id => (defById(id) || {}).name).filter(Boolean).join('、') || '（未选择目标）'));
+}
+
+/* ================= 弹窗 ================= */
+function modal(title, body, foot) {
+  $('#modal').innerHTML = `<h3>${title}<button data-close>×</button></h3><div class="mbody">${body}</div>${foot ? `<div class="mfoot">${foot}</div>` : ''}`;
+  $('#mask').hidden = false;
+  $$('#modal [data-close]').forEach(b => b.onclick = closeModal);
+}
+function closeModal() { $('#mask').hidden = true; window.speechSynthesis && speechSynthesis.cancel(); }
+$('#mask').addEventListener('click', e => { if (e.target.id === 'mask') closeModal(); });
+
+function sceneCheck() {
+  const out = [], ok = m => out.push(['✅', m]), warn = m => out.push(['⚠️', m]);
+  const ids = new Set(scene.objects.map(o => o.id));
+  const shownBy = new Set(); scene.objects.forEach(o => ['show', 'toggle'].includes(o.click.action) && (o.click.targets || []).forEach(t => shownBy.add(t)));
+  scene.objects.forEach(o => {
+    const p = o.position;
+    if (Math.abs(p[0]) > 1.2 || Math.abs(p[1]) > 1.2 || p[2] > 1.5 || p[2] < -0.3) warn(`「${esc(o.name)}」离海报太远，手机镜头可能拍不到`);
+    if (o.type === 'image' && !scene.assets[o.asset]) warn(`「${esc(o.name)}」的图片素材不存在`);
+    if (o.visible === false && !shownBy.has(o.id)) warn(`「${esc(o.name)}」初始隐藏，但没有任何物体会把它显示出来`);
+    if (['show', 'hide', 'toggle'].includes(o.click.action) && !(o.click.targets || []).filter(t => ids.has(t)).length) warn(`「${esc(o.name)}」的点击动作没有选择目标物体`);
+    if (o.click.action === 'narrate' && !spotById(o.click.spot)) warn(`「${esc(o.name)}」设置了播放讲解，但没有选讲解`);
+    if (o.click.action === 'link' && !/^https?:\/\//.test(o.click.url || '')) warn(`「${esc(o.name)}」的链接不是 http(s) 开头`);
+    if (o.scale[0] < 0.02) warn(`「${esc(o.name)}」太小了，手机上可能点不到`);
+  });
+  scene.narration.spots.forEach(s => { const miss = LANG_KEYS.filter(k => !(s.text[k] || '').trim()); if (miss.length) warn(`讲解「${esc(s.name.zh)}」缺少：${miss.map(k => LANG_NAMES[k]).join('、')}`); });
+  if (!scene.objects.some(o => o.click.action !== 'none')) warn('场景里没有可以点击的物体');
+  if (!spotById(scene.narration.intro)) warn('没有设置开场讲解');
+  Object.values(scene.assets).forEach(a => { if (String(a.src).length > 1.6e6) warn(`素材「${esc(a.name)}」较大，手机加载可能慢`); });
+  const ta = scene.assets[scene.target.asset] || {};
+  if (scene.target.mindHash === (ta.hash || hashStr(ta.src)) && scene.target.mind) ok('识别数据已生成，手机打开免等待'); else warn('识别数据还没生成：发布时会自动生成（手机首次打开就不用等）');
+  if (!out.some(x => x[0] === '⚠️')) ok('场景检查通过，可以发布');
+  modal('场景检查', out.map(([i, m]) => `<div class="check"><span>${i}</span><span>${m}</span></div>`).join(''), `<button class="hb fill" data-close>知道了</button>`);
+}
+
+/* ================= 发布到网站（GitHub Pages） ================= */
+const bytesB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const textB64 = t => bytesB64(new TextEncoder().encode(t));
+const dataURLBytes = u => { const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+function pubCfg() { try { return JSON.parse(localStorage.getItem('cc-pub') || '{}'); } catch (e) { return {}; } }
+function siteURL(c) { return c.repo.toLowerCase() === (c.owner + '.github.io').toLowerCase() ? `https://${c.owner}.github.io/${c.base}/` : `https://${c.owner}.github.io/${c.repo}/${c.base}/`; }
+async function gh(c, method, path, body) {
+  const url = `https://api.github.com/repos/${c.owner}/${c.repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}` + (method === 'GET' ? `?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}` : '');
+  const r = await fetch(url, { method, headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json' }, body: body ? JSON.stringify(body) : undefined });
+  if (method === 'GET' && r.status === 404) return null;
+  if (!r.ok) { const tx = await r.text(); throw new Error(`GitHub 返回 ${r.status}：${tx.slice(0, 160)}`); }
+  return r.json();
+}
+async function ghPut(c, path, b64, msg) { const ex = await gh(c, 'GET', path); return gh(c, 'PUT', path, { message: msg, content: b64, branch: c.branch, sha: ex && ex.sha || undefined }); }
+async function compileMind(url, onP) {
+  const { Compiler } = await import('./vendor/mindar/mindar-image.prod.js');
+  const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const comp = new Compiler(); await comp.compileImageTargets([img], onP);
+  return new Uint8Array(await comp.exportData());
+}
+function openPublish() {
+  const c = Object.assign({ owner: 'shioliver', repo: 'shioliver.github.io', branch: 'main', base: 'chuancun', token: '' }, pubCfg());
+  modal('⬆ 发布到网站', `
+    <div class="tip">发布后，所有手机扫码打开 <b>${esc(siteURL(c))}</b> 看到的就是现在编辑的效果（GitHub 约 1 分钟后生效）。</div>
+    <div class="row"><label>仓库</label><input type="text" id="pOwner" value="${esc(c.owner)}" style="max-width:110px">/<input type="text" id="pRepo" value="${esc(c.repo)}"></div>
+    <div class="row"><label>文件夹</label><input type="text" id="pBase" value="${esc(c.base)}"><label style="width:auto">分支</label><input type="text" id="pBranch" value="${esc(c.branch)}" style="max-width:70px"></div>
+    <div class="row"><label>访问令牌</label><input type="password" id="pToken" value="${esc(c.token)}" placeholder="GitHub 令牌（只需本仓库 Contents 读写权限）"></div>
+    <div class="swrow" style="margin-left:68px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pRemember" ${c.token ? 'checked' : ''}>在这台电脑上记住令牌</label></div>
+    <div class="swrow" style="margin-left:68px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pMind" checked>生成识别数据（识别图没变时自动跳过）</label></div>
+    <div class="tip">没有令牌？<a href="https://github.com/settings/personal-access-tokens/new" target="_blank">点这里创建</a>：Repository access 选本仓库，Permissions 里把 <b>Contents</b> 设为 Read and write。令牌只保存在你这台电脑的浏览器里，不会发给其他人。<br>也可以点「导出 scene.json」，把文件发给 AWS Quick 代你发布。</div>
+    <div id="pubLog" hidden></div><div id="pubDone"></div>`,
+    `<button class="hb" id="pExport">⬇ 导出 scene.json</button><button class="hb fill" id="pGo">开始发布</button>`);
+  $('#pExport').onclick = exportScene;
+  $('#pGo').onclick = () => publish({ owner: $('#pOwner').value.trim(), repo: $('#pRepo').value.trim(), base: $('#pBase').value.trim().replace(/^\/|\/$/g, ''), branch: $('#pBranch').value.trim() || 'main', token: $('#pToken').value.trim() });
+}
+async function publish(c) {
+  const logEl = $('#pubLog'); logEl.hidden = false; logEl.textContent = '';
+  const log = (m, same) => { if (same && logEl.lastLine) { logEl.textContent = logEl.textContent.slice(0, -logEl.lastLine.length) + m + '\n'; } else logEl.textContent += m + '\n'; logEl.lastLine = m + '\n'; logEl.scrollTop = 1e9; };
+  if (!c.token) return log('❌ 请先填写访问令牌');
+  localStorage.setItem('cc-pub', JSON.stringify(Object.assign({}, c, { token: $('#pRemember').checked ? c.token : '' })));
+  $('#pGo').disabled = true;
+  try {
+    log('检查仓库权限…'); await gh(c, 'GET', c.base + '/index.html');
+    const out = JSON.parse(JSON.stringify(scene));
+    for (const [id, a] of Object.entries(scene.assets)) {
+      if (!String(a.src).startsWith('data:')) continue;
+      const ext = a.src.startsWith('data:image/png') ? 'png' : 'jpg', path = `uploads/${id}.${ext}`;
+      if (!(a.pub && a.pub.hash === a.hash)) { log(`上传素材「${a.name}」…`); await ghPut(c, `${c.base}/${path}`, bytesB64(dataURLBytes(a.src)), `上传 AR 素材 ${a.name}`); a.pub = { path, hash: a.hash }; }
+      out.assets[id].src = path; delete out.assets[id].pub;
+    }
+    const ta = scene.assets[scene.target.asset], th = ta.hash || hashStr(ta.src);
+    if ($('#pMind').checked && !(scene.target.mind && scene.target.mindHash === th)) {
+      log('生成识别数据（约 10~60 秒，请不要关闭页面）…'); log('…0%');
+      const bin = await compileMind(resolveSrc(ta.src), p => log('…' + Math.round(p) + '%', true));
+      log('上传识别数据…'); await ghPut(c, `${c.base}/targets.mind`, bytesB64(bin), '更新 AR 识别数据');
+      scene.target.mind = 'targets.mind'; scene.target.mindHash = th;
+    }
+    out.target = JSON.parse(JSON.stringify(scene.target));
+    Object.values(out.assets).forEach(a => delete a.uploaded);
+    out.publishedAt = new Date().toISOString();
+    log('上传场景 scene.json…'); await ghPut(c, `${c.base}/scene.json`, textB64(JSON.stringify(out, null, 1)), '更新 AR 场景：' + scene.settings.name);
+    await save(true); lastSnap = snap();
+    const url = siteURL(c);
+    log('✅ 发布完成！约 1 分钟后手机扫码即可看到新版本');
+    let qrHTML = '';
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qrHTML = q.createImgTag(5, 10); } catch (e) {}
+    $('#pubDone').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin-top:12px">${qrHTML}<div><b>手机扫码打开</b><br><a href="${esc(url)}" target="_blank">${esc(url)}</a><br><small style="color:var(--tx2)">如果还是旧内容，等一分钟后刷新</small></div></div>`;
+    renderAssets();
+  } catch (e) { log('❌ 发布失败：' + (e.message || e)); if (/401|403/.test(e.message)) log('令牌无效或没有这个仓库的写入权限'); }
+  finally { $('#pGo').disabled = false; }
+}
+function exportScene() {
+  const blob = new Blob([JSON.stringify(scene, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'scene.json'; a.click();
+  toast('已导出 scene.json（含上传的图片）');
+}
+$('#fileScene').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = normalizeScene(JSON.parse(await f.text())); for (const k of Object.keys(scene)) delete scene[k]; Object.assign(scene, d); rt.rebuild(); sel = null; updatePoster(); renderAll(); commit(); toast('已导入场景'); }
+  catch (er) { toast('文件格式不对：' + er.message); }
+};
+
+/* ================= 预览菜单 ================= */
+function showMenu(anchorEl, items) {
+  const m = $('#menu'); m.innerHTML = items.map((x, i) => `<button data-i="${i}">${x[0]}<small>${x[1]}</small></button>`).join('');
+  const r = anchorEl.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.min(innerWidth - 240, r.left) + 'px'; m.hidden = false;
+  $$('#menu [data-i]').forEach(b => b.onclick = () => { m.hidden = true; items[+b.dataset.i][2](); });
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#menu') && !e.target.closest('#btnPreview')) $('#menu').hidden = true; });
+
+/* ================= 绑定 ================= */
+function renderAll() { $('#sceneName').value = scene.settings.name; renderAssets(); renderProps(); renderLayers(); }
+$$('[data-rail]').forEach(b => b.onclick = () => { if (b.dataset.rail !== 'narr' && rail === 'narr') { rail = b.dataset.rail; } setRail(b.dataset.rail); });
+$$('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+$$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#tgSpace').onclick = () => { tc.setSpace(tc.space === 'local' ? 'world' : 'local'); toast(tc.space === 'local' ? '坐标轴：物体本地方向' : '坐标轴：海报方向'); };
+$('#tgGrid').onclick = e => { grid.visible = !grid.visible; e.currentTarget.classList.toggle('on', grid.visible); };
+$('#tgPoster').onclick = e => { poster.visible = !poster.visible; e.currentTarget.classList.toggle('on', poster.visible); };
+$('#editLang').innerHTML = LANG_KEYS.map(k => `<option value="${k}">${LANG_NAMES[k]}</option>`).join('');
+$('#editLang').onchange = e => { editLang = e.target.value; rt.setLang(); };
+$('#tDup').onclick = dup; $('#tDel').onclick = del; $('#tFocus').onclick = focusSel;
+$('#tFlat').onclick = () => edit(x => { x.rotation = [0, 0, x.rotation[2]]; x.position[2] = 0.01; });
+$('#tStand').onclick = () => edit(x => { x.rotation = [90, 0, x.rotation[1] || 0]; x.position[2] = r3(x.scale[1] * itemAspect(x.id) / 2); });
+$('#tGround').onclick = () => edit(toGround);
+$('#btnUndo').onclick = doUndo; $('#btnRedo').onclick = doRedo; $('#btnSave').onclick = () => save();
+$('#btnPlayScene').onclick = togglePlay;
+$('#btnCheck').onclick = sceneCheck;
+$('#btnPublish').onclick = openPublish;
+$('#btnBack').onclick = () => window.open('index.html', '_blank');
+$('#sceneName').onchange = e => { scene.settings.name = e.target.value; commit(); };
+$('#btnPreview').onclick = e => showMenu(e.currentTarget, [
+  ['✨ 悬浮预览', '新窗口打开成品页，不需要海报', async () => { await save(true); window.open('index.html?scene=draft&mode=float', '_blank'); }],
+  ['📷 AR 预览（用电脑摄像头）', '把海报或手机上的海报图对准摄像头', async () => { await save(true); window.open('index.html?scene=draft', '_blank'); }],
+  ['📱 手机上看已发布版本', '显示二维码', () => { const c = Object.assign({ owner: 'shioliver', repo: 'shioliver.github.io', base: 'chuancun' }, pubCfg()); const url = siteURL(c); let q = ''; try { const qq = qrcode(0, 'M'); qq.addData(url); qq.make(); q = qq.createImgTag(6, 12); } catch (er) {} modal('手机扫码查看', `<div style="text-align:center">${q}<p><a href="${esc(url)}" target="_blank">${esc(url)}</a></p><div class="tip">手机看到的是「已发布」的版本。草稿要先点「⬆ 发布」。</div></div>`); }]
+]);
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || !$('#mask').hidden) return;
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+  else if (mod && k === 'y') { e.preventDefault(); doRedo(); }
+  else if (mod && k === 's') { e.preventDefault(); save(); }
+  else if (mod && k === 'd') { e.preventDefault(); dup(); }
+  else if (mod) return;
+  else if (k === 'w') setMode('translate'); else if (k === 'e') setMode('rotate'); else if (k === 'r') setMode('scale');
+  else if (k === 'delete' || k === 'backspace') del(); else if (k === 'f') focusSel(); else if (k === 'escape') select(null);
+  else if (k === ' ') { e.preventDefault(); togglePlay(); }
+});
+addEventListener('beforeunload', () => { save(true); });
+
+(async function boot() {
+  scene = await loadScene();
+  rt = createRuntime(THREE, scene, { mode: 'edit', getLang: () => editLang, onAction: previewAction });
+  anchor.add(rt.root);
+  lastSnap = snap(); updatePoster(); renderAll(); loop();
+  $('#saveState').textContent = '已载入';
+  window.__ed = { scene, rt, select, THREE, camera, renderer };
+})();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@
 <title>川村 · AR 扫码导览 Chuancun AR Guide</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <style>
+
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0f2416;color:#23452f;
@@ -206,6 +207,10 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 #jump .badge{position:relative;padding:12px 24px;border-radius:999px;background:linear-gradient(#4f9a5c,#2f6b3f);color:#fff;font-size:17px;font-weight:800;
   border:2px solid #f2cf73;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:badge 1.7s cubic-bezier(.3,1.6,.5,1) forwards}
 @keyframes badge{0%{transform:scale(.3);opacity:0}22%{transform:scale(1);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:translateY(-34px) scale(.9);opacity:0}}
+
+#floatStage{position:absolute;inset:0;touch-action:none}
+#floatStage canvas{display:block;width:100%;height:100%}
+#draftBadge{position:absolute;left:50%;bottom:calc(31vh + 30px);transform:translateX(-50%);z-index:80;background:#e0793a;color:#fff;font-size:12px;padding:4px 12px;border-radius:999px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -213,20 +218,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
   <video id="camVideo" playsinline muted autoplay hidden></video>
   <div id="bgFallback" hidden></div>
   <div id="arContainer" hidden></div>
-
-  <div id="floatWorld" hidden>
-    <div id="floatPersp">
-      <div id="floatEnter">
-        <div id="floatMap">
-          <div class="map-shadow"></div>
-          <div class="map-edge"></div>
-          <img id="floatMapImg" alt="川村导览图">
-          <div class="appear-ring"></div>
-          <div id="floatPins"></div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div id="floatStage" hidden></div>
   <div id="sparkles" hidden></div>
 
   <div id="scanUI" hidden>
@@ -281,59 +273,44 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
     </div>
   </section>
   <div id="jump" hidden></div>
+  <div id="draftBadge" hidden>编辑器草稿预览</div>
 </div>
-
 <script src="assets.js"></script>
 <script type="module">
 /* =====================================================================
-   川村 · AR 扫码导览（村街游览）
-   - AR 模式：MindAR 图像识别，对准海报 → 村庄从海报上浮起，地标气泡可点击
-   - 悬浮模式：不需要海报，村庄直接悬浮在摄像头画面（或演示背景）上
-   - 点击地标：对应卡片从点击处飞出并悬浮在屏幕上，同时播放四语讲解
-   - 语音：优先播放 audio/{id}_{lang}.mp3（真人/AI 配音），没有则用浏览器朗读
+   川村 · AR 扫码导览（成品页）
+   内容全部来自 scene.json —— 用 editor.html 编辑、发布后，这里自动同步
    ===================================================================== */
-const ASSETS = window.__ASSETS || {};
-const src = p => ASSETS[p] || p;
-const $ = s => document.querySelector(s);
+import * as THREE from 'three';
+import { createRuntime, normalizeScene, resolveSrc, idb, hashStr } from './js/runtime.js';
 
-/* ---------------- 数据：语言、界面文字、地标与讲解词 ---------------- */
 const LANGS = [{"k": "zh", "label": "中文", "tts": "zh-CN"}, {"k": "en", "label": "EN", "tts": "en-US"}, {"k": "fr", "label": "FR", "tts": "fr-FR"}, {"k": "pt", "label": "PT", "tts": "pt-PT"}, {"k": "ar", "label": "عربي", "tts": "ar-SA"}];
 const UI = {"zh": {"town": "川村", "sub": "AR 扫码导览 · AR Village Guide", "start": "📷 打开相机扫描海报", "float": "✨ 没有海报？悬浮体验", "tip": "点下方按钮打开手机相机，对准海报，川村就会浮现在屏幕上。", "idle": "点击下方按钮，打开手机相机", "scan": "请将镜头对准海报", "found": "川村已浮现 · 点击地标听讲解", "lost": "海报离开画面了，重新对准即可", "toFloat": "悬浮模式", "toAR": "扫描模式", "loading": "正在加载 AR 引擎…", "compiling": "首次使用，正在生成识别数据", "noVoice": "此浏览器没有该语言的朗读声音，请看字幕", "camFail": "未能打开摄像头，已切换为演示背景", "arFail": "AR 启动失败，已切换为悬浮模式", "https": "相机需要在 HTTPS 链接下使用", "drag": "拖动旋转 · 双指缩放 · 点击地标", "playing": "讲解中 · 中文", "paused": "点击 ▶ 收听讲解", "camOpening": "正在打开相机…", "camReady": "相机已开启 · 将镜头对准海报", "camFail2": "没能打开相机：请允许使用相机，并确认是 HTTPS 链接", "camRetry": "📷 打开相机扫描海报", "foundJump": "识别成功！川村来啦", "tapSound": "🔊 轻触开启语音讲解", "tapToHear": "轻触屏幕即可收听讲解", "engine": "正在加载 AR 引擎"}, "en": {"town": "Chuancun", "sub": "AR Village Guide", "start": "📷 Open camera & scan the poster", "float": "✨ No poster? Floating view", "tip": "Tap the button to open your camera and point it at the poster. Chuancun will rise onto your screen.", "idle": "Tap the button below to open your camera", "scan": "Point the camera at the poster", "found": "Chuancun is here · tap a landmark", "lost": "Poster lost, aim at it again", "toFloat": "Float", "toAR": "Scan", "loading": "Loading AR engine…", "compiling": "First run: preparing recognition", "noVoice": "No voice for this language in this browser, please read the subtitles", "camFail": "Camera unavailable, showing demo background", "arFail": "AR failed to start, switched to floating view", "https": "The camera needs an HTTPS link", "drag": "Drag to rotate · pinch to zoom · tap a landmark", "playing": "Playing · English", "paused": "Tap ▶ to listen", "camOpening": "Opening camera…", "camReady": "Camera on · point it at the poster", "camFail2": "Could not open the camera. Allow camera access and use an HTTPS link", "camRetry": "📷 Open camera & scan the poster", "foundJump": "Poster found! Here is Chuancun", "tapSound": "🔊 Tap to turn on the audio guide", "tapToHear": "Tap the screen to hear the guide", "engine": "Loading AR engine"}, "fr": {"town": "Chuancun", "sub": "Visite guidée en réalité augmentée", "start": "📷 Ouvrir la caméra et scanner l’affiche", "float": "✨ Pas d’affiche ? Vue flottante", "tip": "Touchez le bouton, puis visez l’affiche : Chuancun apparaît sur votre écran.", "idle": "Touchez le bouton ci-dessous pour ouvrir la caméra", "scan": "Visez l’affiche avec la caméra", "found": "Chuancun est là · touchez un lieu", "lost": "Affiche perdue, visez-la à nouveau", "toFloat": "Flottant", "toAR": "Scanner", "loading": "Chargement du moteur RA…", "compiling": "Premier lancement : préparation de la reconnaissance", "noVoice": "Pas de voix pour cette langue dans ce navigateur, lisez les sous-titres", "camFail": "Caméra indisponible, fond de démonstration affiché", "arFail": "La RA n’a pas démarré, vue flottante activée", "https": "La caméra nécessite un lien HTTPS", "drag": "Glissez pour tourner · pincez pour zoomer · touchez un lieu", "playing": "Lecture · Français", "paused": "Touchez ▶ pour écouter", "camOpening": "Ouverture de la caméra…", "camReady": "Caméra active · visez l’affiche", "camFail2": "Impossible d’ouvrir la caméra. Autorisez l’accès et utilisez un lien HTTPS", "camRetry": "📷 Ouvrir la caméra et scanner l’affiche", "foundJump": "Affiche reconnue ! Voici Chuancun", "tapSound": "🔊 Touchez pour activer le son", "tapToHear": "Touchez l’écran pour écouter le guide", "engine": "Chargement du moteur RA"}, "pt": {"town": "Chuancun", "sub": "Visita guiada em realidade aumentada", "start": "📷 Abrir a câmara e ler o cartaz", "float": "✨ Sem cartaz? Vista flutuante", "tip": "Toque no botão e aponte a câmara para o cartaz: Chuancun aparece no ecrã.", "idle": "Toque no botão abaixo para abrir a câmara", "scan": "Aponte a câmara para o cartaz", "found": "Chuancun chegou · toque num local", "lost": "Perdeu o cartaz, aponte de novo", "toFloat": "Flutuante", "toAR": "Ler cartaz", "loading": "A carregar o motor de RA…", "compiling": "Primeira utilização: a preparar o reconhecimento", "noVoice": "Este navegador não tem voz neste idioma, leia as legendas", "camFail": "Câmara indisponível, a mostrar fundo de demonstração", "arFail": "Não foi possível iniciar a RA, vista flutuante ativada", "https": "A câmara precisa de um link HTTPS", "drag": "Arraste para rodar · junte os dedos para ampliar · toque num local", "playing": "A reproduzir · Português", "paused": "Toque em ▶ para ouvir", "camOpening": "A abrir a câmara…", "camReady": "Câmara ligada · aponte para o cartaz", "camFail2": "Não foi possível abrir a câmara. Permita o acesso e use um link HTTPS", "camRetry": "📷 Abrir a câmara e ler o cartaz", "foundJump": "Cartaz reconhecido! Eis Chuancun", "tapSound": "🔊 Toque para ligar o som", "tapToHear": "Toque no ecrã para ouvir o guia", "engine": "A carregar o motor de RA"}, "ar": {"town": "قرية تشوانتسون", "sub": "جولة بالواقع المعزز", "start": "📷 افتح الكاميرا وامسح الملصق", "float": "✨ لا يوجد ملصق؟ العرض العائم", "tip": "اضغط الزر ثم وجّه الكاميرا نحو الملصق، فتظهر القرية على شاشتك.", "idle": "اضغط الزر أدناه لفتح الكاميرا", "scan": "وجّه الكاميرا نحو الملصق", "found": "ظهرت القرية · اضغط على أي معلم", "lost": "خرج الملصق من الإطار، وجّه الكاميرا إليه مجدداً", "toFloat": "عائم", "toAR": "مسح", "loading": "جارٍ تحميل محرك الواقع المعزز…", "compiling": "الاستخدام الأول: جارٍ تجهيز التعرّف", "noVoice": "لا يتوفر صوت لهذه اللغة في المتصفح، يرجى قراءة الترجمة", "camFail": "تعذّر فتح الكاميرا، تم عرض خلفية تجريبية", "arFail": "تعذّر تشغيل الواقع المعزز، تم التحويل إلى العرض العائم", "https": "تحتاج الكاميرا إلى رابط HTTPS", "drag": "اسحب للتدوير · قرّب بإصبعين · اضغط على معلم", "playing": "جارٍ التشغيل · العربية", "paused": "اضغط ▶ للاستماع", "camOpening": "جارٍ فتح الكاميرا…", "camReady": "الكاميرا تعمل · وجّهها نحو الملصق", "camFail2": "تعذّر فتح الكاميرا. اسمح بالوصول إليها واستخدم رابط HTTPS", "camRetry": "📷 افتح الكاميرا وامسح الملصق", "foundJump": "تم التعرّف على الملصق! هذه هي القرية", "tapSound": "🔊 اضغط لتشغيل الصوت", "tapToHear": "اضغط على الشاشة للاستماع إلى الشرح", "engine": "جارٍ تحميل محرك الواقع المعزز"}};
-const INTRO = {"id": "intro", "icon": "🏛️", "color": "#c9822e", "name": {"zh": "村口 · 清代牌坊", "en": "Village Entrance", "fr": "Entrée du village", "pt": "Entrada da aldeia", "ar": "مدخل القرية"}, "text": {"zh": "欢迎来到川村！村口这座清代牌坊，是当年为表彰一位为国为民立功的村民而建的。如今，它代表着川村一直传承的价值观。现在的川村，已经是全国乡村旅游示范村。点一点地图上的地标，听我们慢慢讲。", "en": "Welcome to Chuancun! This Qing Dynasty archway at the village entrance once honored a villager who served the country and its people. Today it stands for the values the village still lives by. Chuancun is now a national model village for rural tourism. Tap a landmark on the map to hear more.", "fr": "Bienvenue à Chuancun ! Cet arc de la dynastie Qing, à l’entrée du village, rendait hommage à un villageois qui avait servi son pays et son peuple. Aujourd’hui, il incarne les valeurs que le village fait toujours vivre. Chuancun est désormais un village modèle national du tourisme rural. Touchez un lieu sur la carte pour en savoir plus.", "pt": "Bem-vindos a Chuancun! Este arco da Dinastia Qing, à entrada da aldeia, homenageava um aldeão que serviu o país e o povo. Hoje, representa os valores que a aldeia continua a viver. Chuancun é agora uma aldeia-modelo nacional de turismo rural. Toque num local do mapa para saber mais.", "ar": "أهلاً بكم في قرية تشوانتسون! هذا القوس التذكاري من عهد أسرة تشينغ عند مدخل القرية أُقيم تكريماً لأحد أبنائها الذي خدم وطنه وشعبه. واليوم يرمز إلى القيم التي ما زالت القرية تعيش بها. أصبحت تشوانتسون الآن قرية نموذجية وطنية للسياحة الريفية. اضغطوا على أي معلم في الخريطة لمعرفة المزيد."}};
-/* x / y 为地标在底图上的相对位置（0~1），img 为点击后悬浮出现的卡片；img 为 null 时用底图局部自动生成卡片 */
-const SPOTS = [{"id": "cunshiguan", "x": 0.495, "y": 0.686, "icon": "📜", "color": "#8a62c9", "img": "assets/cards/zhanlanguan.webp", "name": {"zh": "村史馆", "en": "Village Museum", "fr": "Musée du village", "pt": "Museu da aldeia", "ar": "متحف تاريخ القرية"}, "text": {"zh": "这里是川村村史馆，记录着川村的几个转折点。1978年，村民率先尝试家庭联产承包，没过多久，川村就成了远近闻名的“万元村”。", "en": "This is the Village Museum, where you can see Chuancun’s turning points. In 1978, villagers were among the first to try household contracts, and soon Chuancun became a “10,000-yuan village.”", "fr": "Voici le musée du village, qui retrace les grands tournants de Chuancun. En 1978, les villageois ont été parmi les premiers à essayer les contrats agricoles familiaux, et Chuancun est vite devenu un « village à 10 000 yuans ».", "pt": "Este é o museu da aldeia, onde se veem os momentos decisivos de Chuancun. Em 1978, os aldeões foram dos primeiros a experimentar os contratos agrícolas familiares, e Chuancun tornou-se depressa uma “aldeia dos 10 mil yuans”.", "ar": "هذا متحف تاريخ القرية، وفيه نرى المحطات الفاصلة في مسيرة تشوانتسون. في عام 1978 كان أهل القرية من أوائل من جرّبوا نظام التعاقد الأسري، وسرعان ما أصبحت تشوانتسون «قرية العشرة آلاف يوان»."}}, {"id": "guangchang", "x": 0.667, "y": 0.629, "icon": "⛲", "color": "#d9534f", "img": "assets/cards/chengshiguangchang.webp", "name": {"zh": "村民广场", "en": "Village Square", "fr": "Place du village", "pt": "Praça da aldeia", "ar": "ساحة القرية"}, "text": {"zh": "这里是村民广场，也是川村的“公共客厅”。如今，川村学习运用“千万工程”经验，成了一个宜居宜业的和美乡村。周末，村民和游客都爱来这里休闲、看演出。", "en": "This is the Village Square, Chuancun’s living room. Learning from the Green Rural Revival Program, Chuancun has become a village that is good to live and work in. On weekends, villagers and visitors gather here to relax and enjoy performances.", "fr": "Voici la place du village, le salon de Chuancun. En s’inspirant du programme de revitalisation rurale verte, Chuancun est devenu un village où il fait bon vivre et travailler. Le week-end, habitants et visiteurs s’y retrouvent pour se détendre et assister à des spectacles.", "pt": "Esta é a praça da aldeia, a sala de estar de Chuancun. Inspirando-se no Programa de Revitalização Rural Verde, Chuancun tornou-se uma aldeia boa para viver e trabalhar. Aos fins de semana, moradores e visitantes reúnem-se aqui para descansar e ver espetáculos.", "ar": "هذه ساحة القرية، وهي بمثابة غرفة الجلوس لأهل تشوانتسون. وبالاستفادة من تجربة برنامج النهضة الريفية الخضراء، أصبحت تشوانتسون قرية طيبة للعيش والعمل. وفي عطلة نهاية الأسبوع يجتمع فيها الأهالي والزوار للاستراحة ومشاهدة العروض."}}, {"id": "minsu", "x": 0.655, "y": 0.135, "icon": "🏡", "color": "#e0793a", "img": null, "tag": "老房子改造的特色民宿，住下来体验乡村生活。", "name": {"zh": "民宿", "en": "Homestays", "fr": "Maisons d’hôtes", "pt": "Casas de hóspedes", "ar": "بيوت الضيافة"}, "text": {"zh": "这一片是川村的民宿。老房子改造以后，游客可以住下来，吃农家饭，体验地道的乡村生活。", "en": "These are Chuancun’s homestays. Old houses have been renovated, so visitors can stay overnight, enjoy farm meals and experience real village life.", "fr": "Voici les maisons d’hôtes de Chuancun. Les vieilles maisons ont été rénovées : les visiteurs peuvent y dormir, goûter la cuisine fermière et vivre la vraie vie du village.", "pt": "Estas são as casas de hóspedes de Chuancun. As casas antigas foram renovadas para os visitantes poderem dormir aqui, provar comida caseira e viver a verdadeira vida da aldeia.", "ar": "هذه بيوت الضيافة في تشوانتسون. جرى تجديد البيوت القديمة ليتمكن الزوار من المبيت فيها وتذوق الطعام الريفي وعيش الحياة القروية الأصيلة."}}, {"id": "cunjie", "x": 0.297, "y": 0.39, "icon": "🏮", "color": "#d98a2b", "img": "assets/cards/shangyejie.webp", "name": {"zh": "村街", "en": "Village Street", "fr": "Rue du village", "pt": "Rua da aldeia", "ar": "شارع القرية"}, "text": {"zh": "这条村街是游客最爱逛的地方。老手艺、特色小吃和茶饮店都在这里，乡村旅游让这条老街重新热闹了起来。", "en": "This village street is a favorite with visitors. Local crafts, snacks and tea shops line the way, and rural tourism has brought the old street back to life.", "fr": "Cette rue est la préférée des visiteurs. Artisanat local, en-cas et salons de thé la bordent, et le tourisme rural a redonné vie à la vieille rue.", "pt": "Esta rua é a preferida dos visitantes. Artesanato local, petiscos e casas de chá enchem o caminho, e o turismo rural devolveu a vida à velha rua.", "ar": "هذا شارع القرية، وهو المكان المفضل لدى الزوار. تصطف على جانبيه الحرف المحلية والمأكولات الخفيفة ومحلات الشاي، وقد أعادت السياحة الريفية الحياة إلى هذا الشارع القديم."}}, {"id": "fuwuzhongxin", "x": 0.332, "y": 0.647, "icon": "🤝", "color": "#3f8fbf", "img": "assets/cards/shiminzhongxin.webp", "name": {"zh": "村民服务中心", "en": "Villagers’ Service Center", "fr": "Centre de services", "pt": "Centro de serviços", "ar": "مركز خدمة الأهالي"}, "text": {"zh": "这是村民服务中心。社保、医保和日常事务都能在这里一站办理，还有无障碍通道，村民办事不用跑远路。", "en": "This is the Villagers’ Service Center. Social insurance, medical insurance and daily paperwork are all handled here in one stop, with barrier-free access for everyone.", "fr": "Voici le centre de services aux villageois. Assurance sociale, assurance maladie et démarches courantes s’y font en un seul endroit, avec un accès sans obstacles pour tous.", "pt": "Este é o centro de serviços aos aldeões. Segurança social, seguro de saúde e tarefas do dia a dia tratam-se aqui num só lugar, com acesso sem barreiras para todos.", "ar": "هذا مركز خدمة أهالي القرية. هنا تُنجز معاملات الضمان الاجتماعي والتأمين الصحي والشؤون اليومية في مكان واحد، مع ممرات ميسّرة للجميع."}}, {"id": "binhe", "x": 0.469, "y": 0.844, "icon": "🦆", "color": "#2fa3a0", "img": "assets/cards/binhegongyuan.webp", "name": {"zh": "滨河公园", "en": "Riverside Park", "fr": "Parc de la rivière", "pt": "Parque ribeirinho", "ar": "حديقة ضفة النهر"}, "text": {"zh": "这里是滨河公园。小河从田边流过，沿着木栈道和骑行道，可以散步、骑车、看白鹭，这就是川村的好生态。", "en": "This is Riverside Park. A stream runs past the fields. Walk the boardwalk, ride the bike path and watch the egrets. This is Chuancun’s green side.", "fr": "Voici le parc de la rivière. Un ruisseau longe les champs. Promenez-vous sur le ponton, roulez sur la piste cyclable et observez les aigrettes : c’est le visage vert de Chuancun.", "pt": "Este é o parque ribeirinho. Um riacho corre junto aos campos. Passeie no passadiço, ande na ciclovia e observe as garças: é o lado verde de Chuancun.", "ar": "هذه حديقة ضفة النهر. يجري جدول صغير بمحاذاة الحقول، ويمكنكم التنزه على الممشى الخشبي وركوب الدراجات ومشاهدة طيور البلشون. هذا هو الوجه الأخضر لتشوانتسون."}}, {"id": "yangguang", "x": 0.43, "y": 0.13, "icon": "🌸", "color": "#e46a9a", "img": null, "tag": "樱花环绕的凉亭，村民晨练散步的好去处。", "name": {"zh": "阳光公园", "en": "Sunshine Park", "fr": "Parc du Soleil", "pt": "Parque do Sol", "ar": "حديقة الشمس"}, "text": {"zh": "这里是阳光公园，凉亭四周开满樱花，是村民晨练、散步的好地方。", "en": "This is Sunshine Park. Cherry blossoms surround the pavilion, and villagers come here for morning walks and exercise.", "fr": "Voici le parc du Soleil. Des cerisiers en fleurs entourent le pavillon, et les villageois viennent s’y promener et faire de l’exercice le matin.", "pt": "Este é o Parque do Sol. Cerejeiras em flor rodeiam o pavilhão, e os aldeões vêm aqui caminhar e fazer exercício de manhã.", "ar": "هذه حديقة الشمس. تحيط أزهار الكرز بالجناح، ويأتي إليها الأهالي صباحاً للمشي وممارسة الرياضة."}}, {"id": "tushuguan", "x": 0.766, "y": 0.46, "icon": "📖", "color": "#5a7bd6", "img": null, "tag": "村里的读书角，大人学技术，孩子看绘本。", "name": {"zh": "图书馆", "en": "Village Library", "fr": "Bibliothèque", "pt": "Biblioteca", "ar": "مكتبة القرية"}, "text": {"zh": "这是村里的图书馆，屋顶上那本打开的书就是它的标志。大人来这里学技术，孩子来这里看绘本。", "en": "This is the village library. Look for the open book on its roof. Adults come here to learn new skills, and children come to read picture books.", "fr": "Voici la bibliothèque du village, reconnaissable au livre ouvert sur son toit. Les adultes y apprennent de nouvelles techniques, les enfants y lisent des albums.", "pt": "Esta é a biblioteca da aldeia, com um livro aberto no telhado. Os adultos vêm aprender novas técnicas e as crianças vêm ler livros ilustrados.", "ar": "هذه مكتبة القرية، وعلامتها الكتاب المفتوح على سطحها. يأتي إليها الكبار لتعلّم مهارات جديدة، ويأتي الصغار لقراءة القصص المصوّرة."}}];
-
-const state = { lang: 'zh', mode: null, cardIdx: -1, stream: null, ar: null, arFound: false, introDone: false, arToken: 0, jumped: false, unlocked: false, pendingNarr: null, cam: null };
-const t = k => (UI[state.lang] || UI.zh)[k];
+const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const qs = new URLSearchParams(location.search);
+const state = { lang: 'zh', mode: null, cardIdx: -1, stream: null, ar: null, fl: null, arFound: false, introDone: false,
+  arToken: 0, jumped: false, unlocked: false, pendingNarr: null, cam: null, scene: null, activeId: '' };
+const t = k => (UI[state.lang] || UI.zh)[k] || UI.zh[k] || k;
+(function detectLang() {   // 讲解语言默认跟随手机系统语言
+  const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'zh').slice(0, 2).toLowerCase();
+  state.lang = [qs.get('lang'), nav].find(x => x && UI[x]) || 'en';
+  document.documentElement.lang = LANGS.find(l => l.k === state.lang).tts;
+})();
 
 /* ---------------- 小工具 ---------------- */
 let toastTimer = 0;
-function toast(msg, ms = 2600) {
-  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
-}
-function showLoading(text, pct) {
-  $('#loading').hidden = false; $('#loadingText').textContent = text;
-  $('#loadingBar').style.width = (pct == null ? 0 : clamp(pct, 0, 100)) + '%';
-}
-const hideLoading = () => { $('#loading').hidden = true; };
+function toast(msg, ms = 2600) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms); }
 const existCache = new Map();
 async function exists(url) {
-  if (ASSETS[url]) return true;
+  if (window.__ASSETS && window.__ASSETS[url]) return true;
   if (existCache.has(url)) return existCache.get(url);
   let ok = false;
-  try {
-    const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-    const ct = r.headers.get('content-type') || '';
-    ok = r.ok && !ct.includes('text/html');
-  } catch (e) { ok = false; }
+  try { const r = await fetch(url, { method: 'HEAD', cache: 'no-store' }); const ct = r.headers.get('content-type') || ''; ok = r.ok && !ct.includes('text/html'); } catch (e) { ok = false; }
   existCache.set(url, ok); return ok;
 }
-function loadImg(url) {
-  return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = url; });
-}
-function silentWav() {   // 0.05 秒静音，用于在用户点击时解锁 iOS 音频
+function loadImg(url) { return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = url; }); }
+function silentWav() {
   const n = 400, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
   const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -341,32 +318,36 @@ function silentWav() {   // 0.05 秒静音，用于在用户点击时解锁 iOS 
   for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
+const spot = id => (state.scene && state.scene.narration.spots || []).find(s => s.id === id);
+const introSpot = () => spot(state.scene && state.scene.narration.intro);
+const targetAsset = () => { const sc = state.scene; return sc.assets[sc.target.asset] || Object.values(sc.assets)[0]; };
 
 /* ---------------- 讲解播放器（mp3 优先，浏览器朗读兜底） ---------------- */
 const narr = {
-  audio: new Audio(), token: 0, cur: null, playing: false, raf: 0,
-  setPlaying(on) { this.playing = on; const b = $('#btnPlay'); b.textContent = on ? '❚❚' : '▶'; b.classList.toggle('playing', on);
-    $('#narrSub').textContent = on ? t('playing') : t('paused'); },
+  audio: new Audio(), token: 0, cur: null, playing: false,
+  setPlaying(on) { this.playing = on; const b = $('#btnPlay'); b.textContent = on ? '❚❚' : '▶'; b.classList.toggle('playing', on); $('#narrSub').textContent = on ? t('playing') : t('paused'); },
   progress(p) { $('#narrBar').style.width = clamp(p * 100, 0, 100) + '%'; },
   show(item) {
+    if (!item) return;
     this.cur = item; $('#narr').hidden = false;
-    $('#narrTitle').textContent = (item.icon ? item.icon + ' ' : '') + item.name[state.lang];
-    $('#narrText').textContent = item.text[state.lang]; $('#narrText').scrollTop = 0; this.progress(0);
+    $('#narrTitle').textContent = (item.icon ? item.icon + ' ' : '') + (item.name[state.lang] || item.name.zh);
+    $('#narrText').textContent = item.text[state.lang] || item.text.zh || ''; $('#narrText').scrollTop = 0; this.progress(0);
     const rtl = state.lang === 'ar' ? 'rtl' : 'ltr'; $('#narrText').dir = rtl; $('#narrTitle').dir = rtl;
   },
   async play(item) {
+    if (!item) return;
     this.stop(); const tok = ++this.token; this.show(item);
     const lang = state.lang, url = `audio/${item.id}_${lang}.mp3`;
     this.setPlaying(true);
     if (await exists(url)) {
       if (tok !== this.token) return;
-      const a = this.audio; a.src = src(url); a.currentTime = 0;
+      const a = this.audio; a.src = resolveSrc(url); a.currentTime = 0;
       a.ontimeupdate = () => a.duration && this.progress(a.currentTime / a.duration);
       a.onended = () => { if (tok === this.token) { this.progress(1); this.setPlaying(false); } };
-      try { await a.play(); return; } catch (e) { /* 自动播放被拦截时退回朗读 */ }
+      try { await a.play(); return; } catch (e) {}
     }
     if (tok !== this.token) return;
-    this.tts(item.text[lang], lang, tok);
+    this.tts(item.text[lang] || item.text.zh || '', lang, tok);
   },
   tts(text, lang, tok) {
     const ss = window.speechSynthesis;
@@ -374,7 +355,7 @@ const narr = {
     const tag = LANGS.find(l => l.k === lang).tts, voice = pickVoice(tag);
     if (!voice && ss.getVoices().length) toast(t('noVoice'));
     const parts = text.match(/[^。！？!?.]+[。！？!?.」”"]*/g) || [text];
-    const total = text.length; let done = 0, i = 0;
+    const total = text.length || 1; let done = 0, i = 0;
     const next = () => {
       if (tok !== this.token) return;
       if (i >= parts.length) { this.progress(1); this.setPlaying(false); return; }
@@ -387,11 +368,7 @@ const narr = {
     };
     ss.cancel(); setTimeout(next, 80);
   },
-  fakeProgress(text, tok) {   // 无语音时，字幕进度条按阅读速度推进
-    const dur = text.length * 160, t0 = performance.now();
-    const step = () => { if (tok !== this.token) return; const p = (performance.now() - t0) / dur; this.progress(p); if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  },
+  fakeProgress(text, tok) { const dur = text.length * 160, t0 = performance.now(); const step = () => { if (tok !== this.token) return; const p = (performance.now() - t0) / dur; this.progress(p); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); },
   stop() { this.token++; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} this.audio.pause(); this.setPlaying(false); },
   toggle() { if (this.playing) this.stop(); else if (this.cur) this.play(this.cur); }
 };
@@ -400,122 +377,133 @@ function pickVoice(tag) {
   const vs = speechSynthesis.getVoices(), p = tag.slice(0, 2).toLowerCase();
   let c = vs.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(p));
   if (p === 'zh') { const cn = c.filter(v => /zh-cn|cmn|hans/i.test(v.lang) || /Xiaoxiao|Yunxi|Tingting|Huihui|Yaoyao|普通话|Mandarin/i.test(v.name)); if (cn.length) c = cn; }
-  const good = c.find(v => /Natural|Online|Neural|Premium|Enhanced|Google/i.test(v.name));
-  return good || c[0] || null;
+  return c.find(v => /Natural|Online|Neural|Premium|Enhanced|Google/i.test(v.name)) || c[0] || null;
 }
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
-function unlockOnce() {
-  if (state.unlocked) return;
-  state.unlocked = true; unlockAudio(); $('#btnSound').hidden = true;
-  if (state.pendingNarr) { const it = state.pendingNarr; state.pendingNarr = null; setTimeout(() => narr.play(it), 120); }
-}
-['click', 'touchend'].forEach(ev => document.addEventListener(ev, unlockOnce, true));
 function unlockAudio() {
   try { narr.audio.src = silentWav(); narr.audio.play().catch(() => {}); } catch (e) {}
   try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
 }
+function unlockOnce() {
+  if (state.unlocked) return;
+  state.unlocked = true; unlockAudio();
+  if (state.pendingNarr) { const it = state.pendingNarr; state.pendingNarr = null; setTimeout(() => narr.play(it), 120); }
+}
+['click', 'touchend'].forEach(ev => document.addEventListener(ev, unlockOnce, true));
+function autoNarrate(item, id) {
+  if (!item) return; markActive(id || item.id);
+  if (state.unlocked) narr.play(item); else { narr.show(item); state.pendingNarr = item; toast(t('tapToHear'), 3200); }
+}
 
-/* ---------------- 语言切换 ---------------- */
+/* ---------------- 语言 ---------------- */
 function renderLangBars() {
   ['#langBar', '#coverLang'].forEach(sel => {
     const bar = $(sel); bar.innerHTML = '';
-    LANGS.forEach(l => {
-      const b = document.createElement('button'); b.textContent = l.label; b.className = l.k === state.lang ? 'on' : '';
-      b.onclick = e => { e.stopPropagation(); setLang(l.k); }; bar.appendChild(b);
-    });
+    LANGS.forEach(l => { const b = document.createElement('button'); b.textContent = l.label; b.className = l.k === state.lang ? 'on' : ''; b.onclick = e => { e.stopPropagation(); setLang(l.k); }; bar.appendChild(b); });
   });
 }
 function setLang(k) {
   if (k === state.lang) return;
   state.lang = k; document.documentElement.lang = LANGS.find(l => l.k === k).tts;
+  [state.ar, state.fl].forEach(x => x && x.rt.setLang());
   applyTexts();
-  if (state.mode && narr.cur) narr.play(narr.cur);   // 换语言后用新语言重讲当前地标
-  prefetchAudio();
+  if (state.mode && narr.cur) narr.play(narr.cur);
 }
 function applyTexts() {
   renderLangBars();
   $('#coverTitle').textContent = t('town'); $('#coverSub').textContent = t('sub');
-  $('#btnFloat').textContent = t('float');
-  $('#btnCam').textContent = t('start'); $('#btnSound').textContent = t('tapSound');
+  $('#btnFloat').textContent = t('float'); $('#btnCam').textContent = t('start');
   if (state.cam) setCam(state.cam.kind, state.cam.key, state.cam.pct);
   $('#coverTip').textContent = (!state.cam || state.cam.kind === 'idle' || state.cam.kind === 'err') ? t('tip') : t('scan');
-  $('#topTitle').textContent = '🌾 ' + t('town');
+  $('#topTitle').textContent = '🏛️ ' + t('town');
   $('#btnMode').textContent = state.mode === 'ar' ? '✨ ' + t('toFloat') : '📷 ' + t('toAR');
   $('#scanTip').textContent = state.mode === 'float' ? t('drag') : state.arFound ? t('found') : t('scan');
-  renderSpotList(); renderFloatPins();
-  if (state.ar) state.ar.relabel();
+  if (state.scene) renderSpotList();
   if (narr.cur) narr.show(narr.cur);
   narr.setPlaying(narr.playing);
 }
-function prefetchAudio() { [INTRO, ...SPOTS].forEach(s => exists(`audio/${s.id}_${state.lang}.mp3`)); }
 
-/* ---------------- 右侧地标按钮（参考图右下角的样式） ---------------- */
+/* ---------------- 右侧地标按钮：来自场景里“在按钮列表显示”的物体 ---------------- */
+const listDefs = () => state.scene.objects.filter(o => o.list !== false && (o.click.action !== 'none' || o.click.spot));
+const cardDefs = () => listDefs().filter(o => o.click.action === 'card');
+function defLabel(d) { const sp = spot(d.click.spot); return { text: (d.text && d.text[state.lang]) || (sp && (sp.name[state.lang] || sp.name.zh)) || (d.text && d.text.zh) || d.name, icon: d.icon || (sp && sp.icon) || '📍' }; }
 function renderSpotList() {
   const box = $('#spotList'); box.innerHTML = '';
-  [INTRO, ...SPOTS].forEach((s, i) => {
-    const b = document.createElement('button'); b.className = 'spot-pill'; b.style.setProperty('--d', (i * 60) + 'ms');
-    b.dataset.id = s.id; b.innerHTML = `<span class="tri">◀</span><span>${s.icon}</span><span>${s.name[state.lang]}</span>`;
-    b.onclick = e => {
-      e.stopPropagation(); const r = b.getBoundingClientRect(); const from = { x: r.left + 16, y: r.top + r.height / 2 };
-      if (s === INTRO) { closeCard(true); narr.play(INTRO); markActive('intro'); } else openCard(SPOTS.indexOf(s), from);
-    };
+  const rows = [];
+  const intro = introSpot(); if (intro) rows.push({ id: 'intro', icon: intro.icon, text: intro.name[state.lang] || intro.name.zh, run: () => { closeCard(true); narr.play(intro); markActive('intro'); } });
+  listDefs().forEach(d => { const L = defLabel(d); rows.push({ id: d.id, icon: L.icon, text: L.text, run: from => activate(d, from) }); });
+  rows.forEach((r, i) => {
+    const b = document.createElement('button'); b.className = 'spot-pill'; b.style.setProperty('--d', (i * 60) + 'ms'); b.dataset.id = r.id;
+    b.innerHTML = `<span class="tri">◀</span><span></span><span></span>`; b.children[1].textContent = r.icon; b.children[2].textContent = r.text;
+    b.onclick = e => { e.stopPropagation(); const rc = b.getBoundingClientRect(); r.run({ x: rc.left + 16, y: rc.top + rc.height / 2 }); };
     box.appendChild(b);
   });
-  if (narr.cur) markActive(narr.cur.id);
+  markActive(state.activeId);
 }
 function markActive(id) {
+  state.activeId = id || '';
   document.querySelectorAll('.spot-pill').forEach(b => b.classList.toggle('active', b.dataset.id === id));
-  document.querySelectorAll('.pin').forEach(p => p.classList.toggle('active', p.dataset.id === id));
+  [state.ar, state.fl].forEach(x => x && x.rt.setActive(id));
+}
+const curRT = () => (state.ar && state.ar.rt) || (state.fl && state.fl.rt) || null;
+function activate(def, from) { const rt = curRT(); if (rt) rt.trigger(def, from); else onAction(def, def.click, from); }
+function onAction(def, c, from) {
+  if (c.action === 'card') { openCard(def, from); return; }
+  if (c.action === 'link' && c.url) window.open(c.url, '_blank');
+  if (c.spot) { const sp = spot(c.spot); if (sp) { closeCard(true); narr.play(sp); markActive(def.id); } }
+  if (from && (c.action === 'show' || c.action === 'hide' || c.action === 'toggle')) burst(from.x, from.y, 12);
 }
 
 /* ---------------- 卡片悬浮弹出 ---------------- */
-const cardCache = {};
-function cardNode(s) {
-  if (s.img) {
-    const im = new Image(); im.className = 'card-img'; im.alt = s.name.zh; im.draggable = false; im.src = src(s.img); return im;
-  }
-  // 没有单独卡片图的地标：用底图局部放大自动生成同风格卡片
-  const z = 3.3, w = 1 / z;
-  const px = clamp((s.x - w / 2) / (1 - w), 0, 1) * 100, py = clamp((s.y - 0.06 - w / 2) / (1 - w), 0, 1) * 100;
+function cardNode(def) {
+  const a = state.scene.assets[def.click.card];
+  if (a) { const im = new Image(); im.className = 'card-img'; im.alt = a.name || ''; im.draggable = false; im.src = resolveSrc(a.src); return im; }
+  // 没有指定卡片图：用识别图局部放大自动生成同风格卡片
+  const ta = targetAsset(), ar = ta && ta.w ? ta.h / ta.w : 1, sp = spot(def.click.spot), L = defLabel(def);
+  const z = 3.3, w = 1 / z, u = def.position[0] + .5, v = .5 - def.position[1] / ar;
+  const px = clamp((u - w / 2) / (1 - w), 0, 1) * 100, py = clamp((v - 0.06 - w / 2) / (1 - w), 0, 1) * 100;
   const d = document.createElement('div'); d.className = 'gen-card';
-  d.innerHTML = `<div class="gc-title">${s.name[state.lang]}</div>
-    <div class="gc-pic" style="background-image:url('${src('assets/map.jpg')}');background-size:${z * 100}% auto;background-position:${px}% ${py}%"></div>
-    <div class="gc-cap">${s.icon}｜${s.tag || ''}</div>`;
+  d.innerHTML = `<div class="gc-title"></div><div class="gc-pic"></div><div class="gc-cap"></div>`;
+  d.children[0].textContent = L.text;
+  const pic = d.children[1]; pic.style.backgroundImage = `url('${resolveSrc(ta.src)}')`; pic.style.backgroundSize = `${z * 100}% auto`; pic.style.backgroundPosition = `${px}% ${py}%`;
+  const cap = (sp && sp.tag && state.lang === 'zh') ? sp.tag : '';
+  if (cap) d.children[2].textContent = L.icon + '｜' + cap; else d.children[2].remove();
   return d;
 }
-async function openCard(i, from) {
-  const s = SPOTS[i]; if (!s) return;
-  state.cardIdx = i;
+async function openCard(def, from) {
+  const list = cardDefs(); state.cardIdx = Math.max(0, list.indexOf(def));
   const layer = $('#cardLayer'), fly = $('#cardFly'), bob = $('#cardBob');
-  bob.innerHTML = ''; const node = cardNode(s); bob.appendChild(node);
+  bob.innerHTML = ''; const node = cardNode(def); bob.appendChild(node);
   const shine = document.createElement('div'); shine.className = 'card-shine'; bob.appendChild(shine);
   layer.hidden = false; $('#spotList').style.visibility = 'hidden';
+  const my = state.cardIdx;
   if (node.decode) { try { await node.decode(); } catch (e) {} }
-  if (state.cardIdx !== i) return;
+  if (state.cardIdx !== my) return;
   const r = fly.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   from = from || { x: innerWidth / 2, y: innerHeight * .7 };
   beam(from, { x: cx, y: cy }); burst(from.x, from.y, 10); setTimeout(() => burst(cx, cy, 22), 520);
   fly.getAnimations().forEach(a => a.cancel());
   fly.animate([
     { transform: `translate(${from.x - cx}px,${from.y - cy}px) scale(.06) rotateX(72deg)`, opacity: 0 },
-    { offset: .5, transform: `translate(0px,-18px) scale(1.06) rotateX(-8deg)`, opacity: 1 },
-    { offset: .78, transform: `translate(0px,4px) scale(.98) rotateX(3deg)`, opacity: 1 },
+    { offset: .5, transform: 'translate(0px,-18px) scale(1.06) rotateX(-8deg)', opacity: 1 },
+    { offset: .78, transform: 'translate(0px,4px) scale(.98) rotateX(3deg)', opacity: 1 },
     { transform: 'none', opacity: 1 }
   ], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  markActive(s.id); narr.play(s);
+  markActive(def.id);
+  const sp = spot(def.click.spot); if (sp) narr.play(sp);
 }
 function closeCard(silent) {
   const layer = $('#cardLayer'); if (layer.hidden) return;
-  const fly = $('#cardFly');
   state.cardIdx = -1; $('#spotList').style.visibility = '';
-  fly.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-40px) scale(.55) rotateX(35deg)', opacity: 0 }], { duration: 300, easing: 'ease-in' })
+  $('#cardFly').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-40px) scale(.55) rotateX(35deg)', opacity: 0 }], { duration: 300, easing: 'ease-in' })
     .finished.then(() => { if (state.cardIdx === -1) layer.hidden = true; });
   if (!silent) { narr.stop(); markActive(''); }
 }
-function stepCard(d) {
-  const n = SPOTS.length, i = ((state.cardIdx < 0 ? 0 : state.cardIdx) + d + n) % n;
-  const b = (d > 0 ? $('#cardNext') : $('#cardPrev')).getBoundingClientRect();
-  openCard(i, { x: b.left + b.width / 2, y: b.top + b.height / 2 });
+function stepCard(dir) {
+  const list = cardDefs(); if (!list.length) return;
+  const i = ((state.cardIdx < 0 ? 0 : state.cardIdx) + dir + list.length) % list.length;
+  const b = (dir > 0 ? $('#cardNext') : $('#cardPrev')).getBoundingClientRect();
+  openCard(list[i], { x: b.left + b.width / 2, y: b.top + b.height / 2 });
 }
 function burst(x, y, n) {
   const fx = $('#fx');
@@ -533,338 +521,202 @@ function beam(a, b) {
   const len = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
   el.style.left = a.x + 'px'; el.style.top = a.y + 'px'; el.style.width = len + 'px'; el.style.transform = `rotate(${ang}rad)`;
   $('#fx').appendChild(el);
-  el.animate([{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .5 }, { clipPath: 'inset(0 0 0 100%)', opacity: 0 }],
-    { duration: 700, easing: 'ease-out' }).finished.then(() => el.remove());
+  el.animate([{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .5 }, { clipPath: 'inset(0 0 0 100%)', opacity: 0 }], { duration: 700, easing: 'ease-out' }).finished.then(() => el.remove());
 }
 function startSparkles() {
   const box = $('#sparkles'); box.innerHTML = ''; box.hidden = false;
-  for (let i = 0; i < 18; i++) {
-    const s = document.createElement('i'); s.style.left = (Math.random() * 100) + '%';
-    s.style.animationDuration = (6 + Math.random() * 7) + 's'; s.style.animationDelay = (-Math.random() * 10) + 's';
-    const z = .5 + Math.random(); s.style.width = s.style.height = (4 * z + 2) + 'px'; box.appendChild(s);
-  }
+  for (let i = 0; i < 18; i++) { const s = document.createElement('i'); s.style.left = (Math.random() * 100) + '%'; s.style.animationDuration = (6 + Math.random() * 7) + 's'; s.style.animationDelay = (-Math.random() * 10) + 's'; const z = .5 + Math.random(); s.style.width = s.style.height = (4 * z + 2) + 'px'; box.appendChild(s); }
 }
 
-/* ---------------- 摄像头（悬浮模式用） ---------------- */
-async function startCamera() {
-  const v = $('#camVideo');
-  try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no-media');
-    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-    state.stream = st; v.srcObject = st; v.hidden = false; $('#bgFallback').hidden = true; await v.play().catch(() => {});
-  } catch (e) {
-    v.hidden = true; $('#bgFallback').hidden = false;
-    toast(window.isSecureContext === false ? t('https') : t('camFail'));
-  }
-}
-function stopCamera() {
-  if (state.stream) state.stream.getTracks().forEach(tr => tr.stop());
-  state.stream = null; const v = $('#camVideo'); v.srcObject = null; v.hidden = true;
-}
-
-/* ---------------- 悬浮模式：CSS 3D 村庄 ---------------- */
-const view = { tilt: 52, rot: -8, zoom: 1, gx: 0, gy: 0 };
-function applyView() {
-  const w = $('#floatWorld');
-  w.style.setProperty('--tilt', view.tilt + 'deg'); w.style.setProperty('--rot', view.rot + 'deg');
-  w.style.setProperty('--zoom', view.zoom); w.style.setProperty('--px', view.gx + 'px'); w.style.setProperty('--py', view.gy + 'px');
-}
-function renderFloatPins() {
-  const box = $('#floatPins'); box.innerHTML = '';
-  SPOTS.forEach((s, i) => {
-    const p = document.createElement('div'); p.className = 'pin'; p.dataset.id = s.id;
-    p.style.left = (s.x * 100) + '%'; p.style.top = (s.y * 100) + '%'; p.style.setProperty('--c', s.color);
-    p.innerHTML = `<div class="pin-up"><div class="pin-pop" style="--d:${900 + i * 110}ms"><div class="pin-tag" style="--b:${-i * .37}s">
-      <div class="bubble"><span class="ico">${s.icon}</span>${s.name[state.lang]}</div><div class="stem"></div></div></div></div>`;
-    p.querySelector('.bubble').addEventListener('click', e => { e.stopPropagation(); openCard(i, { x: e.clientX, y: e.clientY }); });
-    box.appendChild(p);
-  });
-  if (narr.cur) markActive(narr.cur.id);
-}
-function startFloat() {
-  state.arToken++; stopAR();
-  state.mode = 'float'; state.arFound = false; state.jumped = false;
-  $('#cover').hidden = true; $('#btnCam').hidden = true;
-  $('#arContainer').hidden = true; $('#floatWorld').hidden = false;
-  $('#scanUI').hidden = false; $('#scanUI').classList.add('found');
-  showChrome(); startCamera(); startSparkles();
-  view.tilt = 52; view.rot = -8; view.zoom = 1; applyView();
-  const en = $('#floatEnter'); en.classList.remove('enter'); void en.offsetWidth; en.classList.add('enter');
-  renderFloatPins(); applyTexts();
-  setTimeout(() => { if (state.mode === 'float' && state.cardIdx < 0) autoNarrate(INTRO); }, 1300);
-}
-function stopFloat() { $('#floatWorld').hidden = true; $('#sparkles').hidden = true; stopCamera(); }
-(function bindFloatGestures() {
-  const w = $('#floatWorld'), ptrs = new Map(); let pinch = null;
-  w.addEventListener('pointerdown', e => {
-    if (e.target.closest('.bubble')) return;
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { w.setPointerCapture(e.pointerId); } catch (er) {}
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: view.zoom }; }
-  });
-  w.addEventListener('pointermove', e => {
-    const p = ptrs.get(e.pointerId); if (!p) return;
-    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (ptrs.size === 1) { view.rot += dx * .35; view.tilt = clamp(view.tilt - dy * .22, 12, 72); }
-    else if (pinch) { const [a, b] = [...ptrs.values()]; view.zoom = clamp(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, .6, 1.9); }
-    applyView();
-  });
-  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; };
-  w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
-  w.addEventListener('wheel', e => { view.zoom = clamp(view.zoom * (e.deltaY > 0 ? .93 : 1.07), .6, 1.9); applyView(); }, { passive: true });
-  window.addEventListener('deviceorientation', e => {
-    if (state.mode !== 'float' || e.gamma == null) return;
-    view.gx = clamp(e.gamma, -35, 35) * .9; view.gy = clamp((e.beta || 60) - 60, -30, 30) * .5; applyView();
-  });
-})();
-
-/* ---------------- AR 模式：MindAR 图像识别 + three.js ---------------- */
-/* 识别数据：优先用 targets.mind；没有就在手机上现场生成一次，并缓存到本机，下次秒开 */
-const TARGET_KEY = 'daomi-target-v1';
-const idb = {
-  open() { return new Promise((res, rej) => { try { const r = indexedDB.open('daomi-ar', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
-  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
-  async set(k, v) { try { const db = await this.open(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }
-};
-async function compileTarget(tok) {
-  const cached = await idb.get(TARGET_KEY);
-  if (cached) return URL.createObjectURL(new Blob([cached]));
-  const { Compiler } = await import('./vendor/mindar/mindar-image.prod.js');
-  const img = await loadImg(src('assets/map.jpg'));
-  const c = new Compiler();
-  await c.compileImageTargets([img], p => { if (tok === state.arToken) setCam('loading', 'compiling', 35 + p * .45, ' ' + Math.round(p) + '%'); });
-  const buf = await c.exportData();
-  idb.set(TARGET_KEY, buf);
-  return URL.createObjectURL(new Blob([buf]));
-}
-function setCam(kind, key, pct, suffix) {
-  state.cam = { kind, key, pct };
-  const el = $('#camState'); el.className = kind;
-  $('#camText').textContent = (UI[state.lang][key] || key) + (suffix || '');
-  $('#coverBar').parentElement.style.visibility = kind === 'loading' ? 'visible' : 'hidden';
-  if (pct != null) $('#coverBar').style.width = clamp(pct, 0, 100) + '%';
-}
-async function previewCamera() {   // 封面一打开就先亮出相机画面，同时在后台加载 AR 引擎
+/* ---------------- 相机与封面 ---------------- */
+async function previewCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nomedia');
   const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
   state.stream = st; const v = $('#camVideo'); v.srcObject = st; v.hidden = false; await v.play().catch(() => {});
 }
+async function startCamera() {
+  try { await previewCamera(); $('#bgFallback').hidden = true; }
+  catch (e) { $('#camVideo').hidden = true; $('#bgFallback').hidden = false; toast(window.isSecureContext === false ? t('https') : t('camFail')); }
+}
+function stopCamera() { if (state.stream) state.stream.getTracks().forEach(tr => tr.stop()); state.stream = null; const v = $('#camVideo'); v.srcObject = null; v.hidden = true; }
+function setCam(kind, key, pct, suffix) {
+  state.cam = { kind, key, pct };
+  $('#camState').className = kind;
+  $('#camText').textContent = t(key) + (suffix || '');
+  $('#coverBar').parentElement.style.visibility = kind === 'loading' ? 'visible' : 'hidden';
+  if (pct != null) $('#coverBar').style.width = clamp(pct, 0, 100) + '%';
+}
+function showCover() { const c = $('#cover'); c.hidden = false; c.classList.remove('leave'); }
+function hideChrome() { ['#topBar', '#spotList', '#narr', '#scanUI'].forEach(x => $(x).hidden = true); }
+function showChrome() { $('#topBar').hidden = false; $('#spotList').hidden = false; $('#narr').hidden = false; if (!narr.cur) narr.show(introSpot()); }
+function showIdleCover() {
+  state.arToken++; state.mode = null; state.jumped = false;
+  stopAR(); stopFloat(); hideChrome(); showCover();
+  $('#cover').classList.add('nocam'); $('#btnCam').hidden = false;
+  setCam('idle', 'idle'); applyTexts();
+}
+function jumpIn() {
+  state.jumped = true;
+  try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+  const j = $('#jump'); j.innerHTML = '<div class="flash"></div><div class="badge"></div>'; j.children[1].textContent = '✨ ' + t('foundJump'); j.hidden = false;
+  setTimeout(() => { j.hidden = true; j.innerHTML = ''; }, 1800);
+  const c = $('#cover'); c.classList.add('leave'); setTimeout(() => { if (state.jumped) c.hidden = true; }, 600);
+  showChrome(); $('#scanUI').hidden = false; $('#scanUI').classList.add('found'); $('#scanTip').textContent = t('found');
+}
+
+/* ---------------- 识别数据：优先用编辑器发布的 targets.mind，没有就现场生成并缓存 ---------------- */
+async function targetURL(tok) {
+  const sc = state.scene, ta = targetAsset(), th = ta.hash || hashStr(ta.src), m = sc.target.mind;
+  if (m && sc.target.mindHash === th && await exists(m)) {
+    if (m.endsWith('.b64')) { const txt = (await (await fetch(m)).text()).trim(); const bin = Uint8Array.from(atob(txt), ch => ch.charCodeAt(0)); return URL.createObjectURL(new Blob([bin])); }
+    return m;
+  }
+  const key = 'mind_' + th, cached = await idb.get(key);
+  if (cached) return URL.createObjectURL(new Blob([cached]));
+  const { Compiler } = await import('./vendor/mindar/mindar-image.prod.js');
+  const img = await loadImg(resolveSrc(ta.src)), c = new Compiler();
+  await c.compileImageTargets([img], p => { if (tok === state.arToken) setCam('loading', 'compiling', 35 + p * .45, ' ' + Math.round(p) + '%'); });
+  const buf = await c.exportData(); idb.set(key, buf);
+  return URL.createObjectURL(new Blob([buf]));
+}
 async function startAR() {
   const tok = ++state.arToken;
-  state.mode = 'ar'; state.arFound = false; state.jumped = false;
   stopAR(); stopFloat(); hideChrome(); showCover();
+  state.mode = 'ar'; state.arFound = false; state.jumped = false;
   $('#cover').classList.remove('nocam'); $('#btnCam').hidden = true;
   setCam('loading', 'camOpening', 5); $('#coverTip').textContent = t('scan');
   try {
     if (window.isSecureContext === false) throw new Error('https');
-    await previewCamera();
-    if (tok !== state.arToken) return;
+    await previewCamera(); if (tok !== state.arToken) return;
     setCam('loading', 'engine', 15);
-    const THREE = await import('three');
-    const { MindARThree } = await import('./vendor/mindar/mindar-image-three.prod.js');
-    if (tok !== state.arToken) return;
+    const { MindARThree } = await import('./vendor/mindar/mindar-image-three.prod.js'); if (tok !== state.arToken) return;
     setCam('loading', 'engine', 35);
-    const target = (await exists('targets.mind')) ? 'targets.mind' : await compileTarget(tok);
-    if (tok !== state.arToken) return;
+    const target = await targetURL(tok); if (tok !== state.arToken) return;
     setCam('loading', 'camOpening', 85);
-    stopCamera();   // 把相机交给 AR 引擎
+    stopCamera();
     const box = $('#arContainer'); box.innerHTML = ''; box.hidden = false;
-    const mindar = new MindARThree({ container: box, imageTargetSrc: target, uiLoading: 'no', uiScanning: 'no', uiError: 'no',
-      filterMinCF: 0.0001, filterBeta: 0.004, warmupTolerance: 3, missTolerance: 8 });
-    state.ar = buildARScene(THREE, mindar);
+    const mindar = new MindARThree({ container: box, imageTargetSrc: target, uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: 0.0001, filterBeta: 0.004, warmupTolerance: 3, missTolerance: 8 });
+    state.ar = buildAR(mindar);
     await mindar.start();
     if (tok !== state.arToken) { stopAR(); return; }
     setCam('ok', 'camReady', 100);
   } catch (err) {
-    console.error(err);
-    if (tok !== state.arToken) return;
+    console.error(err); if (tok !== state.arToken) return;
     stopAR(); stopCamera();
     $('#cover').classList.add('nocam'); $('#btnCam').hidden = false;
     const diag = ' 〔诊断：' + location.protocol.replace(':', '') + ' · 安全环境=' + (window.isSecureContext ? '是' : '否') + ' · 相机接口=' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '有' : '无') + ' · ' + ((err && (err.name || err.message)) || '') + '〕';
     setCam('err', err && err.message === 'https' ? 'https' : 'camFail2', null, diag);
   }
 }
-function showIdleCover() {   // 封面：显示海报缩略图 + 「打开相机扫描海报」按钮，点了才启动相机
-  state.arToken++; state.mode = null; state.jumped = false;
-  stopAR(); stopFloat(); hideChrome(); showCover();
-  $('#cover').classList.add('nocam'); $('#btnCam').hidden = false;
-  setCam('idle', 'idle'); applyTexts();
-}
-function showCover() { const c = $('#cover'); c.hidden = false; c.classList.remove('leave'); }
-function hideChrome() { ['#topBar', '#spotList', '#narr', '#scanUI'].forEach(x => $(x).hidden = true); }
-function jumpIn() {   // 扫到海报 → 闪光 + 提示 → 封面淡出，进入导览
-  state.jumped = true;
-  try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-  const j = $('#jump'); j.innerHTML = `<div class="flash"></div><div class="badge">✨ ${t('foundJump')}</div>`; j.hidden = false;
-  setTimeout(() => { j.hidden = true; j.innerHTML = ''; }, 1800);
-  const c = $('#cover'); c.classList.add('leave');
-  setTimeout(() => { if (state.jumped) c.hidden = true; }, 600);
-  showChrome(); $('#scanUI').hidden = false; $('#scanUI').classList.add('found'); $('#scanTip').textContent = t('found');
-}
-function autoNarrate(item) {   // 手机浏览器要求先触摸一次才能出声
-  markActive(item.id);
-  if (state.unlocked) narr.play(item);
-  else { narr.show(item); state.pendingNarr = item; toast(t('tapToHear'), 3200); }
-}
 function stopAR() {
   if (state.ar) { try { state.ar.dispose(); } catch (e) {} state.ar = null; }
   const box = $('#arContainer'); box.innerHTML = ''; box.hidden = true; state.arFound = false;
 }
-function buildARScene(THREE, mindar) {
+function makeMotes(group) {
+  const dc = document.createElement('canvas'); dc.width = dc.height = 64; const dg = dc.getContext('2d');
+  const gr = dg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(.35, 'rgba(255,214,90,.9)'); gr.addColorStop(1, 'rgba(255,214,90,0)');
+  dg.fillStyle = gr; dg.fillRect(0, 0, 64, 64);
+  const tx = new THREE.CanvasTexture(dc); const mat = new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const ms = Array.from({ length: 22 }, () => { const m = new THREE.Sprite(mat); const r = () => (Math.random() - .5) * .95; m.position.set(r(), r(), .06 + Math.random() * .4); m.userData.v = .04 + Math.random() * .08; m.scale.setScalar(.012 + Math.random() * .018); group.add(m); return m; });
+  return dt => ms.forEach(m => { m.position.z += m.userData.v * dt; if (m.position.z > .5) { m.position.set((Math.random() - .5) * .95, (Math.random() - .5) * .95, .06); } });
+}
+function buildAR(mindar) {
   const { renderer, scene, camera } = mindar;
   const anchor = mindar.addAnchor(0);
-  const root = new THREE.Group(); anchor.group.add(root);
-  const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-  const easeOut = x => 1 - Math.pow(1 - x, 3);
-  const tex = c => { const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return tx; };
-
-  // 1) 村庄地图：圆角白边，悬浮在海报上方
-  const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = 1024;
-  const mapMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 1 });
-  loadImg(src('assets/map.jpg')).then(img => {
-    const g = mapCanvas.getContext('2d'), R = 64;
-    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-    rr(0, 0, 1024, 1024, R); g.fillStyle = '#fffdf2'; g.fill();
-    g.save(); rr(16, 16, 992, 992, R - 14); g.clip(); g.drawImage(img, 16, 16, 992, 992); g.restore();
-    mapMat.map = tex(mapCanvas); mapMat.needsUpdate = true;
-  });
-  const mapMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), mapMat); mapMesh.position.z = .06; root.add(mapMesh);
-
-  // 2) 阴影 + 光圈
-  const sc = document.createElement('canvas'); sc.width = sc.height = 256; const sg = sc.getContext('2d');
-  const grd = sg.createRadialGradient(128, 128, 30, 128, 128, 128); grd.addColorStop(0, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
-  sg.fillStyle = grd; sg.fillRect(0, 0, 256, 256);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: tex(sc), transparent: true, depthWrite: false }));
-  shadow.position.z = .002; root.add(shadow);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(.48, .52, 96), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-  ring.position.z = .065; root.add(ring);
-
-  // 3) 地标气泡（始终朝向镜头）
-  const pins = SPOTS.map((s, i) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
-    sp.center.set(.5, 0); sp.renderOrder = 10; sp.userData.idx = i;
-    sp.position.set(s.x - .5, .5 - s.y, .08); root.add(sp);
-    const dot = new THREE.Mesh(new THREE.CircleGeometry(.014, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(s.color), transparent: true, depthWrite: false }));
-    dot.position.set(s.x - .5, .5 - s.y, .062); root.add(dot);
-    return { sp, dot, s, aspect: 1 };
-  });
-  function pinCanvas(s, active) {
-    const c = document.createElement('canvas'), g = c.getContext('2d'), F = 40, label = s.name[state.lang];
-    g.font = `800 ${F}px -apple-system,"PingFang SC","Microsoft YaHei","Hiragino Sans","Apple SD Gothic Neo",sans-serif`;
-    const tw = g.measureText(label).width, W = Math.ceil(tw + 112), H = 132; c.width = W; c.height = H;
-    g.font = `800 ${F}px -apple-system,"PingFang SC","Microsoft YaHei","Hiragino Sans","Apple SD Gothic Neo",sans-serif`;
-    const bh = 76, r = bh / 2;
-    g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
-    g.beginPath(); g.moveTo(6 + r, 6); g.lineTo(W - 6 - r, 6); g.arc(W - 6 - r, 6 + r, r, -Math.PI / 2, Math.PI / 2); g.lineTo(6 + r, 6 + bh); g.arc(6 + r, 6 + r, r, Math.PI / 2, -Math.PI / 2); g.closePath();
-    g.fillStyle = active ? s.color : '#fffaf0'; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 6; g.strokeStyle = s.color; g.stroke();
-    g.beginPath(); g.moveTo(W / 2 - 14, 6 + bh); g.lineTo(W / 2 + 14, 6 + bh); g.lineTo(W / 2, H - 4); g.closePath(); g.fillStyle = s.color; g.fill();
-    g.beginPath(); g.arc(6 + r, 6 + r, r - 9, 0, Math.PI * 2); g.fillStyle = active ? '#fff' : s.color; g.fill();
-    g.font = `${F - 8}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(s.icon, 6 + r, 8 + r);
-    g.font = `800 ${F}px -apple-system,"PingFang SC","Microsoft YaHei","Hiragino Sans","Apple SD Gothic Neo",sans-serif`; g.textAlign = 'left';
-    g.fillStyle = active ? '#fff' : '#244a2f'; g.fillText(label, 6 + bh + 4, 8 + r);
-    return c;
-  }
-  function relabel() {
-    const activeId = narr.cur && narr.cur.id;
-    pins.forEach(p => {
-      const c = pinCanvas(p.s, p.s.id === activeId);
-      if (p.sp.material.map) p.sp.material.map.dispose();
-      p.sp.material.map = tex(c); p.sp.material.needsUpdate = true; p.aspect = c.width / c.height;
-    });
-  }
-  relabel();
-
-  // 4) 漂浮金色光点
-  const dc = document.createElement('canvas'); dc.width = dc.height = 64; const dg = dc.getContext('2d');
-  const dgr = dg.createRadialGradient(32, 32, 0, 32, 32, 32); dgr.addColorStop(0, 'rgba(255,255,230,1)'); dgr.addColorStop(.35, 'rgba(255,214,90,.9)'); dgr.addColorStop(1, 'rgba(255,214,90,0)');
-  dg.fillStyle = dgr; dg.fillRect(0, 0, 64, 64);
-  const dotMat = new THREE.SpriteMaterial({ map: tex(dc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const motes = Array.from({ length: 26 }, () => {
-    const m = new THREE.Sprite(dotMat); const r = () => (Math.random() - .5) * .95;
-    m.position.set(r(), r(), .06 + Math.random() * .4); m.userData.v = .04 + Math.random() * .08; m.scale.setScalar(.012 + Math.random() * .018);
-    root.add(m); return m;
-  });
-
-  let foundAt = 0, last = performance.now();
+  const rt = createRuntime(THREE, state.scene, { mode: 'play', getLang: () => state.lang, onAction });
+  anchor.group.add(rt.root);
+  const motes = makeMotes(anchor.group);
+  let started = false, lostAt = 0, last = performance.now();
   anchor.onTargetFound = () => {
-    state.arFound = true; foundAt = performance.now();
+    state.arFound = true;
+    if (!started || performance.now() - lostAt > 3000) { rt.start(); started = true; }
     if (!state.jumped) jumpIn();
     $('#scanUI').classList.add('found'); $('#scanTip').textContent = t('found');
-    if (!state.introDone) { state.introDone = true; setTimeout(() => { if (state.cardIdx < 0 && state.mode === 'ar') autoNarrate(INTRO); }, 1300); }
+    if (!state.introDone) { state.introDone = true; setTimeout(() => { if (state.cardIdx < 0 && state.mode === 'ar') autoNarrate(introSpot(), 'intro'); }, 1300); }
   };
-  anchor.onTargetLost = () => {
-    state.arFound = false; $('#scanUI').classList.remove('found'); $('#scanTip').textContent = t('lost');
-  };
-
-  renderer.setAnimationLoop(() => {
-    const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), el = (now - foundAt) / 1000; last = now;
-    const p = clamp(el / 1.1, 0, 1);
-    root.scale.setScalar(.3 + .7 * easeOutBack(p));
-    root.rotation.z = (1 - easeOut(p)) * -.6;
-    mapMesh.position.z = .01 + .05 * easeOut(p);
-    mapMat.opacity = clamp(el / .4, 0, 1);
-    const rp = clamp((el - .2) / 1.3, 0, 1); ring.scale.setScalar(.3 + 1.2 * rp); ring.material.opacity = rp > 0 && rp < 1 ? (1 - rp) : 0;
-    const tt = now / 1000;
-    pins.forEach((pn, i) => {
-      const pp = clamp((el - .7 - i * .1) / .55, 0, 1), k = pp > 0 ? easeOutBack(pp) : 0;
-      let h = .072, w = h * pn.aspect; if (w > .3) { w = .3; h = w / pn.aspect; }
-      pn.sp.scale.set(w * k + 1e-4, h * k + 1e-4, 1);
-      pn.sp.position.z = .075 + (1 - pp) * .25 + Math.sin(tt * 2.2 + i) * .008;
-      const ds = 1 + ((tt * .8 + i * .3) % 1) * 1.6; pn.dot.scale.setScalar(pp * ds); pn.dot.material.opacity = pp * (1 - ((tt * .8 + i * .3) % 1));
-    });
-    motes.forEach(m => { m.position.z += m.userData.v * dt; if (m.position.z > .5) { m.position.z = .06; m.position.x = (Math.random() - .5) * .95; m.position.y = (Math.random() - .5) * .95; } m.material.opacity = .9; });
-    renderer.render(scene, camera);
-  });
-
-  // 点击：先判断地标气泡，再判断点在地图上哪个建筑附近
+  anchor.onTargetLost = () => { state.arFound = false; lostAt = performance.now(); $('#scanUI').classList.remove('found'); $('#scanTip').textContent = t('lost'); };
+  renderer.setAnimationLoop(() => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; rt.update(now, camera); motes(dt); renderer.render(scene, camera); });
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const onTap = e => {
     if (!state.arFound || !$('#cardLayer').hidden) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(pins.map(p => p.sp), false)[0];
-    if (hit) return openCard(hit.object.userData.idx, { x: e.clientX, y: e.clientY });
-    const mh = ray.intersectObject(mapMesh, false)[0];
-    if (mh && mh.uv) {
-      const u = mh.uv.x, v = 1 - mh.uv.y; let best = -1, bd = .085;
-      SPOTS.forEach((s, i) => { const d = Math.hypot(s.x - u, s.y - v); if (d < bd) { bd = d; best = i; } });
-      if (best >= 0) openCard(best, { x: e.clientX, y: e.clientY });
-    }
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const def = rt.pick(ray); if (def) rt.trigger(def, { x: e.clientX, y: e.clientY });
   };
   $('#arContainer').addEventListener('click', onTap);
+  rt.setActive(state.activeId);
+  return { rt, dispose() { $('#arContainer').removeEventListener('click', onTap); renderer.setAnimationLoop(null); try { mindar.stop(); } catch (e) {} try { renderer.dispose(); } catch (e) {} rt.dispose(); } };
+}
 
-  return {
-    relabel,
-    dispose() {
-      $('#arContainer').removeEventListener('click', onTap);
-      renderer.setAnimationLoop(null);
-      try { mindar.stop(); } catch (e) {}
-      try { renderer.dispose(); } catch (e) {}
+/* ---------------- 悬浮模式：同一个场景，用虚拟镜头观看（不需要海报） ---------------- */
+function buildFloat() {
+  const box = $('#floatStage'); box.innerHTML = ''; box.hidden = false;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, 0.01, 50);
+  const anchor = new THREE.Group(); anchor.rotation.x = -Math.PI / 2; scene.add(anchor);
+  const sc = document.createElement('canvas'); sc.width = sc.height = 256; const sg = sc.getContext('2d');
+  const grd = sg.createRadialGradient(128, 128, 30, 128, 128, 128); grd.addColorStop(0, 'rgba(0,0,0,.5)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = grd; sg.fillRect(0, 0, 256, 256);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+  shadow.position.z = -0.03; anchor.add(shadow);
+  const rt = createRuntime(THREE, state.scene, { mode: 'play', getLang: () => state.lang, onAction }); anchor.add(rt.root);
+  const motes = makeMotes(anchor);
+  const v = { theta: -0.12, phi: 0.9, zoom: 1, gx: 0, gy: 0, base: 2 };
+  function fit() {
+    const w = box.clientWidth || innerWidth, h = box.clientHeight || innerHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.setViewOffset(w, h, 0, h * 0.1, w, h); camera.updateProjectionMatrix();
+    v.base = Math.max(1.6, 0.7 / (Math.tan(22.5 * Math.PI / 180) * camera.aspect));
+  }
+  function place() {
+    const d = v.base * v.zoom, th = v.theta + v.gx, ph = clamp(v.phi + v.gy, 0.2, 1.4);
+    camera.position.set(d * Math.sin(ph) * Math.sin(th), d * Math.cos(ph), d * Math.sin(ph) * Math.cos(th)); camera.lookAt(0, 0, 0);
+  }
+  const ptrs = new Map(); let pinch = null, moved = false;
+  const el = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  el.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); moved = false; try { el.setPointerCapture(e.pointerId); } catch (er) {} if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: v.zoom }; } });
+  el.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) moved = true;
+    if (ptrs.size === 1 && moved) { v.theta -= dx * 0.008; v.phi = clamp(v.phi - dy * 0.006, 0.25, 1.35); }
+    else if (pinch) { const [a, b] = [...ptrs.values()]; v.zoom = clamp(pinch.z * pinch.d / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), 0.5, 1.8); }
+  });
+  const up = e => {
+    const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+    if (had && !moved && e.type === 'pointerup' && $('#cardLayer').hidden) {
+      const r = el.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+      const def = rt.pick(ray); if (def) rt.trigger(def, { x: e.clientX, y: e.clientY });
     }
   };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { v.zoom = clamp(v.zoom * (e.deltaY > 0 ? 1.07 : .93), .5, 1.8); }, { passive: true });
+  const onOri = e => { if (e.gamma == null) return; v.gx = clamp(e.gamma, -35, 35) * .006; v.gy = clamp((e.beta || 60) - 60, -30, 30) * -.004; };
+  window.addEventListener('deviceorientation', onOri); window.addEventListener('resize', fit);
+  let raf = 0, last = performance.now();
+  const loop = () => { raf = requestAnimationFrame(loop); const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; place(); rt.update(now, camera); motes(dt); renderer.render(scene, camera); };
+  fit(); rt.start(); rt.setActive(state.activeId); loop();
+  return { rt, dispose() { cancelAnimationFrame(raf); window.removeEventListener('deviceorientation', onOri); window.removeEventListener('resize', fit); rt.dispose(); renderer.dispose(); box.innerHTML = ''; box.hidden = true; } };
 }
+function startFloat() {
+  state.arToken++; stopAR(); stopFloat();
+  state.mode = 'float'; state.arFound = false; state.jumped = false;
+  $('#cover').hidden = true; $('#btnCam').hidden = true;
+  $('#scanUI').hidden = false; $('#scanUI').classList.add('found');
+  showChrome(); startCamera(); startSparkles();
+  state.fl = buildFloat(); applyTexts();
+  setTimeout(() => { if (state.mode === 'float' && state.cardIdx < 0) autoNarrate(introSpot(), 'intro'); }, 1300);
+}
+function stopFloat() { if (state.fl) { state.fl.dispose(); state.fl = null; } $('#floatStage').hidden = true; $('#sparkles').hidden = true; stopCamera(); }
 
 /* ---------------- 页面流程 ---------------- */
-function showChrome() {
-  $('#topBar').hidden = false; $('#spotList').hidden = false; $('#narr').hidden = false;
-  if (!narr.cur) narr.show(INTRO);
-}
-function goHome() {   // 返回封面
-  closeCard(); narr.stop(); state.introDone = false; markActive('');
-  showIdleCover();
-}
-async function askMotion() {
-  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
-}
+async function askMotion() { try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
+function goHome() { closeCard(true); narr.stop(); state.introDone = false; markActive(''); showIdleCover(); }
 $('#btnCam').onclick = () => startAR();
 $('#btnFloat').onclick = () => { askMotion(); startFloat(); };
-$('#btnSound').onclick = e => { e.stopPropagation(); };
 $('#btnHome').onclick = goHome;
-$('#btnMode').onclick = () => {
-  closeCard(true);
-  if (state.mode === 'ar') { askMotion(); startFloat(); } else { startAR(); }
-};
+$('#btnMode').onclick = () => { closeCard(true); if (state.mode === 'ar') { askMotion(); startFloat(); } else startAR(); };
 $('#btnPlay').onclick = e => { e.stopPropagation(); narr.toggle(); };
 $('#cardClose').onclick = e => { e.stopPropagation(); closeCard(); };
 $('#cardPrev').onclick = e => { e.stopPropagation(); stepCard(-1); };
@@ -872,16 +724,21 @@ $('#cardNext').onclick = e => { e.stopPropagation(); stepCard(1); };
 $('#cardLayer').addEventListener('click', e => { if (e.target.id === 'cardLayer' || e.target.id === 'cardStage') closeCard(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) narr.stop(); });
 
-// 预加载卡片图片，点击时秒开
-SPOTS.forEach(s => { if (s.img) { const im = new Image(); im.src = src(s.img); } });
-$('#coverThumb').src = src('assets/map.jpg'); $('#scanThumb').src = src('assets/map.jpg'); $('#floatMapImg').src = src('assets/map.jpg');
-applyTexts(); prefetchAudio();
-
-// 调试/预览：网址加 ?mode=float 直接进入悬浮模式
-const qs = new URLSearchParams(location.search);
-if (qs.get('lang') && UI[qs.get('lang')]) setLang(qs.get('lang'));
-if (qs.get('mode') === 'float') startFloat(); else showIdleCover();   // 封面等用户点按钮再打开相机（手机浏览器更稳）
-window.__guide = { startFloat, openCard, setLang, state };
+async function loadScene() {
+  if (qs.get('scene') === 'draft') { const d = await idb.get('draft'); if (d) { $('#draftBadge').hidden = false; return normalizeScene(d); } }
+  try { const r = await fetch('scene.json?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) return normalizeScene(await r.json()); } catch (e) {}
+  return normalizeScene({});
+}
+(async function boot() {
+  applyTexts(); showIdleCover();
+  state.scene = await loadScene();
+  const ta = targetAsset(); const tsrc = ta ? resolveSrc(ta.src) : '';
+  $('#coverThumb').src = tsrc; $('#scanThumb').src = tsrc;
+  Object.values(state.scene.assets).forEach(a => { const im = new Image(); im.src = resolveSrc(a.src); });
+  applyTexts();
+  if (qs.get('mode') === 'float') startFloat();
+})();
+window.__guide = { state, startFloat, startAR, setLang };
 </script>
 </body>
 </html>

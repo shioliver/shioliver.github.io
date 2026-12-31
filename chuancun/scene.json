@@ -1,0 +1,609 @@
+{
+ "version": 1,
+ "settings": {
+  "name": "川村 AR 导览",
+  "printWidth": 0.6
+ },
+ "assets": {
+  "map": {
+   "name": "村庄地图（识别图）",
+   "src": "assets/map.jpg",
+   "w": 768,
+   "h": 768,
+   "hash": "map-v1"
+  },
+  "card_cunjie": {
+   "name": "卡片·村街",
+   "src": "assets/cards/shangyejie.webp",
+   "w": 1152,
+   "h": 768,
+   "hash": "c1"
+  },
+  "card_fuwu": {
+   "name": "卡片·村民服务中心",
+   "src": "assets/cards/shiminzhongxin.webp",
+   "w": 768,
+   "h": 777,
+   "hash": "c2"
+  },
+  "card_cunshiguan": {
+   "name": "卡片·村史馆",
+   "src": "assets/cards/zhanlanguan.webp",
+   "w": 768,
+   "h": 811,
+   "hash": "c3"
+  },
+  "card_binhe": {
+   "name": "卡片·滨河公园",
+   "src": "assets/cards/binhegongyuan.webp",
+   "w": 768,
+   "h": 780,
+   "hash": "c4"
+  },
+  "card_guangchang": {
+   "name": "卡片·村民广场",
+   "src": "assets/cards/chengshiguangchang.webp",
+   "w": 768,
+   "h": 816,
+   "hash": "c5"
+  }
+ },
+ "target": {
+  "asset": "map",
+  "mind": "",
+  "mindHash": ""
+ },
+ "narration": {
+  "intro": "intro",
+  "spots": [
+   {
+    "id": "intro",
+    "icon": "🏛️",
+    "color": "#c9822e",
+    "name": {
+     "zh": "村口 · 清代牌坊",
+     "en": "Village Entrance",
+     "fr": "Entrée du village",
+     "pt": "Entrada da aldeia",
+     "ar": "مدخل القرية"
+    },
+    "text": {
+     "zh": "欢迎来到川村！村口这座清代牌坊，是当年为表彰一位为国为民立功的村民而建的。如今，它代表着川村一直传承的价值观。现在的川村，已经是全国乡村旅游示范村。点一点地图上的地标，听我们慢慢讲。",
+     "en": "Welcome to Chuancun! This Qing Dynasty archway at the village entrance once honored a villager who served the country and its people. Today it stands for the values the village still lives by. Chuancun is now a national model village for rural tourism. Tap a landmark on the map to hear more.",
+     "fr": "Bienvenue à Chuancun ! Cet arc de la dynastie Qing, à l’entrée du village, rendait hommage à un villageois qui avait servi son pays et son peuple. Aujourd’hui, il incarne les valeurs que le village fait toujours vivre. Chuancun est désormais un village modèle national du tourisme rural. Touchez un lieu sur la carte pour en savoir plus.",
+     "pt": "Bem-vindos a Chuancun! Este arco da Dinastia Qing, à entrada da aldeia, homenageava um aldeão que serviu o país e o povo. Hoje, representa os valores que a aldeia continua a viver. Chuancun é agora uma aldeia-modelo nacional de turismo rural. Toque num local do mapa para saber mais.",
+     "ar": "أهلاً بكم في قرية تشوانتسون! هذا القوس التذكاري من عهد أسرة تشينغ عند مدخل القرية أُقيم تكريماً لأحد أبنائها الذي خدم وطنه وشعبه. واليوم يرمز إلى القيم التي ما زالت القرية تعيش بها. أصبحت تشوانتسون الآن قرية نموذجية وطنية للسياحة الريفية. اضغطوا على أي معلم في الخريطة لمعرفة المزيد."
+    }
+   },
+   {
+    "id": "cunshiguan",
+    "icon": "📜",
+    "color": "#8a62c9",
+    "name": {
+     "zh": "村史馆",
+     "en": "Village Museum",
+     "fr": "Musée du village",
+     "pt": "Museu da aldeia",
+     "ar": "متحف تاريخ القرية"
+    },
+    "text": {
+     "zh": "这里是川村村史馆，记录着川村的几个转折点。1978年，村民率先尝试家庭联产承包，没过多久，川村就成了远近闻名的“万元村”。",
+     "en": "This is the Village Museum, where you can see Chuancun’s turning points. In 1978, villagers were among the first to try household contracts, and soon Chuancun became a “10,000-yuan village.”",
+     "fr": "Voici le musée du village, qui retrace les grands tournants de Chuancun. En 1978, les villageois ont été parmi les premiers à essayer les contrats agricoles familiaux, et Chuancun est vite devenu un « village à 10 000 yuans ».",
+     "pt": "Este é o museu da aldeia, onde se veem os momentos decisivos de Chuancun. Em 1978, os aldeões foram dos primeiros a experimentar os contratos agrícolas familiares, e Chuancun tornou-se depressa uma “aldeia dos 10 mil yuans”.",
+     "ar": "هذا متحف تاريخ القرية، وفيه نرى المحطات الفاصلة في مسيرة تشوانتسون. في عام 1978 كان أهل القرية من أوائل من جرّبوا نظام التعاقد الأسري، وسرعان ما أصبحت تشوانتسون «قرية العشرة آلاف يوان»."
+    }
+   },
+   {
+    "id": "guangchang",
+    "icon": "⛲",
+    "color": "#d9534f",
+    "name": {
+     "zh": "村民广场",
+     "en": "Village Square",
+     "fr": "Place du village",
+     "pt": "Praça da aldeia",
+     "ar": "ساحة القرية"
+    },
+    "text": {
+     "zh": "这里是村民广场，也是川村的“公共客厅”。如今，川村学习运用“千万工程”经验，成了一个宜居宜业的和美乡村。周末，村民和游客都爱来这里休闲、看演出。",
+     "en": "This is the Village Square, Chuancun’s living room. Learning from the Green Rural Revival Program, Chuancun has become a village that is good to live and work in. On weekends, villagers and visitors gather here to relax and enjoy performances.",
+     "fr": "Voici la place du village, le salon de Chuancun. En s’inspirant du programme de revitalisation rurale verte, Chuancun est devenu un village où il fait bon vivre et travailler. Le week-end, habitants et visiteurs s’y retrouvent pour se détendre et assister à des spectacles.",
+     "pt": "Esta é a praça da aldeia, a sala de estar de Chuancun. Inspirando-se no Programa de Revitalização Rural Verde, Chuancun tornou-se uma aldeia boa para viver e trabalhar. Aos fins de semana, moradores e visitantes reúnem-se aqui para descansar e ver espetáculos.",
+     "ar": "هذه ساحة القرية، وهي بمثابة غرفة الجلوس لأهل تشوانتسون. وبالاستفادة من تجربة برنامج النهضة الريفية الخضراء، أصبحت تشوانتسون قرية طيبة للعيش والعمل. وفي عطلة نهاية الأسبوع يجتمع فيها الأهالي والزوار للاستراحة ومشاهدة العروض."
+    }
+   },
+   {
+    "id": "minsu",
+    "icon": "🏡",
+    "color": "#e0793a",
+    "name": {
+     "zh": "民宿",
+     "en": "Homestays",
+     "fr": "Maisons d’hôtes",
+     "pt": "Casas de hóspedes",
+     "ar": "بيوت الضيافة"
+    },
+    "text": {
+     "zh": "这一片是川村的民宿。老房子改造以后，游客可以住下来，吃农家饭，体验地道的乡村生活。",
+     "en": "These are Chuancun’s homestays. Old houses have been renovated, so visitors can stay overnight, enjoy farm meals and experience real village life.",
+     "fr": "Voici les maisons d’hôtes de Chuancun. Les vieilles maisons ont été rénovées : les visiteurs peuvent y dormir, goûter la cuisine fermière et vivre la vraie vie du village.",
+     "pt": "Estas são as casas de hóspedes de Chuancun. As casas antigas foram renovadas para os visitantes poderem dormir aqui, provar comida caseira e viver a verdadeira vida da aldeia.",
+     "ar": "هذه بيوت الضيافة في تشوانتسون. جرى تجديد البيوت القديمة ليتمكن الزوار من المبيت فيها وتذوق الطعام الريفي وعيش الحياة القروية الأصيلة."
+    },
+    "tag": "老房子改造的特色民宿，住下来体验乡村生活。"
+   },
+   {
+    "id": "cunjie",
+    "icon": "🏮",
+    "color": "#d98a2b",
+    "name": {
+     "zh": "村街",
+     "en": "Village Street",
+     "fr": "Rue du village",
+     "pt": "Rua da aldeia",
+     "ar": "شارع القرية"
+    },
+    "text": {
+     "zh": "这条村街是游客最爱逛的地方。老手艺、特色小吃和茶饮店都在这里，乡村旅游让这条老街重新热闹了起来。",
+     "en": "This village street is a favorite with visitors. Local crafts, snacks and tea shops line the way, and rural tourism has brought the old street back to life.",
+     "fr": "Cette rue est la préférée des visiteurs. Artisanat local, en-cas et salons de thé la bordent, et le tourisme rural a redonné vie à la vieille rue.",
+     "pt": "Esta rua é a preferida dos visitantes. Artesanato local, petiscos e casas de chá enchem o caminho, e o turismo rural devolveu a vida à velha rua.",
+     "ar": "هذا شارع القرية، وهو المكان المفضل لدى الزوار. تصطف على جانبيه الحرف المحلية والمأكولات الخفيفة ومحلات الشاي، وقد أعادت السياحة الريفية الحياة إلى هذا الشارع القديم."
+    }
+   },
+   {
+    "id": "fuwuzhongxin",
+    "icon": "🤝",
+    "color": "#3f8fbf",
+    "name": {
+     "zh": "村民服务中心",
+     "en": "Villagers’ Service Center",
+     "fr": "Centre de services",
+     "pt": "Centro de serviços",
+     "ar": "مركز خدمة الأهالي"
+    },
+    "text": {
+     "zh": "这是村民服务中心。社保、医保和日常事务都能在这里一站办理，还有无障碍通道，村民办事不用跑远路。",
+     "en": "This is the Villagers’ Service Center. Social insurance, medical insurance and daily paperwork are all handled here in one stop, with barrier-free access for everyone.",
+     "fr": "Voici le centre de services aux villageois. Assurance sociale, assurance maladie et démarches courantes s’y font en un seul endroit, avec un accès sans obstacles pour tous.",
+     "pt": "Este é o centro de serviços aos aldeões. Segurança social, seguro de saúde e tarefas do dia a dia tratam-se aqui num só lugar, com acesso sem barreiras para todos.",
+     "ar": "هذا مركز خدمة أهالي القرية. هنا تُنجز معاملات الضمان الاجتماعي والتأمين الصحي والشؤون اليومية في مكان واحد، مع ممرات ميسّرة للجميع."
+    }
+   },
+   {
+    "id": "binhe",
+    "icon": "🦆",
+    "color": "#2fa3a0",
+    "name": {
+     "zh": "滨河公园",
+     "en": "Riverside Park",
+     "fr": "Parc de la rivière",
+     "pt": "Parque ribeirinho",
+     "ar": "حديقة ضفة النهر"
+    },
+    "text": {
+     "zh": "这里是滨河公园。小河从田边流过，沿着木栈道和骑行道，可以散步、骑车、看白鹭，这就是川村的好生态。",
+     "en": "This is Riverside Park. A stream runs past the fields. Walk the boardwalk, ride the bike path and watch the egrets. This is Chuancun’s green side.",
+     "fr": "Voici le parc de la rivière. Un ruisseau longe les champs. Promenez-vous sur le ponton, roulez sur la piste cyclable et observez les aigrettes : c’est le visage vert de Chuancun.",
+     "pt": "Este é o parque ribeirinho. Um riacho corre junto aos campos. Passeie no passadiço, ande na ciclovia e observe as garças: é o lado verde de Chuancun.",
+     "ar": "هذه حديقة ضفة النهر. يجري جدول صغير بمحاذاة الحقول، ويمكنكم التنزه على الممشى الخشبي وركوب الدراجات ومشاهدة طيور البلشون. هذا هو الوجه الأخضر لتشوانتسون."
+    }
+   },
+   {
+    "id": "yangguang",
+    "icon": "🌸",
+    "color": "#e46a9a",
+    "name": {
+     "zh": "阳光公园",
+     "en": "Sunshine Park",
+     "fr": "Parc du Soleil",
+     "pt": "Parque do Sol",
+     "ar": "حديقة الشمس"
+    },
+    "text": {
+     "zh": "这里是阳光公园，凉亭四周开满樱花，是村民晨练、散步的好地方。",
+     "en": "This is Sunshine Park. Cherry blossoms surround the pavilion, and villagers come here for morning walks and exercise.",
+     "fr": "Voici le parc du Soleil. Des cerisiers en fleurs entourent le pavillon, et les villageois viennent s’y promener et faire de l’exercice le matin.",
+     "pt": "Este é o Parque do Sol. Cerejeiras em flor rodeiam o pavilhão, e os aldeões vêm aqui caminhar e fazer exercício de manhã.",
+     "ar": "هذه حديقة الشمس. تحيط أزهار الكرز بالجناح، ويأتي إليها الأهالي صباحاً للمشي وممارسة الرياضة."
+    },
+    "tag": "樱花环绕的凉亭，村民晨练散步的好去处。"
+   },
+   {
+    "id": "tushuguan",
+    "icon": "📖",
+    "color": "#5a7bd6",
+    "name": {
+     "zh": "图书馆",
+     "en": "Village Library",
+     "fr": "Bibliothèque",
+     "pt": "Biblioteca",
+     "ar": "مكتبة القرية"
+    },
+    "text": {
+     "zh": "这是村里的图书馆，屋顶上那本打开的书就是它的标志。大人来这里学技术，孩子来这里看绘本。",
+     "en": "This is the village library. Look for the open book on its roof. Adults come here to learn new skills, and children come to read picture books.",
+     "fr": "Voici la bibliothèque du village, reconnaissable au livre ouvert sur son toit. Les adultes y apprennent de nouvelles techniques, les enfants y lisent des albums.",
+     "pt": "Esta é a biblioteca da aldeia, com um livro aberto no telhado. Os adultos vêm aprender novas técnicas e as crianças vêm ler livros ilustrados.",
+     "ar": "هذه مكتبة القرية، وعلامتها الكتاب المفتوح على سطحها. يأتي إليها الكبار لتعلّم مهارات جديدة، ويأتي الصغار لقراءة القصص المصوّرة."
+    },
+    "tag": "村里的读书角，大人学技术，孩子看绘本。"
+   }
+  ]
+ },
+ "objects": [
+  {
+   "id": "map",
+   "name": "村庄地图",
+   "type": "image",
+   "asset": "map",
+   "position": [
+    0,
+    0,
+    0.05
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1.02,
+    1.02,
+    1.02
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": false,
+   "list": false,
+   "anim": {
+    "enter": "spin",
+    "delay": 0,
+    "duration": 1.1,
+    "loop": "none",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "none"
+   }
+  },
+  {
+   "id": "lb_cunshiguan",
+   "name": "村史馆 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    -0.005,
+    -0.186,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 0.8,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "card_cunshiguan",
+    "spot": "cunshiguan",
+    "targets": [],
+    "url": ""
+   }
+  },
+  {
+   "id": "lb_guangchang",
+   "name": "村民广场 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    0.167,
+    -0.129,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 0.9,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "card_guangchang",
+    "spot": "guangchang",
+    "targets": [],
+    "url": ""
+   }
+  },
+  {
+   "id": "lb_minsu",
+   "name": "民宿 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    0.155,
+    0.365,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 1.0,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "",
+    "spot": "minsu",
+    "targets": [],
+    "url": ""
+   }
+  },
+  {
+   "id": "lb_cunjie",
+   "name": "村街 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    -0.203,
+    0.11,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 1.1,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "card_cunjie",
+    "spot": "cunjie",
+    "targets": [],
+    "url": ""
+   }
+  },
+  {
+   "id": "lb_fuwuzhongxin",
+   "name": "村民服务中心 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    -0.168,
+    -0.147,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 1.2,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "card_fuwu",
+    "spot": "fuwuzhongxin",
+    "targets": [],
+    "url": ""
+   }
+  },
+  {
+   "id": "lb_binhe",
+   "name": "滨河公园 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    -0.031,
+    -0.344,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 1.3,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "card_binhe",
+    "spot": "binhe",
+    "targets": [],
+    "url": ""
+   }
+  },
+  {
+   "id": "lb_yangguang",
+   "name": "阳光公园 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    -0.07,
+    0.37,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 1.4,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "",
+    "spot": "yangguang",
+    "targets": [],
+    "url": ""
+   }
+  },
+  {
+   "id": "lb_tushuguan",
+   "name": "图书馆 标签",
+   "type": "label",
+   "text": {},
+   "icon": "",
+   "color": "",
+   "position": [
+    0.266,
+    0.04,
+    0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "opacity": 1,
+   "visible": true,
+   "billboard": true,
+   "list": true,
+   "anim": {
+    "enter": "pop",
+    "delay": 1.5,
+    "duration": 0.55,
+    "loop": "bob",
+    "speed": 1,
+    "amp": 1
+   },
+   "click": {
+    "action": "card",
+    "card": "",
+    "spot": "tushuguan",
+    "targets": [],
+    "url": ""
+   }
+  }
+ ]
+}
