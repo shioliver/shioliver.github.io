@@ -604,8 +604,8 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     const i = card ? cardDefs.findIndex((d) => d.id === card.def.id) : -1;
     openCard(cardDefs[(Math.max(0, i) + dir + cardDefs.length) % cardDefs.length], { x: dir > 0 ? window.innerWidth - 30 : 30, y: window.innerHeight * 0.4 });
   };
-  const scanTip = isFace && phase === 'ar' ? (found ? t('faceFound') : t('faceLost')) : phase === 'space' ? (placed ? t('placed') : t('placeHint')) : phase === 'float' ? t('drag') : found ? t('found') : t('lost');
   const isFace = scene.settings.track === 'face' && !collection;
+  const scanTip = isFace && phase === 'ar' ? (found ? t('faceFound') : t('faceLost')) : phase === 'space' ? (placed ? t('placed') : t('placeHint')) : phase === 'float' ? t('drag') : found ? t('found') : t('lost');
   const canSpace = spaceOk && scene.settings.space && !isFace;
 
   return (
