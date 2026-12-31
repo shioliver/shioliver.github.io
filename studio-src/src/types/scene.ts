@@ -7,7 +7,8 @@ export type Vec3 = [number, number, number];
 export type EnterType = 'none' | 'fade' | 'pop' | 'rise' | 'drop' | 'spin' | 'unfold';
 export type LoopType = 'none' | 'bob' | 'spin' | 'pulse' | 'sway';
 export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link' | 'sound';
-export type ObjectType = 'image' | 'label' | 'model' | 'video' | 'gif';
+export type ObjectType = 'image' | 'label' | 'model' | 'video' | 'gif' | 'effect';
+export type EffectPreset = 'snow' | 'petals' | 'sparkle' | 'confetti' | 'fireworks' | 'ring' | 'beam';
 /** 素材类型：图片 / 3D 模型（GLB）/ 视频 / GIF 动图 / 音频 */
 export type AssetKind = 'image' | 'model' | 'video' | 'gif' | 'audio';
 
@@ -71,10 +72,23 @@ export interface SceneObject {
   click: ObjectClick;
   /** 视频 / 模型的播放设置 */
   media: ObjectMedia;
+  /** 特效参数（type = effect 时使用） */
+  fx: EffectParams;
   /** 关键帧（第 0 秒 = 物体本身的位置），按时间排序 */
   keyframes: Keyframe[];
   /** 关键帧播完后循环 */
   kfLoop: boolean;
+}
+
+export interface EffectParams {
+  preset: EffectPreset;
+  color: string;
+  /** 粒子数量 10~400 */
+  count: number;
+  /** 粒子大小倍数 */
+  size: number;
+  /** 速度倍数 */
+  speed: number;
 }
 
 export interface ObjectMedia {

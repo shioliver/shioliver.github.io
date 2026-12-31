@@ -310,7 +310,7 @@ export function LayersCard() {
             className={cn('flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-xs transition', o.id === selectedId ? 'bg-accent font-semibold text-accent-foreground' : 'hover:bg-muted')}
           >
             <span className="w-4 text-center text-[10px] text-muted-foreground tabular-nums">{i + 1}</span>
-            {o.type === 'label' ? <Tag className="size-3.5 shrink-0" /> : o.type === 'model' ? <Box className="size-3.5 shrink-0" /> : o.type === 'video' ? <Film className="size-3.5 shrink-0" /> : o.type === 'gif' ? <Sparkles className="size-3.5 shrink-0" /> : <ImageIcon className="size-3.5 shrink-0" />}
+            {o.type === 'label' ? <Tag className="size-3.5 shrink-0" /> : o.type === 'model' ? <Box className="size-3.5 shrink-0" /> : o.type === 'video' ? <Film className="size-3.5 shrink-0" /> : o.type === 'gif' ? <Sparkles className="size-3.5 shrink-0" /> : o.type === 'effect' ? <Wand className="size-3.5 shrink-0" /> : <ImageIcon className="size-3.5 shrink-0" />}
             {editing === o.id ? (
               <input
                 autoFocus

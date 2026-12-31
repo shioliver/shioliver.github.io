@@ -16,7 +16,8 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
   const anim = (o.anim ?? {}) as Loose;
   const click = (o.click ?? {}) as Loose;
   const media = (o.media ?? {}) as Loose;
-  const TYPES = ['image', 'label', 'model', 'video', 'gif'];
+  const fx = (o.fx ?? {}) as Loose;
+  const TYPES = ['image', 'label', 'model', 'video', 'gif', 'effect'];
   return {
     id: String(o.id || newId()),
     name: String(o.name || '物体'),
@@ -55,11 +56,19 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
       similarity: num(media.similarity, 0.35),
       modelAnim: media.modelAnim !== false,
     },
+    fx: {
+      preset: (FX_PRESETS.includes(String(fx.preset)) ? fx.preset : 'sparkle') as SceneObject['fx']['preset'],
+      color: typeof fx.color === 'string' && /^#[0-9a-f]{6}$/i.test(fx.color) ? fx.color : '#ffd54a',
+      count: Math.max(10, Math.min(400, Math.round(num(fx.count, 120)))),
+      size: Math.max(0.2, Math.min(5, num(fx.size, 1))),
+      speed: Math.max(0.1, Math.min(5, num(fx.speed, 1))),
+    },
     keyframes: normalizeKeyframes(o.keyframes),
     kfLoop: o.kfLoop !== false,
   };
 }
 
+const FX_PRESETS = ['snow', 'petals', 'sparkle', 'confetti', 'fireworks', 'ring', 'beam'];
 export function normalizeKeyframes(v: unknown): Keyframe[] {
   if (!Array.isArray(v)) return [];
   return (v as Loose[])

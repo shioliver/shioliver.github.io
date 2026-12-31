@@ -3,7 +3,7 @@ import type { LangKey, Scene, SceneObject, Vec3 } from '@/types/scene';
 import { LANG_KEYS } from '@/types/scene';
 import { normalizeObject, newId } from '@/features/scene/normalize';
 import { findSpot } from '@/features/scene/runtime';
-import { LANG_NAMES } from '@/features/scene/constants';
+import { EFFECT_LABELS, LANG_NAMES } from '@/features/scene/constants';
 import { chat, type ChatMessage, type ContentPart } from './llm';
 import type { ModelConfig } from './modelStore';
 import { EDIT_SYSTEM, EDIT_TOOLS } from './prompts';
@@ -17,6 +17,7 @@ const ENTERS = ['none', 'fade', 'pop', 'rise', 'drop', 'spin', 'unfold'];
 const LOOPS = ['none', 'bob', 'spin', 'pulse', 'sway'];
 const ACTIONS = ['none', 'card', 'narrate', 'show', 'hide', 'toggle', 'link', 'sound'];
 const HEX = /^#[0-9a-f]{6}$/i;
+const FX = ['snow', 'petals', 'sparkle', 'confetti', 'fireworks', 'ring', 'beam'];
 
 function findObj(scene: Scene, ref: unknown): SceneObject | undefined {
   const r = String(ref || '').trim();
@@ -70,6 +71,11 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     if (typeof a.videoMuted === 'boolean') o.media.muted = a.videoMuted;
     if (typeof a.chroma === 'string') o.media.chroma = HEX.test(a.chroma) ? a.chroma : '';
     if (typeof a.modelAnim === 'boolean') o.media.modelAnim = a.modelAnim;
+    if (str(a.effectPreset) && FX.includes(a.effectPreset as string)) o.fx.preset = a.effectPreset as SceneObject['fx']['preset'];
+    if (str(a.effectColor) && HEX.test(a.effectColor as string)) o.fx.color = a.effectColor as string;
+    if (num(a.effectCount) !== undefined) o.fx.count = Math.max(10, Math.min(400, Math.round(num(a.effectCount) as number)));
+    if (num(a.effectSize) !== undefined) o.fx.size = Math.max(0.2, Math.min(4, num(a.effectSize) as number));
+    if (num(a.effectSpeed) !== undefined) o.fx.speed = Math.max(0.1, Math.min(4, num(a.effectSpeed) as number));
     return `已修改「${o.name}」`;
   }
   if (name === 'add_label') {
@@ -137,6 +143,18 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     scene.objects.push(o);
     return `已放入${kind === 'model' ? '模型' : kind === 'video' ? '视频' : kind === 'gif' ? '动图' : '图片'}「${asset.name}」（${o.id}）`;
   }
+  if (name === 'add_effect') {
+    const preset = (FX.includes(String(a.preset)) ? a.preset : 'sparkle') as SceneObject['fx']['preset'];
+    const s = Math.max(0.1, Math.min(2, num(a.scale) ?? (preset === 'ring' || preset === 'beam' ? 0.5 : 1)));
+    const [x, y] = uvToPos(scene, num(a.u) ?? 0.5, num(a.v) ?? 0.5);
+    const o = normalizeObject({
+      id: newId('fx'), name: EFFECT_LABELS[preset], type: 'effect', position: [x, y, 0], rotation: [0, 0, 0], scale: [s, s, s], list: false,
+      fx: { preset, color: str(a.color) && HEX.test(a.color as string) ? a.color : undefined, count: num(a.count) },
+      anim: { enter: 'fade', delay: 0.2, duration: 0.8, loop: 'none', speed: 1, amp: 1 }, click: { action: 'none' },
+    });
+    scene.objects.push(o);
+    return `已添加特效「${EFFECT_LABELS[preset]}」（${o.id}）`;
+  }
   if (name === 'set_keyframes') {
     const o = findObj(scene, a.object);
     if (!o) return `没有找到物体「${String(a.object)}」`;
@@ -186,7 +204,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
 }
 
 export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; steps?: string[]; error?: boolean }
-const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐' };
+const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', add_effect: '添加特效' };
 
 export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string, onStep?: (s: string) => void) {
   const work: Scene = JSON.parse(JSON.stringify(scene));

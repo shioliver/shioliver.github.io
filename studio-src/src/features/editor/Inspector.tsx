@@ -4,7 +4,7 @@ import { Copy, Download, FileUp, MousePointerClick, Play, RotateCcw, Trash2, Vol
 import { selectedObject, useEditorStore } from '@/stores/editor';
 import { findSpot, objectLabel } from '@/features/scene/runtime';
 import { normalizeScene } from '@/features/scene/normalize';
-import { ACTION_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, OBJECT_TYPE_LABELS, TTS_TAGS } from '@/features/scene/constants';
+import { ACTION_LABELS, EFFECT_ICONS, EFFECT_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, OBJECT_TYPE_LABELS, TTS_TAGS } from '@/features/scene/constants';
 import { KeyframeEditor } from './KeyframeEditor';
 import { ExperienceSettings } from './ExperienceSettings';
 import { LANG_KEYS, type ActionType, type EnterType, type LoopType, type SceneObject, type Vec3 } from '@/types/scene';
@@ -50,8 +50,8 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
   const L = objectLabel(scene, d, lang);
   const asset = scene.assets[d.asset];
   const card = scene.assets[d.click.card];
-  const asp = d.type === 'label' ? 0.32 : d.type === 'model' ? 1 : asset && asset.w ? asset.h / asset.w : 1;
-  const wantKind = d.type === 'label' ? null : d.type;
+  const asp = d.type === 'label' ? 0.32 : d.type === 'model' || d.type === 'effect' ? 1 : asset && asset.w ? asset.h / asset.w : 1;
+  const wantKind = d.type === 'label' || d.type === 'effect' ? null : d.type;
   const kindAssets = Object.values(scene.assets).filter((a) => (a.kind || 'image') === wantKind);
   const audioAssets = Object.values(scene.assets).filter((a) => a.kind === 'audio');
   const imageAssets = Object.values(scene.assets).filter((a) => !a.kind || a.kind === 'image' || a.kind === 'gif');
@@ -77,7 +77,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
   return (
     <>
       <Header
-        icon={d.type === 'label' ? L.icon : d.type === 'model' ? '🧊' : d.type === 'video' ? '🎬' : d.type === 'gif' ? '✨' : '🖼️'}
+        icon={d.type === 'label' ? L.icon : d.type === 'effect' ? EFFECT_ICONS[d.fx.preset] : d.type === 'model' ? '🧊' : d.type === 'video' ? '🎬' : d.type === 'gif' ? '✨' : '🖼️'}
         title={d.name}
         sub={`上次保存：${fmtTime(savedAt)}`}
         badge={<Badge variant="muted">{OBJECT_TYPE_LABELS[d.type]}</Badge>}
@@ -225,7 +225,29 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
           <TabsContent value="basic">
             <Section title="基本">
               <Row label="名称"><Input value={d.name} onChange={(e) => patch({ name: e.target.value }, false)} onBlur={commit} /></Row>
-              {d.type !== 'label' ? (
+              {d.type === 'effect' ? (
+                <>
+                  <Row label="效果">
+                    <NativeSelect value={d.fx.preset} onChange={(e) => patch({ fx: { ...d.fx, preset: e.target.value as SceneObject['fx']['preset'] } })}>
+                      {Object.entries(EFFECT_LABELS).map(([k, v]) => <option key={k} value={k}>{EFFECT_ICONS[k as keyof typeof EFFECT_ICONS]} {v}</option>)}
+                    </NativeSelect>
+                  </Row>
+                  <Row label="颜色">
+                    <input type="color" value={d.fx.color} className="h-9 w-12 rounded-lg border" onChange={(e) => patch({ fx: { ...d.fx, color: e.target.value } })} />
+                    <span className="text-xs text-muted-foreground">{d.fx.preset === 'confetti' ? '彩带固定为多彩' : d.fx.color}</span>
+                  </Row>
+                  <Row label={`数量 ${d.fx.count}`}>
+                    <Slider value={[d.fx.count]} min={10} max={400} step={10} onValueChange={([v]) => patch({ fx: { ...d.fx, count: v } }, false)} onValueCommit={commit} />
+                  </Row>
+                  <Row label={`大小 ${d.fx.size.toFixed(1)}`}>
+                    <Slider value={[d.fx.size]} min={0.2} max={4} step={0.1} onValueChange={([v]) => patch({ fx: { ...d.fx, size: v } }, false)} onValueCommit={commit} />
+                  </Row>
+                  <Row label={`速度 ${d.fx.speed.toFixed(1)}`}>
+                    <Slider value={[d.fx.speed]} min={0.1} max={4} step={0.1} onValueChange={([v]) => patch({ fx: { ...d.fx, speed: v } }, false)} onValueCommit={commit} />
+                  </Row>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">虚线框只在编辑器里显示，方便选中；手机上只看到特效本身。用「变换」里的缩放调整特效范围。</p>
+                </>
+              ) : d.type !== 'label' ? (
                 <>
                   <Row label={OBJECT_TYPE_LABELS[d.type]}>
                     <NativeSelect value={d.asset} onChange={(e) => patch({ asset: e.target.value })}>

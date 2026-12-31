@@ -1,13 +1,15 @@
 /* 编辑器顶部的「添加」工具栏：常用素材一键加入场景（对标 Kivicube 顶部工具条） */
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Box, Clapperboard, FolderUp, Image as ImageIcon, Loader2, Mic, Music, Sparkles, Type, Wand } from 'lucide-react';
+import { Box, Clapperboard, Flame, FolderUp, Image as ImageIcon, Loader2, Mic, Music, Sparkles, Type, Wand } from 'lucide-react';
 import { useEditorStore } from '@/stores/editor';
 import { useUploadAsset } from '@/hooks/api';
 import { errMsg } from '@/lib/utils';
 import { MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
 import { Tip } from '@/components/ui/tooltip';
-import { addAssetObject, addLabelObject } from './actions';
+import { addAssetObject, addEffectObject, addLabelObject } from './actions';
+import { EFFECT_ICONS, EFFECT_LABELS } from '@/features/scene/constants';
+import type { EffectPreset } from '@/types/scene';
 import { AiImageDialog } from './AiImageDialog';
 import { Ai3dDialog } from './Ai3dDialog';
 
@@ -29,6 +31,7 @@ export function AddToolbar() {
   const [busy, setBusy] = useState(false);
   const [aiImg, setAiImg] = useState(false);
   const [ai3d, setAi3d] = useState(false);
+  const [fxMenu, setFxMenu] = useState(false);
 
   function pick(k: Kind) {
     setKind(k);
@@ -70,6 +73,7 @@ export function AddToolbar() {
     { label: '音乐', tip: '添加音乐，默认设为背景音乐', icon: Music, run: () => pick('audio') },
     { label: '文字', tip: '添加文字标签', icon: Type, run: () => addLabelObject('') },
     { label: '讲解', tip: '新建一段五语讲解', icon: Mic, run: addNarration },
+    { label: '特效', tip: '粒子与光效：雪花、花瓣、星光、彩带、烟花、光圈、光柱', icon: Flame, run: () => setFxMenu((v) => !v) },
     { label: 'AI 图片', tip: '用一句话生成图片素材', icon: Wand, run: () => setAiImg(true), ai: true },
     { label: 'AI 3D', tip: '用一句话生成 3D 模型', icon: Box, run: () => setAi3d(true), ai: true },
   ];
@@ -93,6 +97,18 @@ export function AddToolbar() {
           </div>
         ))}
       </div>
+      {fxMenu ? (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setFxMenu(false)} />
+          <div className="absolute top-[60px] left-0 z-40 grid w-[320px] grid-cols-2 gap-1.5 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-border" role="menu" aria-label="选择特效">
+            {(Object.keys(EFFECT_LABELS) as EffectPreset[]).map((k) => (
+              <button key={k} role="menuitem" onClick={() => { addEffectObject(k); setFxMenu(false); toast.success(`已添加「${EFFECT_LABELS[k]}」，点「播放预览」看效果`); }} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-muted">
+                <span className="text-lg">{EFFECT_ICONS[k]}</span>{EFFECT_LABELS[k]}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
       <input ref={fileRef} type="file" accept={ACCEPT[kind]} multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
       <AiImageDialog open={aiImg} onOpenChange={setAiImg} />
       <Ai3dDialog open={ai3d} onOpenChange={setAi3d} />

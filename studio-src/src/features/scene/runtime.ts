@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createGifPlayer, type GifPlayer } from './gif';
+import { createEffect, effectBadge } from './effects';
+import { EFFECT_ICONS } from './constants';
 import type { Keyframe, LangKey, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const DEG = Math.PI / 180;
@@ -39,6 +41,7 @@ interface Item {
   mixer?: THREE.AnimationMixer;
   video?: HTMLVideoElement;
   gif?: GifPlayer;
+  fxTick?: (dt: number) => void;
   disposeMedia?: () => void;
 }
 
@@ -197,6 +200,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     it.disposeMedia = undefined;
     it.video = undefined;
     it.gif = undefined;
+    it.fxTick = undefined;
     it.mixer = undefined;
     if (it.model) {
       it.g.remove(it.model);
@@ -234,6 +238,30 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       mat.color.set(0xffffff);
       mat.needsUpdate = true;
       setAspect(it, c.height / c.width);
+      return;
+    }
+    if (d.type === 'effect') {
+      const fkey = `fx|${JSON.stringify(d.fx)}`;
+      if (fkey === it.key) return;
+      clearMedia(it);
+      it.key = fkey;
+      const h = createEffect(d.fx);
+      it.model = h.group;
+      it.g.add(h.group);
+      it.fxTick = h.tick;
+      it.disposeMedia = () => h.dispose();
+      const mat = useBasic(it);
+      if (it.ownMap && mat.map) mat.map.dispose();
+      const bt = new THREE.CanvasTexture(effectBadge(EFFECT_ICONS[d.fx.preset] || '✨'));
+      bt.colorSpace = THREE.SRGBColorSpace;
+      mat.map = bt;
+      mat.color.set(0xffffff);
+      mat.depthTest = true;
+      mat.needsUpdate = true;
+      it.ownMap = true;
+      it.mesh.renderOrder = 0;
+      setAspect(it, 1);
+      it.mesh.visible = opts.mode === 'edit' && !playing;
       return;
     }
     const aid = d.asset;
@@ -403,6 +431,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     if (on) {
       it.gif?.tick(dt);
       it.mixer?.update(dt);
+      it.fxTick?.(dt);
     }
   }
   function update(now: number, cam?: THREE.Camera) {
@@ -411,6 +440,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     lastNow = now;
     items.forEach((it) => {
       const d = it.def, A = d.anim;
+      if (d.type === 'effect') it.mesh.visible = opts.mode === 'edit' && !playing;
       if (!playing) {
         it.g.visible = true;
         setOpacity(it, (d.opacity ?? 1) * (d.visible === false ? 0.35 : 1));
