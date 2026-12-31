@@ -50,7 +50,7 @@ export async function chat(cfg: ModelConfig, req: { messages: ChatMessage[]; too
       signal: req.signal,
     });
   } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw new LlmError('已取消');
+    if ((e as { name?: string } | null)?.name === 'AbortError') throw new LlmError('已取消');
     throw new LlmError('连不上模型接口：可能是网络不通（国内直连 OpenAI 通常不通，需要可用网络或中转地址），也可能是这个地址不允许浏览器直接调用');
   }
   const text = await res.text();
