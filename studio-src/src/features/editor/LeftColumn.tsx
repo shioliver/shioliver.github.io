@@ -18,7 +18,6 @@ import type { LeftTab } from '@/stores/editor';
 import { addAssetObject, addLabelObject, DND_ASSET, DND_LAYER, DND_SPOT } from './actions';
 import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
 import { AiImageDialog } from './AiImageDialog';
-import { Ai3dDialog } from './Ai3dDialog';
 import type { Asset } from '@/types/scene';
 
 export function SceneCard({ onQr }: { onQr: () => void }) {
@@ -27,7 +26,7 @@ export function SceneCard({ onQr }: { onQr: () => void }) {
   const url = guideUrl(scene.slug);
   const mindOk = !!scene.target.mindUrl && scene.target.mindHash === ta?.hash;
   return (
-    <Card className="shrink-0 p-4">
+    <Card className="shrink-0 p-4 shadow-soft">
       <div className="flex gap-3">
         {ta ? <img src={ta.src} alt="" className="size-[72px] shrink-0 rounded-2xl object-cover ring-1 ring-border" /> : <div className="size-[72px] rounded-2xl bg-muted" />}
         <div className="min-w-0 flex-1">
@@ -88,7 +87,6 @@ function ImagesTab() {
   const [busy, setBusy] = useState(false);
   const list = Object.values(scene.assets).filter((a) => !q || a.name.includes(q));
   const [aiOpen, setAiOpen] = useState(false);
-  const [ai3d, setAi3d] = useState(false);
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
     setBusy(true);
@@ -120,8 +118,6 @@ function ImagesTab() {
         </Button>
       </div>
       <AiImageDialog open={aiOpen} onOpenChange={setAiOpen} />
-      <Button variant="soft" className="w-full" onClick={() => setAi3d(true)}><Box />AI 生成 3D 模型</Button>
-      <Ai3dDialog open={ai3d} onOpenChange={setAi3d} />
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索素材" className="pl-8" />
@@ -271,7 +267,7 @@ function TargetTab() {
 export function LibraryCard() {
   const tab = useEditorStore((s) => s.leftTab);
   return (
-    <Card className="flex min-h-0 flex-1 flex-col p-4">
+    <Card className="flex min-h-0 flex-1 flex-col p-4 shadow-soft">
       <Tabs value={tab} onValueChange={(v) => useEditorStore.getState().set({ leftTab: v as LeftTab })} className="flex min-h-0 flex-1 flex-col">
         <TabsList>
           <TabsTrigger value="images"><ImageIcon />图片</TabsTrigger>
@@ -296,7 +292,7 @@ export function LayersCard() {
   const [editing, setEditing] = useState<string | null>(null);
   const st = useEditorStore.getState;
   return (
-    <Card className="flex max-h-[34%] min-h-[150px] shrink-0 flex-col p-4">
+    <Card className="flex max-h-[34%] min-h-[150px] shrink-0 flex-col p-4 shadow-soft">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-semibold"><Layers className="size-4 text-primary" />图层</div>
         <span className="text-[11px] text-muted-foreground">{scene.objects.length} 个 · 拖动排序</span>

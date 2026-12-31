@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { Copy, Download, ExternalLink, Image as ImageIcon, Smartphone } from 'lucide-react';
@@ -16,14 +17,15 @@ const STEPS = ['用手机相机或微信「扫一扫」扫描二维码', '点「
 
 export default function GuideLauncherPage() {
   const scenes = useScenes();
-  const [sel, setSel] = useState('');
+  const [sp] = useSearchParams();
+  const [sel, setSel] = useState(sp.get('scene') || '');
   const cur = scenes.data?.find((s) => s.id === sel) ?? scenes.data?.[0];
   const sceneQ = useScene(cur?.id ?? '');
   if (scenes.isLoading) return <AppShell><PageLoader /></AppShell>;
   if (scenes.isError) return <AppShell><PageError error={scenes.error} /></AppShell>;
   if (!cur) return <AppShell><PageError error="还没有作品，先回到工作台创建一个" /></AppShell>;
   const url = guideUrl(cur.slug);
-  const inner = absoluteUrl(`/guide/${cur.slug}?mode=float`);
+  const inner = absoluteUrl(`/guide/${cur.slug}?draft=${cur.id}&mode=float`);
 
   async function downloadPoster() {
     try {

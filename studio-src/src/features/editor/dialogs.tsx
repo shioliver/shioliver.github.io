@@ -129,7 +129,7 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
           ) : (
             <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-700">
               还没有设置 GitHub 发布，手机暂时看不到你的作品。
-              <Button size="sm" variant="secondary" onClick={() => { onOpenChange(false); nav('/settings'); }}>去设置</Button>
+              <Button size="sm" variant="secondary" onClick={() => { onOpenChange(false); nav('/settings?tab=publish'); }}>去设置</Button>
             </div>
           )
         ) : null}

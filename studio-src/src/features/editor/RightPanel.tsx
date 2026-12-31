@@ -18,7 +18,7 @@ export function RightPanel({ onPreview }: { onPreview: (d: SceneObject) => void 
     { k: 'props' as const, label: '属性 / 讲解', icon: SlidersHorizontal },
   ];
   return (
-    <div className="flex h-full flex-col gap-2">
+    <div className="flex h-full flex-col gap-3">
       <div className="glass flex shrink-0 gap-1 rounded-full p-1 shadow-soft ring-1 ring-white" role="tablist">
         {TABS.map((t) => (
           <button

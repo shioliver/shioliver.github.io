@@ -16,7 +16,7 @@ export interface ViewportHandle {
 }
 /** 悬浮面板宽度（px），用来让 3D 内容居中在空白区域，并画连接线 */
 export const LEFT_PANEL = 300;
-export const RIGHT_PANEL = 356;
+export const RIGHT_PANEL = 376;
 const VIEWS: Record<CameraView, Vec3> = { persp: [0, 1.15, 1.6], top: [0, 2.4, 0.001], phone: [0, 0.55, 1.8] };
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const r1 = (v: number) => Math.round(v * 10) / 10;

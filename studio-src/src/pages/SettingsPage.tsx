@@ -12,6 +12,8 @@ import { PRESETS, useModelConfig, useModelStore, type ProviderId } from '@/featu
 import { pingModel } from '@/features/agent/llm';
 import { usePublishStore } from '@/stores/publish';
 import { checkRepo } from '@/lib/publish';
+import { useSearchParams } from 'react-router-dom';
+import { IntegrationPanel } from './IntegrationPage';
 
 export default function SettingsPage() {
   const cfg = useModelConfig();
@@ -20,6 +22,9 @@ export default function SettingsPage() {
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const pub = usePublishStore();
+  const [sp, setSp] = useSearchParams();
+  const tab = (['model', 'publish', 'api'].includes(sp.get('tab') || '') ? sp.get('tab') : 'model') as 'model' | 'publish' | 'api';
+  const TABS = [['model', '模型接口'], ['publish', '网站发布'], ['api', '接口联调']] as const;
   const [ghTest, setGhTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [ghBusy, setGhBusy] = useState(false);
   const [showGh, setShowGh] = useState(false);
@@ -52,7 +57,16 @@ export default function SettingsPage() {
       <div className="mx-auto max-w-3xl space-y-5 pb-10">
         <div className="pt-2">
           <h1 className="text-[28px] font-semibold tracking-tight">设置</h1>
-          <h2 className="mt-4 text-lg font-semibold">模型接口</h2>
+          <div className="mt-4 flex gap-1 rounded-full bg-muted p-1" role="tablist">
+            {TABS.map(([k, v]) => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setSp({ tab: k }, { replace: true })} className={cn('h-9 flex-1 rounded-full text-sm font-medium transition', tab === k ? 'bg-white text-primary shadow-sm' : 'text-slate-600')}>{v}</button>
+            ))}
+          </div>
+        </div>
+        {tab === 'api' ? <IntegrationPanel /> : null}
+        {tab === 'model' ? (<>
+        <div>
+          <h2 className="text-lg font-semibold">模型接口</h2>
           <p className="mt-1 text-sm text-muted-foreground">Agent 通过 OpenAI 兼容接口调用模型。演示阶段由浏览器直接调用，后端上线后把接口地址换成自己的代理即可，前端不用改。</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -118,7 +132,9 @@ export default function SettingsPage() {
             </div>
           ) : null}
         </Card>
-        <h2 className="pt-4 text-lg font-semibold" id="publish">发布到网站（GitHub Pages）</h2>
+        </>) : null}
+        {tab === 'publish' ? (<>
+        <h2 className="text-lg font-semibold" id="publish">发布到网站（GitHub Pages）</h2>
         <p className="-mt-3 text-sm text-muted-foreground">作品发布后写入仓库的作品文件夹，所有手机扫码都能看到。需要一个只给这个仓库「Contents 读写」权限的令牌。</p>
         <Card className="space-y-4 p-5">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -153,9 +169,12 @@ export default function SettingsPage() {
           ) : null}
           <p className="text-[11px] text-muted-foreground">作品保存在仓库的 {pub.dir || 'works'}/ 文件夹里，和网站同一个仓库时手机页才能读取到。</p>
         </Card>
+        </>) : null}
+        {tab === 'model' ? (
         <Card className="p-5 text-xs leading-relaxed text-muted-foreground">
           <b className="text-foreground">注意：</b>浏览器直接调用会把 Key 存在本机，只适合你自己演示，不要把填好 Key 的电脑交给别人用。正式上线时，后端提供一个代理接口（例如 <code>/api/llm/chat/completions</code>），由后端保存 Key，前端只需把接口地址改成代理地址。
         </Card>
+        ) : null}
       </div>
     </AppShell>
   );

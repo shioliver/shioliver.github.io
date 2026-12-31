@@ -56,7 +56,7 @@ export default function CollectionsPage() {
     if (!env.useMock) return toast('接入后端后，合集发布由后端提供');
     if (!publishReady(pub)) {
       toast('请先在「设置」里填写 GitHub 发布信息');
-      return nav('/settings');
+      return nav('/settings?tab=publish');
     }
     if (c.items.length < 1) return toast('请至少选择 1 个作品');
     setBusy(true);

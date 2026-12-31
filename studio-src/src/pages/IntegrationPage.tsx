@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CircleCheck, CircleX, Database, Loader2, RefreshCw, Server, Trash2 } from 'lucide-react';
-import { AppShell } from '@/components/layout/AppShell';
+import { Navigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +29,10 @@ const ENDPOINTS: [string, string, string, boolean][] = [
 const METHOD_COLOR: Record<string, string> = { GET: 'bg-emerald-50 text-emerald-600', POST: 'bg-brand-50 text-primary', PUT: 'bg-amber-50 text-amber-600', DELETE: 'bg-red-50 text-red-500' };
 
 export default function IntegrationPage() {
+  return <Navigate to="/settings?tab=api" replace />;
+}
+
+export function IntegrationPanel() {
   const [res, setRes] = useState<{ ok: boolean; text: string; ms: number } | null>(null);
   const [busy, setBusy] = useState(false);
   async function ping() {
@@ -44,10 +48,10 @@ export default function IntegrationPage() {
     }
   }
   return (
-    <AppShell>
-      <div className="mx-auto max-w-5xl space-y-5">
+    <>
+      <div className="space-y-5">
         <div>
-          <h1 className="text-[28px] font-semibold tracking-tight">接口联调</h1>
+          <h2 className="text-lg font-semibold">接口联调</h2>
           <p className="text-sm text-muted-foreground">前端只依赖下面这些接口。按 docs/openapi.yaml 实现 FastAPI 后，把 VITE_USE_MOCK 改成 false 即可上线。</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -102,6 +106,6 @@ export default function IntegrationPage() {
           </CardContent>
         </Card>
       </div>
-    </AppShell>
+    </>
   );
 }

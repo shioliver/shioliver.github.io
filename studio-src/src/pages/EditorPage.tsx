@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Check, Crosshair, Eye, Globe, Grid3x3, Image as ImageIcon, Loader2, Maximize2, Move, Play, Redo2, RotateCw, Send, ShieldCheck, Square, Undo2, ZoomIn, ZoomOut, Copy, Trash2 } from 'lucide-react';
+import { Check, Crosshair, Globe, Grid3x3, Image as ImageIcon, Loader2, Maximize2, Move, Play, Redo2, RotateCw, Send, ShieldCheck, Smartphone, Square, Undo2, ZoomIn, ZoomOut, Copy, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageError, PageLoader } from '@/components/PageLoader';
 import { Button } from '@/components/ui/button';
@@ -109,11 +109,13 @@ export default function EditorPage() {
   const dirty = useEditorStore((s) => s.rev !== s.savedRev);
   const savedAt = useEditorStore((s) => s.savedAt);
   const saving = useAutosave();
+  const saveNow = useSaveScene();
   const vp = useRef<ViewportHandle>(null);
   useHotkeys(vp);
   const [view, setView] = useState<CameraView>('persp');
   const [preview, setPreview] = useState<SceneObject | null>(null);
   const [dlg, setDlg] = useState<'publish' | 'check' | 'qr' | null>(null);
+  const navTo = useNavigate();
 
   useEffect(() => {
     if (q.data && useEditorStore.getState().scene?.id !== q.data.id) useEditorStore.getState().load(q.data);
@@ -129,8 +131,14 @@ export default function EditorPage() {
         {saving ? <Loader2 className="size-3.5 animate-spin" /> : dirty ? <span className="size-2 rounded-full bg-amber-400" /> : <Check className="size-3.5 text-emerald-500" />}
         {saveText}
       </span>
-      <Button variant="secondary" onClick={() => setDlg('check')}><ShieldCheck />场景检查</Button>
-      <Button variant="secondary" onClick={() => window.open(absoluteUrl(`/guide/${scene.slug}?draft=${scene.id}&mode=float`), '_blank')}><Eye />预览草稿</Button>
+      <Tip label="发布前检查"><Button variant="ghost" size="icon" aria-label="场景检查" onClick={() => setDlg('check')}><ShieldCheck /></Button></Tip>
+      <Button variant="secondary" onClick={async () => {
+        const s0 = useEditorStore.getState();
+        if (s0.scene && s0.rev !== s0.savedRev) {
+          try { const saved = await saveNow.mutateAsync(s0.scene); useEditorStore.getState().markSaved(saved.updatedAt, s0.rev); } catch { /* 预览页会读取最近一次保存 */ }
+        }
+        navTo(`/guide?scene=${scene.id}`);
+      }}><Smartphone />预览</Button>
       <Button onClick={() => setDlg('publish')}><Send />发布</Button>
     </div>
   ) : null;
@@ -149,14 +157,14 @@ export default function EditorPage() {
         <Viewport ref={vp} onAction={(d) => setPreview(d)} />
 
         {/* 左侧：场景卡 + 素材库 + 图层 */}
-        <div className="absolute top-4 bottom-4 left-4 flex w-[284px] flex-col gap-3">
+        <div className="absolute top-5 bottom-5 left-5 flex w-[296px] flex-col gap-4">
           <SceneCard onQr={() => setDlg('qr')} />
           <LibraryCard />
           <LayersCard />
         </div>
 
         {/* 画面左上：视角与显示 */}
-        <div className="absolute top-4 left-[316px] flex items-center gap-2">
+        <div className="absolute top-5 left-[336px] flex items-center gap-2">
           <div className="glass flex items-center gap-1 rounded-full p-1 shadow-soft ring-1 ring-white">
             {([['persp', '透视'], ['top', '俯视'], ['phone', '手机视角']] as [CameraView, string][]).map(([k, label]) => (
               <button key={k} onClick={() => { setView(k); vp.current?.setView(k); }} className={cn('h-8 rounded-full px-3 text-xs font-medium transition', view === k ? 'bg-ink text-white' : 'text-slate-600 hover:bg-white')}>
@@ -175,13 +183,13 @@ export default function EditorPage() {
         </div>
 
         {/* 画面右上：撤销重做 */}
-        <div className="absolute top-4 right-[372px] flex gap-2">
+        <div className="absolute top-5 right-[396px] flex gap-2">
           <RoundBtn label="撤销 Ctrl+Z" onClick={() => st().undo()} disabled={!canUndo}><Undo2 /></RoundBtn>
           <RoundBtn label="重做 Ctrl+Y" onClick={() => st().redo()} disabled={!canRedo}><Redo2 /></RoundBtn>
         </div>
 
         {/* 画面右侧：变换工具与缩放（参考 Healix 的竖排圆形按钮） */}
-        <div className="absolute top-1/2 right-[372px] flex -translate-y-1/2 flex-col gap-2">
+        <div className="absolute top-1/2 right-[396px] flex -translate-y-1/2 flex-col gap-2.5">
           {TOOLS.map(([k, label, icon]) => (
             <RoundBtn key={k} label={label} active={tool === k} onClick={() => st().set({ tool: k })}>{icon}</RoundBtn>
           ))}
@@ -195,12 +203,12 @@ export default function EditorPage() {
         </div>
 
         {/* 右侧：属性面板 */}
-        <div className="absolute top-4 right-4 bottom-4 w-[340px]">
+        <div className="absolute top-5 right-5 bottom-5 w-[356px]">
           <RightPanel onPreview={(d) => setPreview(d)} />
         </div>
 
         {/* 底部：播放预览 */}
-        <div className="pointer-events-none absolute right-[372px] bottom-4 left-[300px] flex justify-center">
+        <div className="pointer-events-none absolute right-[396px] bottom-5 left-[336px] flex justify-center">
           <div className="glass pointer-events-auto flex items-center gap-2 rounded-full p-1.5 pr-4 shadow-soft ring-1 ring-white">
             <Button onClick={() => st().set({ playing: !playing })} variant={playing ? 'dark' : 'default'}>
               {playing ? <Square /> : <Play />}
