@@ -1,36 +1,38 @@
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Bell, Box, Layers, LayoutGrid, LogOut, Settings, Smartphone } from 'lucide-react';
+import { Bell, Box, Layers, LayoutGrid, Settings, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useAuthStore } from '@/stores/auth';
+import { useUiStore } from '@/stores/ui';
+import { ProfileMenu } from './ProfileMenu';
 import { env } from '@/config/env';
 
-const NAV = [
-  { to: '/', label: '工作台', icon: LayoutGrid, end: true },
-  { to: '/editor', label: '场景编辑', icon: Box, end: false },
-  { to: '/guide', label: '手机导览', icon: Smartphone, end: true },
-  { to: '/collections', label: '合集', icon: Layers, end: true },
-  { to: '/settings', label: '设置', icon: Settings, end: true },
+const NAV_DEF = [
+  { to: '/', zh: '工作台', en: 'Home', icon: LayoutGrid, end: true },
+  { to: '/editor', zh: '场景编辑', en: 'Editor', icon: Box, end: false },
+  { to: '/guide', zh: '手机导览', en: 'Preview', icon: Smartphone, end: true },
+  { to: '/collections', zh: '合集', en: 'Sets', icon: Layers, end: true },
+  { to: '/settings', zh: '设置', en: 'Settings', icon: Settings, end: true },
 ];
 
 export function BrandLogo() {
+  const nav = useNavigate();
+  const en = useUiStore((s) => s.lang) === 'en';
   return (
-    <div className="flex items-center gap-2.5">
+    <button onClick={() => nav('/')} aria-label={en ? 'Back to home' : '返回首页'} title={en ? 'Back to home' : '返回首页'} className="flex items-center gap-2.5 rounded-2xl text-left transition hover:opacity-85">
       <div className="grid size-9 place-items-center rounded-2xl bg-primary text-white shadow-float">
         <svg viewBox="0 0 32 32" className="size-5"><path d="M9 21l7-11 7 11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="16" cy="22" r="2.2" fill="currentColor" /></svg>
       </div>
       <div className="leading-tight">
         <div className="text-[17px] font-bold tracking-tight">AR Studio</div>
-        <div className="text-[10.5px] text-muted-foreground">AR 创作工作台</div>
+        <div className="text-[10.5px] text-muted-foreground">{en ? 'AR creation studio' : 'AR 创作工作台'}</div>
       </div>
-    </div>
+    </button>
   );
 }
 
 export function AppShell({ children, actions, fullHeight = false }: { children: ReactNode; actions?: ReactNode; fullHeight?: boolean }) {
-  const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
-  const nav = useNavigate();
+  const lang = useUiStore((s) => s.lang);
+  const NAV = NAV_DEF.map((n) => ({ ...n, label: lang === 'en' ? n.en : n.zh }));
   return (
     <div className={cn('flex flex-col bg-background', fullHeight ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
       <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center gap-4 bg-background/80 px-5 backdrop-blur">
@@ -44,20 +46,7 @@ export function AppShell({ children, actions, fullHeight = false }: { children: 
             <Bell className="size-4" />
             <span className="absolute top-2 right-2.5 size-2 rounded-full bg-primary ring-2 ring-white" />
           </button>
-          <div className="flex items-center gap-2 rounded-full bg-white py-1 pr-3 pl-1 shadow-soft">
-            <div className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-xs font-bold text-white">
-              {(user?.name || '管').slice(0, 1)}
-            </div>
-            <div className="hidden text-xs leading-tight lg:block">
-              <div className="font-semibold">{user?.name || '创作者'}</div>
-              <div className="text-muted-foreground">{user?.role === 'editor' ? '编辑' : '个人工作台'}</div>
-            </div>
-            {env.authRequired ? (
-              <button className="ml-1 text-muted-foreground hover:text-foreground" aria-label="退出" onClick={() => { logout(); nav('/login'); }}>
-                <LogOut className="size-4" />
-              </button>
-            ) : null}
-          </div>
+          <ProfileMenu />
         </div>
       </header>
       <div className={cn('flex min-h-0 flex-1 gap-4 px-5 pb-5', fullHeight && 'overflow-hidden')}>

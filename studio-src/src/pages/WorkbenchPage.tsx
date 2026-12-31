@@ -3,13 +3,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Copy, Image as ImageIcon, Loader2, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Image as ImageIcon, Loader2, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageError } from '@/components/PageLoader';
 import { api } from '@/api';
 import { qk, useScenes } from '@/hooks/api';
 import { errMsg, fmtTime } from '@/lib/utils';
-import { cn } from '@/lib/utils';
 import { Composer } from '@/features/workbench/Composer';
 import { loadTemplateScene, TEMPLATES } from '@/features/templates/templates';
 
@@ -21,7 +20,6 @@ export default function WorkbenchPage() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const [busy, setBusy] = useState('');
-  const [menu, setMenu] = useState('');
   const refresh = () => qc.invalidateQueries({ queryKey: qk.scenes });
   const all = [...(scenes.data ?? [])].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   const tplOwned = new Set(TEMPLATES.map((t) => localStorage.getItem(tplKey(t.id)) || ''));
@@ -43,19 +41,7 @@ export default function WorkbenchPage() {
       setBusy('');
     }
   }
-  async function duplicate(id: string) {
-    setMenu('');
-    try {
-      const s = await api.getScene(id);
-      await api.createScene({ name: `${s.settings.name} 副本`, scene: s });
-      refresh();
-      toast.success('已复制');
-    } catch (e) {
-      toast.error(errMsg(e));
-    }
-  }
   async function remove(id: string) {
-    setMenu('');
     try {
       const s = await api.getScene(id);
       await api.deleteScene(id);
@@ -107,21 +93,13 @@ export default function WorkbenchPage() {
                     <div className="truncate text-xs text-muted-foreground">{fmtTime(w.updatedAt)}</div>
                   </button>
                   <button
-                    aria-label="更多操作"
-                    onClick={() => setMenu(menu === w.id ? '' : w.id)}
-                    className={cn('absolute right-0 bottom-5 grid size-8 place-items-center rounded-full text-slate-500 transition hover:bg-muted', menu === w.id ? 'bg-muted' : 'opacity-70 group-hover:opacity-100')}
+                    aria-label={`删除 ${w.name}`}
+                    title="删除"
+                    onClick={() => remove(w.id)}
+                    className="absolute right-0 bottom-5 grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                   >
-                    <MoreHorizontal className="size-4" />
+                    <Trash2 className="size-4" />
                   </button>
-                  {menu === w.id ? (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setMenu('')} />
-                      <div className="absolute right-0 bottom-14 z-20 w-32 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-border">
-                        <button onClick={() => duplicate(w.id)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-muted"><Copy className="size-4" />复制</button>
-                        <button onClick={() => remove(w.id)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-red-600 hover:bg-red-50"><Trash2 className="size-4" />删除</button>
-                      </div>
-                    </>
-                  ) : null}
                 </div>
               ))}
               {scenes.isLoading ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />读取中</div> : null}

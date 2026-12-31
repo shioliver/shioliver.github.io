@@ -11,6 +11,7 @@ import { useEditorStore, type TransformTool } from '@/stores/editor';
 import { Viewport, type CameraView, type ViewportHandle } from '@/features/editor/Viewport';
 import { LayersCard, LibraryCard, SceneCard } from '@/features/editor/LeftColumn';
 import { RightPanel } from '@/features/editor/RightPanel';
+import { AddToolbar } from '@/features/editor/AddToolbar';
 import { ActionPreviewDialog, CheckDialog, PublishDialog, QrDialog } from '@/features/editor/dialogs';
 import { LANG_NAMES } from '@/features/scene/constants';
 import { LANG_KEYS, type LangKey, type SceneObject } from '@/types/scene';
@@ -163,8 +164,13 @@ export default function EditorPage() {
           <LayersCard />
         </div>
 
-        {/* 画面左上：视角与显示 */}
-        <div className="absolute top-5 left-[336px] flex items-center gap-2">
+        {/* 画面顶部：添加素材 */}
+        <div className="absolute top-5 right-[396px] left-[336px] z-10 flex">
+          <AddToolbar />
+        </div>
+
+        {/* 工具栏下方：视角与显示 */}
+        <div className="absolute top-[88px] left-[336px] flex items-center gap-2">
           <div className="glass flex items-center gap-1 rounded-full p-1 shadow-soft ring-1 ring-white">
             {([['persp', '透视'], ['top', '俯视'], ['phone', '手机视角']] as [CameraView, string][]).map(([k, label]) => (
               <button key={k} onClick={() => { setView(k); vp.current?.setView(k); }} className={cn('h-8 rounded-full px-3 text-xs font-medium transition', view === k ? 'bg-ink text-white' : 'text-slate-600 hover:bg-white')}>
@@ -183,7 +189,7 @@ export default function EditorPage() {
         </div>
 
         {/* 画面右上：撤销重做 */}
-        <div className="absolute top-5 right-[396px] flex gap-2">
+        <div className="absolute top-[88px] right-[396px] flex gap-2">
           <RoundBtn label="撤销 Ctrl+Z" onClick={() => st().undo()} disabled={!canUndo}><Undo2 /></RoundBtn>
           <RoundBtn label="重做 Ctrl+Y" onClick={() => st().redo()} disabled={!canRedo}><Redo2 /></RoundBtn>
         </div>

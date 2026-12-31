@@ -1,0 +1,101 @@
+/* 编辑器顶部的「添加」工具栏：常用素材一键加入场景（对标 Kivicube 顶部工具条） */
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Box, Clapperboard, FolderUp, Image as ImageIcon, Loader2, Mic, Music, Sparkles, Type, Wand } from 'lucide-react';
+import { useEditorStore } from '@/stores/editor';
+import { useUploadAsset } from '@/hooks/api';
+import { errMsg } from '@/lib/utils';
+import { MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
+import { Tip } from '@/components/ui/tooltip';
+import { addAssetObject, addLabelObject } from './actions';
+import { AiImageDialog } from './AiImageDialog';
+import { Ai3dDialog } from './Ai3dDialog';
+
+type Kind = 'any' | 'image' | 'model' | 'video' | 'gif' | 'audio';
+const ACCEPT: Record<Kind, string> = {
+  any: MEDIA_ACCEPT,
+  image: 'image/png,image/jpeg,image/webp',
+  model: '.glb,.gltf',
+  video: 'video/mp4,video/webm,video/quicktime',
+  gif: 'image/gif',
+  audio: 'audio/*,.mp3,.m4a,.wav,.ogg,.aac',
+};
+
+export function AddToolbar() {
+  const scene = useEditorStore((s) => s.scene)!;
+  const upload = useUploadAsset();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [kind, setKind] = useState<Kind>('any');
+  const [busy, setBusy] = useState(false);
+  const [aiImg, setAiImg] = useState(false);
+  const [ai3d, setAi3d] = useState(false);
+
+  function pick(k: Kind) {
+    setKind(k);
+    requestAnimationFrame(() => fileRef.current?.click());
+  }
+  async function onFiles(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true);
+    let n = 0;
+    for (const f of Array.from(files)) {
+      try {
+        const m = await prepareMedia(f);
+        const a = await upload.mutateAsync({ sceneId: scene.id, file: m.blob, name: m.name, w: m.w, h: m.h, kind: m.kind });
+        useEditorStore.getState().addAsset({ ...a, kind: m.kind, hash: a.hash || m.hash });
+        const msg = addAssetObject(a.id);
+        if (msg) toast.success(msg);
+        n++;
+      } catch (e) {
+        toast.error(`「${f.name}」添加失败：${errMsg(e)}`);
+      }
+    }
+    setBusy(false);
+    if (n) toast.success(`已添加 ${n} 个到场景，可以拖动调整位置`);
+  }
+  function addNarration() {
+    const st = useEditorStore.getState();
+    const id = st.addSpot();
+    st.set({ leftTab: 'narration' });
+    st.selectSpot(id);
+    toast('已新建一段讲解，在右侧填写文字');
+  }
+
+  const ITEMS: { label: string; tip: string; icon: typeof Box; run: () => void; ai?: boolean }[] = [
+    { label: '文件', tip: '添加任意素材：图片、视频、GIF、3D、音频', icon: FolderUp, run: () => pick('any') },
+    { label: '图片', tip: '添加图片（透明 PNG 效果最好）', icon: ImageIcon, run: () => pick('image') },
+    { label: '3D', tip: '添加 3D 模型（GLB）', icon: Box, run: () => pick('model') },
+    { label: '视频', tip: '添加视频（mp4 / webm，可抠绿幕）', icon: Clapperboard, run: () => pick('video') },
+    { label: 'GIF', tip: '添加 GIF 动图', icon: Sparkles, run: () => pick('gif') },
+    { label: '音乐', tip: '添加音乐，默认设为背景音乐', icon: Music, run: () => pick('audio') },
+    { label: '文字', tip: '添加文字标签', icon: Type, run: () => addLabelObject('') },
+    { label: '讲解', tip: '新建一段五语讲解', icon: Mic, run: addNarration },
+    { label: 'AI 图片', tip: '用一句话生成图片素材', icon: Wand, run: () => setAiImg(true), ai: true },
+    { label: 'AI 3D', tip: '用一句话生成 3D 模型', icon: Box, run: () => setAi3d(true), ai: true },
+  ];
+
+  return (
+    <>
+      <div className="glass scrollbar-none flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl p-1 shadow-soft ring-1 ring-white" role="toolbar" aria-label="添加到场景">
+        {ITEMS.map((it, i) => (
+          <div key={it.label} className="flex items-center">
+            {it.ai && !ITEMS[i - 1]?.ai ? <span className="mx-1 h-7 w-px bg-border" /> : null}
+            <Tip label={it.tip}>
+              <button
+                onClick={it.run}
+                disabled={busy}
+                className="flex h-12 w-[48px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium text-slate-600 transition hover:bg-white hover:text-primary disabled:opacity-50"
+              >
+                {busy && i === 0 ? <Loader2 className="size-[18px] animate-spin" /> : <it.icon className={it.ai ? 'size-[18px] text-violet-500' : 'size-[18px]'} />}
+                {it.label}
+              </button>
+            </Tip>
+          </div>
+        ))}
+      </div>
+      <input ref={fileRef} type="file" accept={ACCEPT[kind]} multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
+      <AiImageDialog open={aiImg} onOpenChange={setAiImg} />
+      <Ai3dDialog open={ai3d} onOpenChange={setAi3d} />
+    </>
+  );
+}
