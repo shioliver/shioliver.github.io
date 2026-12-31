@@ -555,7 +555,7 @@ export default function GuidePage() {
             {phase === 'cover' ? (
               <button onClick={startAR} className="flex h-14 w-full max-w-[22rem] items-center justify-center gap-2 rounded-full bg-primary text-[17px] font-bold text-white shadow-float active:scale-[.98]">
                 <Camera className="size-5" />
-                {t('start')}
+                {t('start').replace(/^📷\s*/u, '')}
               </button>
             ) : null}
             <button onClick={startFloat} className={cn('h-11 w-full max-w-[22rem] rounded-full text-sm font-semibold', phase === 'cover' ? 'bg-white text-primary shadow-soft ring-1 ring-brand-100' : 'bg-white/15 text-white ring-1 ring-white/30')}>
