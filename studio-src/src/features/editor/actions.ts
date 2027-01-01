@@ -5,7 +5,7 @@ import type { EffectPreset, ObjectClick } from '@/types/scene';
 import { EFFECT_LABELS } from '@/features/scene/constants';
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const noClick: ObjectClick = { action: 'none', card: '', spot: '', targets: [], url: '', sound: '' };
+const noClick: ObjectClick = { action: 'none', card: '', spot: '', targets: [], url: '', sound: '', widget: { title: '', options: [], answer: -1, seconds: 10, fields: [], done: '' }, goto: '' };
 
 /** 添加图片物体：默认竖立在海报上，出场为“平放展开立起” */
 export function addImageObject(assetId: string, at: [number, number] = [0, 0]) {

@@ -174,6 +174,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
         targets: Array.isArray(e.targets) ? e.targets.map((t) => findObj(scene, t)?.id).filter((x): x is string => !!x) : [],
         url: str(e.url) || '',
         sound: str(e.sound) ? findAsset(scene, e.sound)?.id || '' : '',
+        widget: { title: '', options: [], answer: -1, seconds: 10, fields: [], done: '' }, goto: '',
       },
     }));
     return o.events.length ? `已给「${o.name}」设置 ${o.events.length} 个自动事件` : `已清除「${o.name}」的自动事件`;
