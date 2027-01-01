@@ -85,6 +85,15 @@ describe('对话编辑：流式工具调用', () => {
   });
 });
 
+describe('转码工具（发布、同步共用）', () => {
+  it('中文文本往返不变，扩展名按类型判断', async () => {
+    const { utf8ToB64, b64ToUtf8, extOfAsset } = await import('@/lib/bytes');
+    expect(b64ToUtf8(utf8ToB64('川村 AR 导览 ✓'))).toBe('川村 AR 导览 ✓');
+    expect(extOfAsset('image', 'image/png; charset=binary')).toBe('png');
+    expect(extOfAsset('model', '')).toBe('glb');
+  });
+});
+
 describe('对话编辑：改动汇总', () => {
   it('列出新增、删除、修改的物体和其他改动', () => {
     const a = makeScene([{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }]);

@@ -15,7 +15,8 @@ import { normalizeScene } from '@/features/scene/normalize';
 import { usePublishStore, type PublishConfig } from '@/stores/publish';
 import { blobToDataUrl } from './image';
 import { kv } from './kv';
-import { bytesToB64, commitFiles, gh, type OutFile } from './publish';
+import { commitFiles, gh, type OutFile } from './publish';
+import { b64ToBytes, bytesToB64, extOfAsset, extToMime, utf8ToB64 } from './bytes';
 import { listProjects, listTombstones, saveProjects, type Project } from './projects';
 
 export interface SyncConfig { enabled: boolean; owner: string; repo: string; branch: string }
@@ -34,15 +35,6 @@ function cfg(): PublishConfig | null {
   return { owner: s.owner, repo: s.repo, branch: s.branch || 'main', dir: ROOT, token: p.token, remember: p.remember };
 }
 const encPath = (p: string) => p.split('/').map(encodeURIComponent).join('/');
-function utf8ToB64(s: string) {
-  return bytesToB64(new TextEncoder().encode(s));
-}
-function b64ToBytes(b64: string) {
-  const bin = atob(b64.replace(/\s/g, ''));
-  const a = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
-  return a;
-}
 /** 读仓库里的文件（任意大小，走 git blob 接口） */
 async function readFile(c: PublishConfig, path: string): Promise<Uint8Array | null> {
   try {
@@ -61,7 +53,6 @@ async function readJson<T>(c: PublishConfig, path: string): Promise<T | null> {
   return b ? (JSON.parse(new TextDecoder().decode(b)) as T) : null;
 }
 
-const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/mpeg': 'mp3', 'model/gltf-binary': 'glb' };
 async function srcBytes(src: string): Promise<{ bytes: Uint8Array; mime: string }> {
   const r = await fetch(src);
   const b = await r.blob();
@@ -117,7 +108,7 @@ async function doSync(_reason: string) {
             const bytes = await readFile(c, `${ROOT}/${a.src}`);
             if (!bytes) continue;
             const ext = a.src.split('.').pop() || '';
-            const mime = Object.entries(EXT).find(([, e]) => e === ext)?.[0] || 'application/octet-stream';
+            const mime = extToMime(ext);
             data = await blobToDataUrl(new Blob([bytes], { type: mime }));
             await kv.set(cacheKey, data);
           }
@@ -163,7 +154,7 @@ async function doSync(_reason: string) {
       for (const a of Object.values(out.assets)) {
         if (!a.src || a.src.startsWith('http')) continue;
         const { bytes, mime } = await srcBytes(a.src);
-        const rel = `assets/${a.hash || a.id}.${EXT[mime] || (a.kind === 'model' ? 'glb' : 'bin')}`;
+        const rel = `assets/${a.hash || a.id}.${extOfAsset(a.kind, mime)}`;
         if (!pushedAssets[rel]) {
           files.push({ path: `${ROOT}/${rel}`, base64: bytesToB64(bytes) });
           pushedAssets[rel] = true;

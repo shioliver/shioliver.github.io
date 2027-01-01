@@ -113,7 +113,6 @@ export const EDIT_TOOLS: ToolDef[] = [
         click: { type: 'string' }, card: { type: 'string', description: '卡片素材 id' }, spot: { type: 'string', description: '讲解 id 或名称' },
         targets: { type: 'array', items: { type: 'string' } }, url: { type: 'string' },
         sound: { type: 'string', description: '点击音效的音频素材 id 或名称' },
-        effectPreset: { type: 'string' }, effectColor: { type: 'string' }, effectCount: { type: 'number' }, effectSize: { type: 'number' }, effectSpeed: { type: 'number' },
         videoLoop: { type: 'boolean' }, videoMuted: { type: 'boolean' }, chroma: { type: 'string', description: '视频抠像颜色 #RRGGBB，空字符串 = 不抠像' }, modelAnim: { type: 'boolean' },
         alphaPack: { type: 'string', enum: ['none', 'side', 'stack'] }, tint: { type: 'string' }, clip: { type: 'integer' }, shadow: { type: 'boolean' }, gesture: { type: 'boolean' },
         widget: { type: 'object', description: '问答 / 表单 / 倒计时的内容', properties: { title: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, answer: { type: 'integer', description: '正确选项序号，从 0 开始；-1 = 投票' }, seconds: { type: 'number' }, fields: { type: 'array', items: { type: 'string' } }, done: { type: 'string', description: '完成后显示的文字' } } }, goto: { type: 'string', description: '跳转目标场景的作品编号' },

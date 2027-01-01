@@ -142,7 +142,7 @@ export async function buildWork(
   const lp = plan.landing || {};
   const landing = { enabled: !!(lp.subtitle || lp.button), title, subtitle: (lp.subtitle || '').slice(0, 40), button: (lp.button || '').slice(0, 12), theme: /^#[0-9a-f]{6}$/i.test(lp.theme || '') ? (lp.theme as string) : '#1f6bff', bg: '' };
   if (landing.enabled) notes.push(`已生成落地页：「${landing.subtitle || title}」`);
-  let scene: Scene = { ...created, settings: { name: title, printWidth: 0.6, landing, bgm: '', photo: true, space: true, track: 'image', listed: true, langs, project: input.project || '', share: { title: '', desc: '', cover: '' }, access: { pwHash: '', start: '', end: '', endText: '' } }, assets, target: { asset: targetId, mindUrl: '', mindHash: '' }, narration: { intro: intro.text.zh ? 'intro' : '', spots }, objects: [] };
+  let scene: Scene = { ...created, settings: { name: title, printWidth: 0.6, landing, bgm: '', photo: true, space: true, track: 'image', langs, project: input.project || '', share: { title: '', desc: '', cover: '' }, access: { pwHash: '', start: '', end: '', endText: '' } }, assets, target: { asset: targetId, mindUrl: '', mindHash: '' }, narration: { intro: intro.text.zh ? 'intro' : '', spots }, objects: [] };
   const st = plan.style || {};
   const objects: SceneObject[] = [
     normalizeObject({
@@ -178,10 +178,4 @@ export async function buildWork(
   scene = { ...scene, objects };
   const saved = await api.saveScene(scene);
   return { scene: saved, notes };
-}
-
-/** 一步到位（旧用法）：先出方案再搭建 */
-export async function generateWork(cfg: ModelConfig, input: { prompt: string; images: AgentImage[]; langs: LangKey[]; project?: string; signal?: AbortSignal }, onProgress: (p: Progress) => void) {
-  const plan = await planWork(cfg, input, onProgress);
-  return buildWork(cfg, { ...input, plan }, onProgress);
 }

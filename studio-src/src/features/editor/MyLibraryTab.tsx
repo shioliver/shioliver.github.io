@@ -2,19 +2,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Box, FolderOpen, Music, Film, Trash2 } from 'lucide-react';
+import { FolderOpen, Trash2 } from 'lucide-react';
+import { AssetThumb } from './AssetThumb';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/stores/editor';
 import { listLibrary, removeFromLibrary, setLibraryFolder, toSceneAsset, type LibItem } from '@/lib/library';
 import { addAssetObject } from './actions';
 
-function Thumb({ a }: { a: LibItem }) {
-  const k = a.kind || 'image';
-  if (k === 'image' || k === 'gif') return <img src={a.src} alt="" className="pointer-events-none h-full w-full object-contain" />;
-  if (k === 'video') return <video src={a.src} muted playsInline preload="metadata" className="pointer-events-none h-full w-full object-contain" />;
-  const I = k === 'model' ? Box : k === 'audio' ? Music : Film;
-  return <div className="grid h-full w-full place-items-center bg-white text-slate-400"><I className="size-8" /></div>;
-}
 
 export function MyLibraryTab() {
   const qc = useQueryClient();
@@ -46,7 +40,7 @@ export function MyLibraryTab() {
       <div className="grid grid-cols-2 gap-2">
         {shown.map((x) => (
           <div key={x.id} onClick={() => use(x)} title={`${x.name}（点击放进场景）`} className="group relative aspect-square cursor-pointer overflow-hidden rounded-2xl bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:14px_14px] ring-1 ring-border transition hover:ring-primary">
-            <Thumb a={x} />
+            <AssetThumb a={x} />
             <span className="absolute inset-x-0 bottom-0 truncate bg-white/90 px-2 py-1 text-[10.5px]">{x.folder ? `${x.folder} · ` : ''}{x.name}</span>
             <div className="absolute top-1.5 right-1.5 hidden gap-1 group-hover:flex">
               <button aria-label="放进文件夹" title="放进文件夹" onClick={async (e) => { e.stopPropagation(); const f = window.prompt('文件夹名称（留空 = 不分类）', x.folder); if (f !== null) { await setLibraryFolder(x.id, f); refresh(); } }} className="grid size-6 place-items-center rounded-full bg-slate-900/60 text-white"><FolderOpen className="size-3.5" /></button>

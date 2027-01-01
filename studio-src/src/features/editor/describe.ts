@@ -74,8 +74,7 @@ export function describeLayer(scene: Scene, d: SceneObject): LayerInfo {
   else if (d.type === 'image') role = standing ? '立在海报上的图片' : '平铺在海报上的图片';
   else if (d.type === 'model') role = '3D 模型';
   else if (d.type === 'video') role = d.media.chroma ? '视频（已抠掉背景色）' : '视频';
-  else if (d.type === 'gif') role = 'GIF 动图';
-  else role = '特效';
+  else role = 'GIF 动图';
 
   const shows = (c: { action: string; targets: string[] }) => (c.action === 'show' || c.action === 'toggle' || c.action === 'replay') && c.targets.includes(d.id);
   const shownBy = scene.objects.filter((o) => o.id !== d.id && (shows(o.click) || o.events.some((e) => shows(e.do)))).map((o) => o.name);

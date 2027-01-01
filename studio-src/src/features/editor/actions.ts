@@ -1,8 +1,7 @@
 import { useEditorStore } from '@/stores/editor';
 import { newId } from '@/features/scene/normalize';
 import { findSpot } from '@/features/scene/runtime';
-import type { EffectPreset, ObjectClick } from '@/types/scene';
-import { EFFECT_LABELS } from '@/features/scene/constants';
+import type { ObjectClick } from '@/types/scene';
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const noClick: ObjectClick = { action: 'none', card: '', spot: '', targets: [], url: '', sound: '', widget: { title: '', options: [], answer: -1, seconds: 10, fields: [], done: '' }, goto: '' };
@@ -59,18 +58,4 @@ export function addAssetObject(assetId: string, at: [number, number] = [0, 0]): 
     anim: { enter: kind === 'model' ? 'pop' : 'unfold', delay: 0.4, duration: 0.8, loop: 'none', speed: 1, amp: 1 }, click: noClick, list: false,
   });
   return '';
-}
-
-/** 添加特效：默认铺满海报上方 */
-export function addEffectObject(preset: EffectPreset, color?: string) {
-  const st = useEditorStore.getState();
-  if (!st.scene) return;
-  const face = st.scene.settings.track === 'face';
-  const DEF_COLOR: Record<EffectPreset, string> = { snow: '#ffffff', petals: '#ffb3c7', sparkle: '#ffd54a', confetti: '#ffffff', fireworks: '#ff7a45', ring: '#4f8bff', beam: '#7cc4ff' };
-  st.addObject({
-    id: newId('fx'), name: EFFECT_LABELS[preset], type: 'effect', asset: '',
-    position: [0, face ? 0.2 : 0, face ? 0.2 : 0], rotation: face ? [-90, 0, 0] : [0, 0, 0], scale: preset === 'ring' || preset === 'beam' ? [0.5, 0.5, 0.5] : [1, 1, 1],
-    fx: { preset, color: color || DEF_COLOR[preset], count: preset === 'fireworks' ? 160 : 120, size: 1, speed: 1 },
-    anim: { enter: 'fade', delay: 0.2, duration: 0.8, loop: 'none', speed: 1, amp: 1 }, click: noClick, list: false,
-  });
 }

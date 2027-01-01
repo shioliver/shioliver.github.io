@@ -71,10 +71,6 @@ export const useModelStore = create<ModelState>()(
   ),
 );
 
-export function currentModelConfig(): ModelConfig {
-  const s = useModelStore.getState();
-  return { provider: s.provider, apiKey: s.keys[s.provider] || '', ...s.settings[s.provider] };
-}
 export function useModelConfig(): ModelConfig {
   const provider = useModelStore((s) => s.provider);
   const settings = useModelStore((s) => s.settings[s.provider]);

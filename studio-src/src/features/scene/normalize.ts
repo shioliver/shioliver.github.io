@@ -54,8 +54,7 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
   const anim = (o.anim ?? {}) as Loose;
   const click = (o.click ?? {}) as Loose;
   const media = (o.media ?? {}) as Loose;
-  const fx = (o.fx ?? {}) as Loose;
-  const TYPES = ['image', 'label', 'model', 'video', 'gif', 'effect'];
+  const TYPES = ['image', 'label', 'model', 'video', 'gif'];
   return {
     id: String(o.id || newId()),
     name: String(o.name || '物体'),
@@ -97,19 +96,11 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
       shadow: media.shadow !== false,
       gesture: !!media.gesture,
     },
-    fx: {
-      preset: (FX_PRESETS.includes(String(fx.preset)) ? fx.preset : 'sparkle') as SceneObject['fx']['preset'],
-      color: typeof fx.color === 'string' && /^#[0-9a-f]{6}$/i.test(fx.color) ? fx.color : '#ffd54a',
-      count: Math.max(10, Math.min(400, Math.round(num(fx.count, 120)))),
-      size: Math.max(0.2, Math.min(5, num(fx.size, 1))),
-      speed: Math.max(0.1, Math.min(5, num(fx.speed, 1))),
-    },
     keyframes: normalizeKeyframes(o.keyframes),
     kfLoop: o.kfLoop !== false,
   };
 }
 
-const FX_PRESETS = ['snow', 'petals', 'sparkle', 'confetti', 'fireworks', 'ring', 'beam'];
 export function normalizeKeyframes(v: unknown): Keyframe[] {
   if (!Array.isArray(v)) return [];
   return (v as Loose[])
@@ -167,7 +158,6 @@ export function normalizeScene(raw: unknown): Scene {
       photo: settings.photo !== false,
       space: settings.space !== false,
       track: settings.track === 'face' ? 'face' : 'image',
-      listed: settings.listed !== false,
       project: String(settings.project || ''),
       share: { title: String(((settings.share || {}) as Loose).title || ''), desc: String(((settings.share || {}) as Loose).desc || ''), cover: String(((settings.share || {}) as Loose).cover || '') },
       access: {
@@ -181,7 +171,8 @@ export function normalizeScene(raw: unknown): Scene {
     assets,
     target: { asset: String(target.asset || Object.keys(assets)[0] || ''), mindUrl: String(target.mindUrl || ''), mindHash: String(target.mindHash || '') },
     narration: { intro: String(narration.intro || ''), spots },
-    objects: ((s.objects as Loose[]) || []).map(normalizeObject),
+    // 特效已下线：旧作品里的特效物体不再保留
+    objects: ((s.objects as Loose[]) || []).filter((o) => o && o.type !== 'effect').map(normalizeObject),
     status: s.status === 'published' ? 'published' : 'draft',
     updatedAt: String(s.updatedAt || new Date().toISOString()),
     publishedAt: s.publishedAt ? String(s.publishedAt) : null,

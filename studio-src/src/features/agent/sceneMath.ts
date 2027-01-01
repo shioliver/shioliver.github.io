@@ -30,7 +30,7 @@ export function sceneDigest(scene: Scene) {
     objects: scene.objects.map((o) => ({
       id: o.id, name: o.name, note: o.note || undefined, type: o.type, locked: o.locked || undefined, hidden: o.hidden || undefined, group: o.group || undefined,
       media: o.type === 'video' || o.type === 'model' ? { alphaPack: o.media.alphaPack, tint: o.media.tint || undefined, clip: o.media.clip, shadow: o.media.shadow, gesture: o.media.gesture } : o.media.gesture ? { gesture: true } : undefined,
-      widget: ['quiz', 'form', 'countdown'].includes(o.click.action) ? o.click.widget : undefined, goto: o.click.goto || undefined, effect: o.type === 'effect' ? o.fx.preset : undefined, asset: o.asset || undefined, label: o.text.zh || undefined,
+      widget: ['quiz', 'form', 'countdown'].includes(o.click.action) ? o.click.widget : undefined, goto: o.click.goto || undefined, asset: o.asset || undefined, label: o.text.zh || undefined,
       u: r3(o.position[0] + 0.5), v: r3(0.5 - o.position[1] / ar), height: o.position[2], scale: o.scale[0], rotation: o.rotation,
       visible: o.visible, enter: o.anim.enter, loop: o.anim.loop, delay: o.anim.delay, click: o.click.action, card: o.click.card || undefined, spot: o.click.spot || undefined, sound: o.click.sound || undefined,
       events: o.events.length ? o.events.map((e) => ({ on: e.on, after: e.after || undefined, when: e.when || undefined, action: e.do.action, targets: e.do.targets.length ? e.do.targets : undefined, spot: e.do.spot || undefined })) : undefined,

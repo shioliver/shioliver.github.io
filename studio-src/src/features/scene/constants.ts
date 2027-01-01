@@ -18,6 +18,4 @@ export const TRIGGER_LABELS: Record<'found' | 'delay' | 'click' | 'animEnd' | 'n
   found: '识别成功时', delay: '识别成功后延时', click: '点击时（追加动作）', animEnd: '动画 / 视频播放结束时', narrEnd: '讲解播放结束时', lost: '识别图离开画面时',
 };
 
-export const OBJECT_TYPE_LABELS: Record<'image' | 'label' | 'model' | 'video' | 'gif' | 'effect', string> = { image: '图片', label: '标签', model: '3D 模型', video: '视频', gif: 'GIF 动图', effect: '特效' };
-export const EFFECT_LABELS: Record<'snow' | 'petals' | 'sparkle' | 'confetti' | 'fireworks' | 'ring' | 'beam', string> = { snow: '雪花飘落', petals: '花瓣飘落', sparkle: '星光闪烁', confetti: '彩带庆祝', fireworks: '烟花', ring: '光圈扩散', beam: '光柱' };
-export const EFFECT_ICONS: Record<keyof typeof EFFECT_LABELS, string> = { snow: '❄️', petals: '🌸', sparkle: '✨', confetti: '🎉', fireworks: '🎆', ring: '⭕', beam: '🔦' };
+export const OBJECT_TYPE_LABELS: Record<'image' | 'label' | 'model' | 'video' | 'gif', string> = { image: '图片', label: '标签', model: '3D 模型', video: '视频', gif: 'GIF 动图' };

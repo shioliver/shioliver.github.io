@@ -10,6 +10,7 @@ import type { Asset, Scene } from '@/types/scene';
 import { normalizeScene } from '@/features/scene/normalize';
 import { env } from '@/config/env';
 import { kv } from './kv';
+import { bytesToB64, extOfAsset, utf8ToB64 } from './bytes';
 import type { PublishConfig } from '@/stores/publish';
 
 /** 本站的作品目录（与 studio 同一个 GitHub Pages 站点） */
@@ -48,43 +49,6 @@ export async function gh<T = Json>(c: PublishConfig, method: string, path: strin
 
 export interface OutFile { path: string; base64: string }
 
-export interface GalleryItem {
-  slug: string;
-  name: string;
-  subtitle: string;
-  /** 相对作品目录的封面路径 */
-  cover: string;
-  track: 'image' | 'face';
-  langs: string[];
-  objects: number;
-  publishedAt: string | null;
-}
-
-function b64ToUtf8(b64: string) {
-  const bin = atob(b64.replace(/\s/g, ''));
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(arr);
-}
-/** 读仓库里的 JSON 文件（不存在返回 null） */
-async function readRepoJson<T>(c: PublishConfig, path: string): Promise<T | null> {
-  try {
-    const r = await gh<{ content?: string }>(c, 'GET', `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(c.branch)}`);
-    return r.content ? (JSON.parse(b64ToUtf8(r.content)) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** 作品广场：读取网站上的作品清单 */
-export async function fetchGallery(dir = 'works'): Promise<(GalleryItem & { coverUrl: string })[]> {
-  const base = worksBase(dir);
-  const r = await fetch(`${base}index.json?v=${Date.now()}`, { cache: 'no-store' });
-  if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) return [];
-  const list = (await r.json()) as GalleryItem[];
-  return (Array.isArray(list) ? list : []).map((x) => ({ ...x, coverUrl: x.cover ? new URL(x.cover, base).href : '' }));
-}
-
 /** 把多个文件一次性提交到仓库 */
 export async function commitFiles(c: PublishConfig, files: OutFile[], message: string, onProgress?: (done: number, total: number) => void) {
   const ref = await gh<{ object: { sha: string } }>(c, 'GET', `/git/ref/heads/${encodeURIComponent(c.branch)}`);
@@ -109,19 +73,6 @@ export async function checkRepo(c: PublishConfig) {
   return r.full_name;
 }
 
-const EXT: Record<string, string> = {
-  'image/svg+xml': 'svg', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
-  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'audio/aac': 'aac', 'model/gltf-binary': 'glb', 'model/gltf+json': 'gltf',
-};
-function utf8ToB64(s: string) {
-  const bytes = new TextEncoder().encode(s);
-  return bytesToB64(bytes);
-}
-export function bytesToB64(bytes: Uint8Array) {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
 async function srcToB64(src: string): Promise<{ b64: string; mime: string }> {
   const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(src);
   if (m) {
@@ -133,15 +84,7 @@ async function srcToB64(src: string): Promise<{ b64: string; mime: string }> {
   const blob = await r.blob();
   return { b64: bytesToB64(new Uint8Array(await blob.arrayBuffer())), mime: blob.type };
 }
-function extOf(a: Asset, mime: string) {
-  mime = (mime || '').split(';')[0].trim();
-  if (EXT[mime]) return EXT[mime];
-  if (a.kind === 'model') return 'glb';
-  if (a.kind === 'video') return 'mp4';
-  if (a.kind === 'audio') return 'mp3';
-  if (a.kind === 'gif') return 'gif';
-  return 'png';
-}
+const extOf = (a: Asset, mime: string) => extOfAsset(a.kind, mime);
 
 /** 发布一个作品，返回作品文件夹地址 */
 export async function publishWorkToGitHub(c: PublishConfig, scene: Scene, log: (m: string) => void, onProgress?: (done: number, total: number) => void) {
@@ -178,19 +121,6 @@ export async function publishWorkToGitHub(c: PublishConfig, scene: Scene, log: (
   out.publishedAt = new Date().toISOString();
   files.push({ path: `${folder}/scene.json`, base64: utf8ToB64(JSON.stringify(out)) });
   files.push({ path: `${folder}/index.html`, base64: utf8ToB64(sharePage(scene, out, folder)) });
-  log('更新作品广场…');
-  const list = (await readRepoJson<GalleryItem[]>(c, `${c.dir}/index.json`)) || [];
-  const rest = list.filter((x) => x.slug !== scene.slug);
-  if (scene.settings.listed) {
-    const coverId = [scene.settings.landing.bg, ...scene.objects.filter((o) => o.type === 'image').map((o) => o.asset), scene.target.asset].find((id) => id && out.assets[id] && id !== 'face_guide') || scene.target.asset;
-    const cover = out.assets[coverId] ? `${scene.slug}/${out.assets[coverId].src}` : '';
-    rest.unshift({
-      slug: scene.slug, name: scene.settings.name, subtitle: scene.settings.landing.subtitle || '', cover, track: scene.settings.track,
-      langs: ['zh', 'en', 'fr', 'pt', 'ar'].filter((k) => scene.narration.spots.some((p) => (p.text as Record<string, string | undefined>)[k])),
-      objects: scene.objects.length, publishedAt: out.publishedAt,
-    });
-  }
-  files.push({ path: `${c.dir}/index.json`, base64: utf8ToB64(JSON.stringify(rest.slice(0, 500))) });
   log(`上传 ${files.length} 个文件到 GitHub…`);
   await commitFiles(c, files, `发布作品：${scene.settings.name}（${scene.slug}）`, onProgress);
   await kv.set(prevKey, record);
@@ -286,3 +216,5 @@ ${cover ? `<meta property="og:image" content="${esc(cover)}"><meta itemprop="ima
 <meta http-equiv="refresh" content="0;url=${esc(guide)}"><script>location.replace(${JSON.stringify(guide)})</script>
 </head><body style="font-family:sans-serif;text-align:center;padding:40px">${cover ? `<img src="${esc(cover)}" alt="" style="max-width:240px;border-radius:16px">` : ''}<h2>${esc(title)}</h2><p>${esc(desc)}</p><p><a href="${esc(guide)}">打开 AR 体验</a></p></body></html>`;
 }
+
+export { bytesToB64 } from './bytes';

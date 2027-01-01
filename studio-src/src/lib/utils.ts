@@ -14,9 +14,6 @@ export function fmtTime(iso?: string | null) {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-export function fmtNum(n: number) {
-  return n >= 10000 ? (n / 10000).toFixed(1) + '万' : n.toLocaleString('zh-CN');
-}
 export function errMsg(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }

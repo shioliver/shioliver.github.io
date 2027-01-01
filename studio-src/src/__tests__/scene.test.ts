@@ -32,6 +32,10 @@ describe('数据兼容（旧作品打开后自动补默认值）', () => {
     expect(s.settings.share).toEqual({ title: '', desc: '', cover: '' });
     expect(s.settings.access.pwHash).toBe('');
   });
+  it('特效已下线：旧作品里的特效物体打开后被去掉，其他物体保留', () => {
+    const s = normalizeScene({ objects: [{ id: 'a', type: 'image' }, { id: 'fx1', type: 'effect', fx: { preset: 'snow' } }] });
+    expect(s.objects.map((o) => o.id)).toEqual(['a']);
+  });
   it('事件触发条件不认识时改成「识别成功时」', () => {
     const s = normalizeScene({ objects: [{ id: 'a', events: [{ on: 'xxx', do: { action: 'highlight' } }] }] });
     expect(s.objects[0].events[0].on).toBe('found');

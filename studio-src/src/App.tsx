@@ -7,8 +7,6 @@ import { PageLoader } from '@/components/PageLoader';
 const WorkbenchPage = lazy(() => import('@/pages/WorkbenchPage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const CollectionsPage = lazy(() => import('@/pages/CollectionsPage'));
-const StatsPage = lazy(() => import('@/pages/StatsPage'));
-const GalleryPage = lazy(() => import('@/pages/GalleryPage'));
 const EditorIndexPage = lazy(() => import('@/pages/EditorIndexPage'));
 const EditorPage = lazy(() => import('@/pages/EditorPage'));
 const GuidePage = lazy(() => import('@/pages/GuidePage'));
@@ -23,14 +21,12 @@ const routes: RouteObject[] = [
   { path: '/login', element: S(<LoginPage />) },
   { path: '/guide/:slug', element: S(<GuidePage />) },
   { path: '/c/:slug', element: S(<GuidePage collection />) },
-  { path: '/gallery', element: S(<GalleryPage />) },
   {
     element: <RequireAuth />,
     children: [
       { path: '/', element: S(<WorkbenchPage />) },
       { path: '/settings', element: S(<SettingsPage />) },
       { path: '/collections', element: S(<CollectionsPage />) },
-      { path: '/stats', element: S(<StatsPage />) },
       { path: '/editor', element: S(<EditorIndexPage />) },
       { path: '/editor/:sceneId', element: S(<EditorPage />) },
       { path: '/guide', element: S(<GuideLauncherPage />) },

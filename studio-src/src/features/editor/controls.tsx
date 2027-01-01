@@ -39,22 +39,3 @@ export function IconBtn({ label, shortcut, active, disabled, onClick, children, 
     </Tip>
   );
 }
-
-/** 分段选择（视角等） */
-export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div className="flex items-center gap-0.5" role="radiogroup">
-      {options.map(([k, label]) => (
-        <button
-          key={k}
-          role="radio"
-          aria-checked={value === k}
-          onClick={() => onChange(k)}
-          className={cn('h-9 rounded-xl px-3 text-xs font-medium transition', value === k ? 'bg-primary text-white shadow-float' : 'text-slate-600 hover:bg-white hover:text-foreground')}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}

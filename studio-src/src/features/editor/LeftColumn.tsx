@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
-import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Target, Trash2, Box, Film, Music, Lock, LockOpen, Folder, FolderPlus, ChevronDown, X, Star } from 'lucide-react';
+import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Target, Trash2, Lock, LockOpen, Folder, FolderPlus, ChevronDown, X, Star } from 'lucide-react';
 import { useEditorStore } from '@/stores/editor';
 import { useUploadAsset } from '@/hooks/api';
 import { api } from '@/api';
@@ -20,9 +20,9 @@ import { KIND_LABELS } from '@/lib/media';
 import { ObjectTypeIcon } from './typeIcons';
 import { describeLayer } from './describe';
 import { MyLibraryTab } from './MyLibraryTab';
+import { AssetThumb } from './AssetThumb';
 import { saveToLibrary } from '@/lib/library';
 import { groupSelected, renameGroup, selectGroup, setFlag, ungroup } from './arrange';
-import type { Asset } from '@/types/scene';
 
 export function SceneCard({ onQr }: { onQr: () => void }) {
   const scene = useEditorStore((s) => s.scene)!;
@@ -355,14 +355,3 @@ export function LayersCard() {
   );
 }
 
-function AssetThumb({ a }: { a: Asset }) {
-  const kind = a.kind || 'image';
-  if (kind === 'image' || kind === 'gif') return <img src={a.src} alt="" className="pointer-events-none h-full w-full object-contain" />;
-  if (kind === 'video') return <video src={a.src} muted playsInline preload="metadata" className="pointer-events-none h-full w-full object-contain" />;
-  const Icon = kind === 'model' ? Box : kind === 'audio' ? Music : Film;
-  return (
-    <div className="pointer-events-none grid h-full w-full place-items-center bg-white text-slate-400">
-      <Icon className="size-8" />
-    </div>
-  );
-}

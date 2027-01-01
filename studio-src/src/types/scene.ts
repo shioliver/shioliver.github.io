@@ -9,8 +9,7 @@ export type LoopType = 'none' | 'bob' | 'spin' | 'pulse' | 'sway';
 export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link' | 'sound' | 'highlight' | 'replay' | 'stop' | 'quiz' | 'form' | 'countdown' | 'goto';
 /** 事件的触发条件 */
 export type EventTrigger = 'found' | 'delay' | 'click' | 'animEnd' | 'narrEnd' | 'lost';
-export type ObjectType = 'image' | 'label' | 'model' | 'video' | 'gif' | 'effect';
-export type EffectPreset = 'snow' | 'petals' | 'sparkle' | 'confetti' | 'fireworks' | 'ring' | 'beam';
+export type ObjectType = 'image' | 'label' | 'model' | 'video' | 'gif';
 /** 素材类型：图片 / 3D 模型（GLB）/ 视频 / GIF 动图 / 音频 */
 export type AssetKind = 'image' | 'model' | 'video' | 'gif' | 'audio';
 
@@ -102,23 +101,10 @@ export interface SceneObject {
   media: ObjectMedia;
   /** 其他事件（点击时的主动作仍写在 click 里） */
   events: SceneEvent[];
-  /** 特效参数（type = effect 时使用） */
-  fx: EffectParams;
   /** 关键帧（第 0 秒 = 物体本身的位置），按时间排序 */
   keyframes: Keyframe[];
   /** 关键帧播完后循环 */
   kfLoop: boolean;
-}
-
-export interface EffectParams {
-  preset: EffectPreset;
-  color: string;
-  /** 粒子数量 10~400 */
-  count: number;
-  /** 粒子大小倍数 */
-  size: number;
-  /** 速度倍数 */
-  speed: number;
 }
 
 /** 一条事件：当 on 发生时，延迟 after 秒，执行 do */
@@ -195,8 +181,6 @@ export interface SceneSettings {
   space: boolean;
   /** 识别方式：image 识别海报 / face 人脸（前置相机） */
   track: 'image' | 'face';
-  /** 发布后在作品广场展示 */
-  listed: boolean;
   /** 这个作品使用的语言，第一个是主语言（默认中文、英文） */
   langs: LangKey[];
   /** 所属项目 id（空 = 未分类） */

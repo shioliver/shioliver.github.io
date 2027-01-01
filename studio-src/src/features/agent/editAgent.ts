@@ -3,7 +3,7 @@ import type { LangKey, Scene, SceneObject, Vec3 } from '@/types/scene';
 import { LANG_KEYS } from '@/types/scene';
 import { normalizeObject, newId } from '@/features/scene/normalize';
 import { findSpot } from '@/features/scene/runtime';
-import { EFFECT_LABELS, LANG_NAMES } from '@/features/scene/constants';
+import { LANG_NAMES } from '@/features/scene/constants';
 import { chat, chatStreamTools, type ChatMessage, type ContentPart } from './llm';
 import type { ModelConfig } from './modelStore';
 import { EDIT_SYSTEM, EDIT_TOOLS } from './prompts';
@@ -30,7 +30,6 @@ function widgetOf(w: unknown, prev?: SceneObject['click']['widget']) {
     done: typeof x.done === 'string' ? x.done : base.done,
   };
 }
-const FX = ['snow', 'petals', 'sparkle', 'confetti', 'fireworks', 'ring', 'beam'];
 
 function findObj(scene: Scene, ref: unknown): SceneObject | undefined {
   const r = String(ref || '').trim();
@@ -92,11 +91,6 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     if (typeof a.gesture === 'boolean') o.media.gesture = a.gesture;
     if (a.widget !== undefined) o.click.widget = widgetOf(a.widget, o.click.widget);
     if (typeof a.goto === 'string') o.click.goto = a.goto;
-    if (str(a.effectPreset) && FX.includes(a.effectPreset as string)) o.fx.preset = a.effectPreset as SceneObject['fx']['preset'];
-    if (str(a.effectColor) && HEX.test(a.effectColor as string)) o.fx.color = a.effectColor as string;
-    if (num(a.effectCount) !== undefined) o.fx.count = Math.max(10, Math.min(400, Math.round(num(a.effectCount) as number)));
-    if (num(a.effectSize) !== undefined) o.fx.size = Math.max(0.2, Math.min(4, num(a.effectSize) as number));
-    if (num(a.effectSpeed) !== undefined) o.fx.speed = Math.max(0.1, Math.min(4, num(a.effectSpeed) as number));
     return `已修改「${o.name}」`;
   }
   if (name === 'add_label') {
@@ -163,18 +157,6 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     });
     scene.objects.push(o);
     return `已放入${kind === 'model' ? '模型' : kind === 'video' ? '视频' : kind === 'gif' ? '动图' : '图片'}「${asset.name}」（${o.id}）`;
-  }
-  if (name === 'add_effect') {
-    const preset = (FX.includes(String(a.preset)) ? a.preset : 'sparkle') as SceneObject['fx']['preset'];
-    const s = Math.max(0.1, Math.min(2, num(a.scale) ?? (preset === 'ring' || preset === 'beam' ? 0.5 : 1)));
-    const [x, y] = uvToPos(scene, num(a.u) ?? 0.5, num(a.v) ?? 0.5);
-    const o = normalizeObject({
-      id: newId('fx'), name: EFFECT_LABELS[preset], type: 'effect', position: [x, y, 0], rotation: [0, 0, 0], scale: [s, s, s], list: false,
-      fx: { preset, color: str(a.color) && HEX.test(a.color as string) ? a.color : undefined, count: num(a.count) },
-      anim: { enter: 'fade', delay: 0.2, duration: 0.8, loop: 'none', speed: 1, amp: 1 }, click: { action: 'none' },
-    });
-    scene.objects.push(o);
-    return `已添加特效「${EFFECT_LABELS[preset]}」（${o.id}）`;
   }
   if (name === 'set_events') {
     const o = findObj(scene, a.object);
@@ -269,7 +251,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
 }
 
 export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; steps?: string[]; error?: boolean }
-const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', add_effect: '添加特效', set_events: '设置事件', set_layers: '设置图层', set_share: '设置分享' };
+const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', set_events: '设置事件', set_layers: '设置图层', set_share: '设置分享' };
 
 export interface EditResult {
   scene: Scene;
