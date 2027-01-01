@@ -57,7 +57,7 @@ export function normalizePlan(raw: Plan | null, imageCount: number): Plan {
   };
 }
 
-function imageContent(cfg: ModelConfig, images: AgentImage[]) {
+function imageContent(images: AgentImage[]) {
   return images.map((im, i) => `${i}. 「${im.name}」 ${im.w}×${im.h} 宽高比 ${im.features.aspect} 透明区域 ${Math.round(im.features.transparentRatio * 100)}% 亮度 ${im.features.brightness} 主色 ${im.features.dominant}`);
 }
 
@@ -70,7 +70,7 @@ export async function planWork(
   const { prompt, images, langs, prev, feedback, signal } = input;
   if (!images.length) throw new LlmError('请至少上传一张图片作为识别图');
   onProgress?.({ step: 'understand', detail: cfg.vision ? `准备 ${images.length} 张图片给模型看` : `读取 ${images.length} 张图片的尺寸和特征` });
-  let text = `用户需求：${prompt.trim() || '（没有写描述，请按图片自动规划）'}\n讲解语言：${langs.map((l) => LANG_NAMES[l]).join('、')}\n图片列表：\n${imageContent(cfg, images).join('\n')}`;
+  let text = `用户需求：${prompt.trim() || '（没有写描述，请按图片自动规划）'}\n讲解语言：${langs.map((l) => LANG_NAMES[l]).join('、')}\n图片列表：\n${imageContent(images).join('\n')}`;
   if (prev) text += `\n\n上一版方案（JSON）：\n${JSON.stringify(prev)}\n\n用户的修改意见：${feedback || '（无）'}\n请在上一版方案的基础上修改：用户没提到的部分保持不变，热点的位置 u、v 不要无故改动。`;
   const content: ContentPart[] = [{ type: 'text', text }];
   if (cfg.vision) {

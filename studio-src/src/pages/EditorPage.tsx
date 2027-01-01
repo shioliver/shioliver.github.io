@@ -21,7 +21,6 @@ import { ActionPreviewDialog, CheckDialog, PublishDialog, QrDialog } from '@/fea
 import { LANG_NAMES } from '@/features/scene/constants';
 import { type LangKey, type SceneObject } from '@/types/scene';
 import { sceneLangs } from '@/features/scene/normalize';
-import { absoluteUrl } from '@/config/env';
 import { cn, errMsg } from '@/lib/utils';
 
 /** 修改后 1.5 秒自动保存 */

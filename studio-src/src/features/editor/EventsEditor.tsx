@@ -1,5 +1,5 @@
 /* 事件列表：当……时 → 等几秒 → 做什么。一个物体可以挂多条 */
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { useEditorStore } from '@/stores/editor';

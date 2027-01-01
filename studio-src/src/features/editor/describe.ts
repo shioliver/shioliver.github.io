@@ -68,7 +68,6 @@ export function describeLayer(scene: Scene, d: SceneObject): LayerInfo {
   const standing = Math.abs(Math.abs(d.rotation[0]) - 90) < 30;
   let role: string;
   if (d.type === 'label') {
-    const sp = findSpot(scene, d.click.spot);
     role = '文字标签';
   } else if (d.type === 'image' && d.asset && d.asset === scene.target.asset) role = '识别图底图（扫到海报后浮起的画面）';
   else if (d.type === 'image') role = standing ? '立在海报上的图片' : '平铺在海报上的图片';
