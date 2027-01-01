@@ -1,146 +1,83 @@
-commit dc68fc9d4b4cef644eddfedccbf155d280cf47cb  2027-01-01 08:12:22 UTC
+commit e05763bab808e560cd90901f95b8a02d53ac6e06  2027-01-01 08:18:45 UTC
 == install exit 0
 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
 
-added 274 packages in 14s
-== typecheck exit 0
+added 374 packages in 14s
+== typecheck exit 2
 
 > ar-studio@1.0.0 typecheck
-> tsc --noEmit && vitest run
+> tsc --noEmit && eslint src --max-warnings 200 && vitest run
 
-
-[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/home/runner/work/shioliver.github.io/shioliver.github.io/studio-src[39m
-
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m没设置时所有人可看[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m设了密码、还没输入时要求密码[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m输过密码后放行[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m开始时间在明天：未开始[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m结束时间在昨天：已结束（即使输过密码）[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m密码加密后不含原文，同一密码结果一致[32m 6[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m版本对比[2m > [22m列出新增、删除、修改的物体[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m流式输出[2m > [22m逐段收到文字，遇到 [DONE] 结束，半行数据能正确拼接[32m 27[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m流式输出[2m > [22m没填 Key 时给出中文提示[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m流式输出[2m > [22mKey 错误（401）时给出中文提示[32m 3[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m对话编辑：流式工具调用[2m > [22m工具参数分多段到达时能拼完整，文字和工具调用同时返回[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m转码工具（发布、同步共用）[2m > [22m中文文本往返不变，扩展名按类型判断[32m 15[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m对话编辑：改动汇总[2m > [22m列出新增、删除、修改的物体和其他改动[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别成功时：立即执行[32m 7[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别成功后延时 3 秒：2.9 秒时还没执行，3 秒时执行[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m点击时：先执行主动作，再执行追加动作（显示隐藏物体）[32m 3[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m点击另一个物体不会触发它的点击事件[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m出场动画结束时：只触发一次[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m讲解结束时：指定讲解只在那段讲完时触发[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m讲解结束时：不指定讲解则任意一段都触发[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别图离开画面时：停止讲解[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m停止播放后，还没到时间的延时事件会被取消[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m一个物体挂多个事件，各自按延迟执行[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m重新播放：把物体重新显示并重置出场[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m游客手势：缩放限制在 0.3~4 倍[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_events：设置延时事件，并能按名称找到目标物体[32m 8[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_events：空数组清除事件[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mupdate_object：改位置和写备注[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_keyframes：关键帧按时间排序[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22madd_label：同时新建一段讲解[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_experience：设置落地页[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22m找不到物体时返回提示，不报错[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mupdate_object：设成问答，并写好题目和正确答案[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mupdate_object：透明视频、模型颜色、游客手势[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_events：倒计时结束后显示物体（倒计时 + 动画结束两条事件）[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_layers：批量锁定并分组，再取消分组[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_share：格式不对的时间不写入[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m旧物体补上事件、媒体、互动组件字段[32m 4[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m新作品默认只有中文和英文[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m旧作品讲解里写过法语，会自动保留法语[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m手动选择的语言里中文总排第一[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m分享和访问控制有默认值[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m特效已下线：旧作品里的特效物体打开后被去掉，其他物体保留[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m事件触发条件不认识时改成「识别成功时」[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m图层说明[2m > [22m点击弹卡片并讲解[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m图层说明[2m > [22m被别的物体的事件显示出来时，写明是谁[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m图层说明[2m > [22m统计自动事件数量[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m图层说明[2m > [22m问答、倒计时、跳转的说明[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m发布前检查[2m > [22m靠事件显示的物体不再误报「没有物体能让它出现」[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m发布前检查[2m > [22m只检查作品选中的语言[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/scene.test.ts[2m > [22m手机端界面文字[2m > [22m五种语言的文字键完全一致[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m撤销、重做和历史记录[2m > [22m移动后历史里记一条「移动「A」」，可以撤销和重做[32m 5[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m撤销、重做和历史记录[2m > [22m跳回历史中的某一步[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m撤销、重做和历史记录[2m > [22m新增、删除、改事件各有对应说明[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m多选[2m > [22m按住 Shift 点击累加、再点一次取消[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m多选[2m > [22m批量删除后，其他物体的点击和事件目标里也清掉[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m多选[2m > [22m批量复制[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m左对齐：左边缘对齐到最左的物体[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m顶对齐[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m左右等距分布[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m锁定的物体不参与对齐[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m成组、改名、取消分组[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m编辑器隐藏后从选中里移除[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m新建、改名项目，把场景移进去[32m 184[2mms[22m[39m
- [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m删除项目：里面的场景回到未分类，不会被删除[32m 251[2mms[22m[39m
- [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m删除场景进回收站，可以恢复，并留下同步用的删除记录[32m 183[2mms[22m[39m
- [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m彻底删除[32m 182[2mms[22m[39m
-
-[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
-[2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m
-[2m   Start at [22m 08:12:43
-[2m   Duration [22m 2.88s[2m (transform 742ms, setup 0ms, collect 1.36s, tests 940ms, environment 2.76s, prepare 503ms)[22m
-
+src/features/agent/generate.ts(60,23): error TS6133: 'cfg' is declared but its value is never read.
+src/features/editor/EventsEditor.tsx(2,30): error TS6133: 'Plus' is declared but its value is never read.
+src/features/editor/Inspector.tsx(3,34): error TS6133: 'MousePointerClick' is declared but its value is never read.
+src/features/editor/Inspector.tsx(7,10): error TS6133: 'ACTION_LABELS' is declared but its value is never read.
+src/features/editor/Inspector.tsx(10,26): error TS6133: 'ActionType' is declared but its value is never read.
+src/features/editor/Inspector.tsx(53,9): error TS6133: 'L' is declared but its value is never read.
+src/features/editor/Inspector.tsx(59,9): error TS6133: 'audioAssets' is declared but its value is never read.
+src/features/editor/Inspector.tsx(60,9): error TS6133: 'imageAssets' is declared but its value is never read.
+src/features/editor/Inspector.tsx(67,9): error TS6133: 'others' is declared but its value is never read.
+src/features/editor/describe.ts(71,11): error TS6133: 'sp' is declared but its value is never read.
+src/pages/EditorPage.tsx(24,1): error TS6133: 'absoluteUrl' is declared but its value is never read.
 == build exit 0
-
-> ar-studio@1.0.0 build
-> vite build
-
 [36mvite v6.4.6 [32mbuilding for production...[36m[39m
 transforming...
-[32m✓[39m 1887 modules transformed.
+[32m✓[39m 1889 modules transformed.
 rendering chunks...
 computing gzip size...
 [2mdist/[22m[32mindex.html                                  [39m[1m[2m    0.56 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
 [2mdist/[22m[2massets/[22m[35mGuidePage-CprigYkb.css               [39m[1m[2m    3.86 kB[22m[1m[22m[2m │ gzip:   1.26 kB[22m
-[2mdist/[22m[2massets/[22m[35mindex-BCF8ylPo.css                   [39m[1m[2m   61.55 kB[22m[1m[22m[2m │ gzip:  11.29 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-cKePXXOV.css                   [39m[1m[2m   61.67 kB[22m[1m[22m[2m │ gzip:  11.31 kB[22m
 [2mdist/[22m[2massets/[22m[36mmindar-image.prod-4NJkjPe_.js        [39m[1m[2m    0.20 kB[22m[1m[22m[2m │ gzip:   0.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mplus-DQbQVcA5.js                     [39m[1m[2m    0.32 kB[22m[1m[22m[2m │ gzip:   0.25 kB[22m
-[2mdist/[22m[2massets/[22m[36marrow-up-Ck9hSOCR.js                 [39m[1m[2m    0.33 kB[22m[1m[22m[2m │ gzip:   0.26 kB[22m
-[2mdist/[22m[2massets/[22m[36mcircle-check-Cc9JvAqu.js             [39m[1m[2m    0.34 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
-[2mdist/[22m[2massets/[22m[36mrotate-ccw-zVbspyso.js               [39m[1m[2m    0.37 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
-[2mdist/[22m[2massets/[22m[36mcopy-D1zUMR8M.js                     [39m[1m[2m    0.40 kB[22m[1m[22m[2m │ gzip:   0.31 kB[22m
-[2mdist/[22m[2massets/[22m[36mexternal-link-B1HdksTg.js            [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:   0.30 kB[22m
-[2mdist/[22m[2massets/[22m[36mdownload-evKiCxKg.js                 [39m[1m[2m    0.43 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
-[2mdist/[22m[2massets/[22m[36mimage-CQV66bnG.js                    [39m[1m[2m    0.44 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
-[2mdist/[22m[2massets/[22m[36mrefresh-cw-DsRkKn1_.js               [39m[1m[2m    0.49 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
-[2mdist/[22m[2massets/[22m[36mNotFoundPage-BWUqL0Z-.js             [39m[1m[2m    0.52 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
-[2mdist/[22m[2massets/[22m[36mtrash-2-Ck4WjfQX.js                  [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
-[2mdist/[22m[2massets/[22m[36mEditorIndexPage-DxGZCC5o.js          [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
-[2mdist/[22m[2massets/[22m[36mmind-BJATda7w.js                     [39m[1m[2m    0.57 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
-[2mdist/[22m[2massets/[22m[36mbadge-DRRPJuY9.js                    [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
-[2mdist/[22m[2massets/[22m[36mcard-ZJxE5LLR.js                     [39m[1m[2m    0.60 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
-[2mdist/[22m[2massets/[22m[36msparkles-BrA7l_SF.js                 [39m[1m[2m    0.68 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
-[2mdist/[22m[2massets/[22m[36msend-BTnH6Xxs.js                     [39m[1m[2m    0.74 kB[22m[1m[22m[2m │ gzip:   0.39 kB[22m
-[2mdist/[22m[2massets/[22m[36mlayers-Dc8JetWJ.js                   [39m[1m[2m    0.84 kB[22m[1m[22m[2m │ gzip:   0.39 kB[22m
+[2mdist/[22m[2massets/[22m[36mplus-D9H8osF9.js                     [39m[1m[2m    0.32 kB[22m[1m[22m[2m │ gzip:   0.25 kB[22m
+[2mdist/[22m[2massets/[22m[36marrow-up-q1c605of.js                 [39m[1m[2m    0.33 kB[22m[1m[22m[2m │ gzip:   0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mcircle-check-DxX9KEzr.js             [39m[1m[2m    0.34 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mcopy-BFxkfS2O.js                     [39m[1m[2m    0.40 kB[22m[1m[22m[2m │ gzip:   0.31 kB[22m
+[2mdist/[22m[2massets/[22m[36mexternal-link-CDZXZNCH.js            [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:   0.30 kB[22m
+[2mdist/[22m[2massets/[22m[36mdownload-DtXswNjZ.js                 [39m[1m[2m    0.43 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[2massets/[22m[36mimage-E7-2Qzpt.js                    [39m[1m[2m    0.44 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[2massets/[22m[36mNotFoundPage-Dg65vzZI.js             [39m[1m[2m    0.46 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[2massets/[22m[36mrefresh-cw-19zXaguS.js               [39m[1m[2m    0.49 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[2massets/[22m[36mEditorIndexPage-mdMzfOH0.js          [39m[1m[2m    0.52 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
+[2mdist/[22m[2massets/[22m[36mtrash-2-DQu4x5Jx.js                  [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mdist/[22m[2massets/[22m[36mbadge-5l6cjf5h.js                    [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:   0.34 kB[22m
+[2mdist/[22m[2massets/[22m[36mcard-Cwl1898f.js                     [39m[1m[2m    0.56 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[2massets/[22m[36mmind-BTmLXIn1.js                     [39m[1m[2m    0.57 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
+[2mdist/[22m[2massets/[22m[36msparkles-CrlRBOP8.js                 [39m[1m[2m    0.68 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
+[2mdist/[22m[2massets/[22m[36msend-fMsPOyqj.js                     [39m[1m[2m    0.74 kB[22m[1m[22m[2m │ gzip:   0.39 kB[22m
+[2mdist/[22m[2massets/[22m[36mlayers-BkFi_Su6.js                   [39m[1m[2m    0.84 kB[22m[1m[22m[2m │ gzip:   0.38 kB[22m
 [2mdist/[22m[2massets/[22m[36mfaceGuide-BfSGSZSF.js                [39m[1m[2m    1.00 kB[22m[1m[22m[2m │ gzip:   0.54 kB[22m
-[2mdist/[22m[2massets/[22m[36minput-D6UeV6C0.js                    [39m[1m[2m    1.40 kB[22m[1m[22m[2m │ gzip:   0.65 kB[22m
-[2mdist/[22m[2massets/[22m[36mconstants-mppzJBPK.js                [39m[1m[2m    1.62 kB[22m[1m[22m[2m │ gzip:   1.06 kB[22m
-[2mdist/[22m[2massets/[22m[36mLoginPage-DxCmMnZC.js                [39m[1m[2m    1.65 kB[22m[1m[22m[2m │ gzip:   0.91 kB[22m
-[2mdist/[22m[2massets/[22m[36mbutton-fm05Mij6.js                   [39m[1m[2m    2.00 kB[22m[1m[22m[2m │ gzip:   1.01 kB[22m
-[2mdist/[22m[2massets/[22m[36mface-BvCb09bu.js                     [39m[1m[2m    4.68 kB[22m[1m[22m[2m │ gzip:   2.31 kB[22m
-[2mdist/[22m[2massets/[22m[36mGuideLauncherPage-OMWYALpZ.js        [39m[1m[2m    5.82 kB[22m[1m[22m[2m │ gzip:   2.91 kB[22m
-[2mdist/[22m[2massets/[22m[36mIntegrationPage-B5bRxY4l.js          [39m[1m[2m    6.07 kB[22m[1m[22m[2m │ gzip:   2.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mmodelStore-c7OVq02V.js               [39m[1m[2m    6.50 kB[22m[1m[22m[2m │ gzip:   3.07 kB[22m
-[2mdist/[22m[2massets/[22m[36mswitch--v1r82fn.js                   [39m[1m[2m    7.05 kB[22m[1m[22m[2m │ gzip:   2.93 kB[22m
-[2mdist/[22m[2massets/[22m[36mCollectionsPage-BVzp5NqR.js          [39m[1m[2m    7.62 kB[22m[1m[22m[2m │ gzip:   3.25 kB[22m
-[2mdist/[22m[2massets/[22m[36mAppShell-B-gWWq3l.js                 [39m[1m[2m   12.41 kB[22m[1m[22m[2m │ gzip:   4.03 kB[22m
-[2mdist/[22m[2massets/[22m[36mapi-CFcf20xo.js                      [39m[1m[2m   13.34 kB[22m[1m[22m[2m │ gzip:   4.46 kB[22m
-[2mdist/[22m[2massets/[22m[36mSettingsPage-CAdKyTOv.js             [39m[1m[2m   13.76 kB[22m[1m[22m[2m │ gzip:   4.83 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-D35CqMvh.js                    [39m[1m[2m   16.69 kB[22m[1m[22m[2m │ gzip:   6.29 kB[22m
-[2mdist/[22m[2massets/[22m[36msceneMath-DS5lLdNw.js                [39m[1m[2m   17.55 kB[22m[1m[22m[2m │ gzip:   6.84 kB[22m
-[2mdist/[22m[2massets/[22m[36mutils-DkJRJE93.js                    [39m[1m[2m   20.64 kB[22m[1m[22m[2m │ gzip:   7.02 kB[22m
-[2mdist/[22m[2massets/[22m[36mWorkbenchPage-AzruORPh.js            [39m[1m[2m   36.31 kB[22m[1m[22m[2m │ gzip:  13.03 kB[22m
-[2mdist/[22m[2massets/[22m[36mtemplates-D2ZIu8yw.js                [39m[1m[2m   68.62 kB[22m[1m[22m[2m │ gzip:  51.06 kB[22m
-[2mdist/[22m[2massets/[22m[36mGuidePage-noAbMX9Q.js                [39m[1m[2m   92.00 kB[22m[1m[22m[2m │ gzip:  33.94 kB[22m
+[2mdist/[22m[2massets/[22m[36mconstants-DDaK94Qi.js                [39m[1m[2m    1.35 kB[22m[1m[22m[2m │ gzip:   1.00 kB[22m
+[2mdist/[22m[2massets/[22m[36mLoginPage-haZyDZaA.js                [39m[1m[2m    1.54 kB[22m[1m[22m[2m │ gzip:   0.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mface-2MjWTA_t.js                     [39m[1m[2m    4.68 kB[22m[1m[22m[2m │ gzip:   2.31 kB[22m
+[2mdist/[22m[2massets/[22m[36mGuideLauncherPage-BH_Z-vGV.js        [39m[1m[2m    5.72 kB[22m[1m[22m[2m │ gzip:   2.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mIntegrationPage-QBJFkCsv.js          [39m[1m[2m    6.00 kB[22m[1m[22m[2m │ gzip:   2.54 kB[22m
+[2mdist/[22m[2massets/[22m[36mmodelStore-SynFfiaT.js               [39m[1m[2m    6.50 kB[22m[1m[22m[2m │ gzip:   3.07 kB[22m
+[2mdist/[22m[2massets/[22m[36mswitch-B40qS7Eb.js                   [39m[1m[2m    7.03 kB[22m[1m[22m[2m │ gzip:   2.92 kB[22m
+[2mdist/[22m[2massets/[22m[36mCollectionsPage-BGaOrabh.js          [39m[1m[2m    7.53 kB[22m[1m[22m[2m │ gzip:   3.21 kB[22m
+[2mdist/[22m[2massets/[22m[36mAppShell-DZlf1JFy.js                 [39m[1m[2m   12.37 kB[22m[1m[22m[2m │ gzip:   4.01 kB[22m
+[2mdist/[22m[2massets/[22m[36mapi-Dsawppfk.js                      [39m[1m[2m   13.34 kB[22m[1m[22m[2m │ gzip:   4.46 kB[22m
+[2mdist/[22m[2massets/[22m[36mSettingsPage-Ctsv6yBY.js             [39m[1m[2m   13.63 kB[22m[1m[22m[2m │ gzip:   4.77 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-B4dUCMqT.js                    [39m[1m[2m   16.69 kB[22m[1m[22m[2m │ gzip:   6.29 kB[22m
+[2mdist/[22m[2massets/[22m[36msceneMath-Czac1dti.js                [39m[1m[2m   17.55 kB[22m[1m[22m[2m │ gzip:   6.84 kB[22m
+[2mdist/[22m[2massets/[22m[36mWorkbenchPage-C_tiX46F.js            [39m[1m[2m   36.44 kB[22m[1m[22m[2m │ gzip:  13.03 kB[22m
+[2mdist/[22m[2massets/[22m[36mtemplates-hQSxw90r.js                [39m[1m[2m   68.62 kB[22m[1m[22m[2m │ gzip:  51.06 kB[22m
+[2mdist/[22m[2massets/[22m[36mGuidePage-Rqm2xod8.js                [39m[1m[2m   91.93 kB[22m[1m[22m[2m │ gzip:  33.91 kB[22m
 [2mdist/[22m[2massets/[22m[36mvision_bundle-D0JiKYPy.js            [39m[1m[2m  136.39 kB[22m[1m[22m[2m │ gzip:  40.73 kB[22m
-[2mdist/[22m[2massets/[22m[36mEditorPage-DAzFmRP4.js               [39m[1m[2m  252.96 kB[22m[1m[22m[2m │ gzip:  81.18 kB[22m
-[2mdist/[22m[2massets/[22m[36mmindar-image-three.prod-DWOaJCZu.js  [39m[1m[2m  275.79 kB[22m[1m[22m[2m │ gzip:  50.86 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-Cml53ycg.js                    [39m[1m[2m  383.12 kB[22m[1m[22m[2m │ gzip: 126.30 kB[22m
-[2mdist/[22m[2massets/[22m[36mversions-CILOEbi3.js                 [39m[1m[2m  603.03 kB[22m[1m[22m[2m │ gzip: 159.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mcontroller-mGt1s8dJ-Brz_L1AY.js      [39m[1m[2m1,829.74 kB[22m[1m[22m[2m │ gzip: 318.57 kB[22m
-[32m✓ built in 6.13s[39m
+[2mdist/[22m[2massets/[22m[36mEditorPage--XxvPz0u.js               [39m[1m[2m  224.82 kB[22m[1m[22m[2m │ gzip:  70.42 kB[22m
+[2mdist/[22m[2massets/[22m[36mmindar-image-three.prod-DWjS1u1w.js  [39m[1m[2m  275.79 kB[22m[1m[22m[2m │ gzip:  50.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-0IRzrLwR.js                    [39m[1m[2m  439.70 kB[22m[1m[22m[2m │ gzip: 145.75 kB[22m
+[2mdist/[22m[2massets/[22m[36mversions-xA0YkRih.js                 [39m[1m[33m  603.03 kB[39m[22m[2m │ gzip: 159.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mcontroller-mGt1s8dJ-Brz_L1AY.js      [39m[1m[33m1,829.74 kB[39m[22m[2m │ gzip: 318.57 kB[22m
+[33m
+(!) Some chunks are larger than 600 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 4.78s[39m
 [mediapipe] 人脸模型已打包
+OK  首屏主文件：压缩后 142.3 KB（上限 180 KB）
+OK  手机导览页：压缩后 33.1 KB（上限 60 KB）
+OK  工作台：压缩后 12.7 KB（上限 40 KB）
+全部 JS 合计（未压缩）：3740 KB
