@@ -30,13 +30,14 @@ export function BrandLogo() {
   );
 }
 
-export function AppShell({ children, actions, fullHeight = false }: { children: ReactNode; actions?: ReactNode; fullHeight?: boolean }) {
+export function AppShell({ children, actions, title, fullHeight = false }: { children: ReactNode; actions?: ReactNode; title?: ReactNode; fullHeight?: boolean }) {
   const lang = useUiStore((s) => s.lang);
   const NAV = NAV_DEF.map((n) => ({ ...n, label: lang === 'en' ? n.en : n.zh }));
   return (
     <div className={cn('flex flex-col bg-background', fullHeight ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
       <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center gap-4 bg-background/80 px-5 backdrop-blur">
         <BrandLogo />
+        {title}
         <div className="ml-auto flex items-center gap-2">
           {actions}
           {env.useMock ? (

@@ -112,6 +112,24 @@ export default function EditorPage() {
   const st = useEditorStore.getState;
   const saveText = saving ? '保存中…' : dirty ? '有未保存修改' : savedAt ? `已保存 ${new Date(savedAt).toTimeString().slice(0, 5)}` : '';
 
+  const title = ready ? (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="h-6 w-px bg-border" />
+      <input
+        aria-label="作品名称"
+        title="点击修改作品名称"
+        value={scene.settings.name}
+        onChange={(ev) => st().patchSettings({ name: ev.target.value })}
+        onBlur={(ev) => { if (!ev.target.value.trim()) st().patchSettings({ name: '未命名作品' }); }}
+        onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.target as HTMLInputElement).blur(); }}
+        className="h-9 w-[min(18rem,28vw)] min-w-0 truncate rounded-xl bg-transparent px-2 text-[15px] font-semibold outline-none transition hover:bg-white focus:bg-white focus:ring-2 focus:ring-primary/30"
+      />
+      <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold', scene.publishedVersion ? 'bg-emerald-50 text-emerald-600' : 'bg-muted text-muted-foreground')}>
+        {scene.publishedVersion ? `已发布 v${scene.publishedVersion}` : '草稿'}
+      </span>
+    </div>
+  ) : null;
+
   const actions = ready ? (
     <div className="flex items-center gap-2">
       <span className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex">
@@ -139,12 +157,12 @@ export default function EditorPage() {
     ['scale', '缩放', 'R', <Scale3d key="s" />],
   ];
   return (
-    <AppShell fullHeight actions={actions}>
+    <AppShell fullHeight title={title} actions={actions}>
       <div className="bg-dots relative h-full min-h-[560px] overflow-hidden rounded-[32px] bg-[#f3f6fb] ring-1 ring-white shadow-soft">
         <Viewport ref={vp} onAction={(d) => setPreview(d)} />
 
-        {/* 左侧抽屉：场景卡 + 素材库 + 图层，默认收起，鼠标靠近左边缘或点把手弹出 */}
-        <LeftDrawer onQr={() => setDlg('qr')} />
+        {/* 左侧抽屉：素材库 + 图层，默认收起，鼠标靠近左边缘或点把手弹出 */}
+        <LeftDrawer />
 
         {/* 画面顶部：添加素材 */}
         <div className="absolute top-5 right-[396px] left-[68px] z-10 flex">

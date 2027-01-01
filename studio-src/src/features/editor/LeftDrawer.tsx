@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Layers, Pin, PinOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/stores/editor';
-import { LayersCard, LibraryCard, SceneCard } from './LeftColumn';
+import { LayersCard, LibraryCard } from './LeftColumn';
 
-export function LeftDrawer({ onQr }: { onQr: () => void }) {
+export function LeftDrawer() {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(() => localStorage.getItem('editor-left-pinned') === '1');
   const timer = useRef(0);
@@ -59,7 +59,7 @@ export function LeftDrawer({ onQr }: { onQr: () => void }) {
         aria-hidden={!show}
       >
         <div className="glass flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 shadow-soft ring-1 ring-white">
-          <span className="flex-1 text-xs font-semibold text-slate-700">场景与素材</span>
+          <span className="flex-1 text-xs font-semibold text-slate-700">素材与图层</span>
           <button
             aria-label={pinned ? '取消固定' : '固定在屏幕上'}
             title={pinned ? '取消固定（鼠标离开后自动收起）' : '固定在屏幕上'}
@@ -75,7 +75,6 @@ export function LeftDrawer({ onQr }: { onQr: () => void }) {
             </button>
           ) : null}
         </div>
-        <SceneCard onQr={onQr} />
         <LibraryCard />
         <LayersCard />
       </div>
