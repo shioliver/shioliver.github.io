@@ -4,6 +4,8 @@ import { Bell, Box, Layers, LayoutGrid, Settings, Smartphone } from 'lucide-reac
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/ui';
 import { ProfileMenu } from './ProfileMenu';
+import { syncNow, useSyncStatus, useSyncStore } from '@/lib/sync';
+import { CloudCheck, CloudOff, RefreshCw } from 'lucide-react';
 
 const NAV_DEF = [
   { to: '/', zh: '工作台', en: 'Home', icon: LayoutGrid, end: true },
@@ -39,6 +41,7 @@ export function AppShell({ children, actions, title, fullHeight = false }: { chi
         {title}
         <div className="ml-auto flex items-center gap-2">
           {actions}
+          <SyncBadge />
           <button className="relative grid size-10 place-items-center rounded-full bg-white shadow-soft" aria-label="通知">
             <Bell className="size-4" />
             <span className="absolute top-2 right-2.5 size-2 rounded-full bg-primary ring-2 ring-white" />
@@ -81,5 +84,23 @@ export function AppShell({ children, actions, title, fullHeight = false }: { chi
         ))}
       </nav>
     </div>
+  );
+}
+
+function SyncBadge() {
+  const enabled = useSyncStore((s) => s.enabled);
+  const st = useSyncStatus();
+  const nav = useNavigate();
+  if (!enabled) return null;
+  const Icon = st.state === 'syncing' ? RefreshCw : st.state === 'error' ? CloudOff : CloudCheck;
+  return (
+    <button
+      onClick={() => (st.state === 'error' ? nav('/settings?tab=sync') : syncNow('manual').catch(() => undefined))}
+      title={st.state === 'error' ? `同步失败：${st.text}（点击查看）` : st.text || '点击立即同步'}
+      aria-label="项目同步"
+      className={cn('grid size-10 place-items-center rounded-full bg-white shadow-soft', st.state === 'error' ? 'text-red-500' : 'text-slate-500')}
+    >
+      <Icon className={cn('size-4', st.state === 'syncing' && 'animate-spin')} />
+    </button>
   );
 }

@@ -19,7 +19,7 @@ export function worksBase(dir = 'works') {
 }
 
 type Json = Record<string, unknown>;
-async function gh<T = Json>(c: PublishConfig, method: string, path: string, body?: unknown): Promise<T> {
+export async function gh<T = Json>(c: PublishConfig, method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}${path}`, {

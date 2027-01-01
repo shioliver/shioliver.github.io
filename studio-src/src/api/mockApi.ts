@@ -16,6 +16,7 @@ const K = {
   pub: (slug: string) => `${P}pub:${slug}`,
   events: P + 'events',
 };
+const dirty = () => window.dispatchEvent(new Event('ar-studio-dirty'));
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const ids = async () => (await kv.get<string[]>(K.index)) || [];
 
@@ -28,7 +29,7 @@ function summary(s: Scene): SceneSummary {
   const ta = s.assets[s.target.asset];
   return {
     id: s.id, slug: s.slug, name: s.settings.name, thumbnail: ta?.src || '', status: s.status, updatedAt: s.updatedAt,
-    publishedAt: s.publishedAt, publishedVersion: s.publishedVersion, objectCount: s.objects.length,
+    publishedAt: s.publishedAt, publishedVersion: s.publishedVersion, objectCount: s.objects.length, project: s.settings.project || '',
   };
 }
 
@@ -58,6 +59,7 @@ export const mockApi: ApiService = {
     };
     await kv.set(K.draft(id), s);
     await kv.set(K.index, [id, ...(await ids()).filter((x) => x !== id)]);
+    dirty();
     return s;
   },
   getScene: async (id) => {
@@ -69,6 +71,7 @@ export const mockApi: ApiService = {
     await kv.set(K.draft(scene.id), saved);
     const list = await ids();
     if (!list.includes(scene.id)) await kv.set(K.index, [scene.id, ...list]);
+    dirty();
     return saved;
   },
   async deleteScene(id) {
@@ -76,6 +79,7 @@ export const mockApi: ApiService = {
     await kv.set(K.index, (await ids()).filter((x) => x !== id));
     await kv.del(K.draft(id));
     if (s) await kv.del(K.pub(s.slug));
+    dirty();
   },
   async publishScene(id) {
     await wait(300);

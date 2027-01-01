@@ -165,6 +165,8 @@ export interface SceneSettings {
   listed: boolean;
   /** 这个作品使用的语言，第一个是主语言（默认中文、英文） */
   langs: LangKey[];
+  /** 所属项目 id（空 = 未分类） */
+  project: string;
 }
 
 export interface SceneTarget {

@@ -146,6 +146,7 @@ export function normalizeScene(raw: unknown): Scene {
       space: settings.space !== false,
       track: settings.track === 'face' ? 'face' : 'image',
       listed: settings.listed !== false,
+      project: String(settings.project || ''),
       langs: normalizeLangs(settings.langs, (narration.spots as Loose[]) || []),
     },
     assets,

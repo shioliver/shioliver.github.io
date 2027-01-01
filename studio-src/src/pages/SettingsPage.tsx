@@ -14,6 +14,7 @@ import { usePublishStore } from '@/stores/publish';
 import { checkRepo } from '@/lib/publish';
 import { useSearchParams } from 'react-router-dom';
 import { IntegrationPanel } from './IntegrationPage';
+import { SyncPanel } from './SyncPanel';
 
 export default function SettingsPage() {
   const cfg = useModelConfig();
@@ -23,8 +24,8 @@ export default function SettingsPage() {
   const [testing, setTesting] = useState(false);
   const pub = usePublishStore();
   const [sp, setSp] = useSearchParams();
-  const tab = (['model', 'publish', 'api'].includes(sp.get('tab') || '') ? sp.get('tab') : 'model') as 'model' | 'publish' | 'api';
-  const TABS = [['model', '模型接口'], ['publish', '网站发布'], ['api', '接口联调']] as const;
+  const tab = (['model', 'publish', 'sync', 'api'].includes(sp.get('tab') || '') ? sp.get('tab') : 'model') as 'model' | 'publish' | 'sync' | 'api';
+  const TABS = [['model', '模型接口'], ['publish', '网站发布'], ['sync', '项目同步'], ['api', '接口联调']] as const;
   const [ghTest, setGhTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [ghBusy, setGhBusy] = useState(false);
   const [showGh, setShowGh] = useState(false);
@@ -64,6 +65,7 @@ export default function SettingsPage() {
           </div>
         </div>
         {tab === 'api' ? <IntegrationPanel /> : null}
+        {tab === 'sync' ? <SyncPanel /> : null}
         {tab === 'model' ? (<>
         <div>
           <h2 className="text-lg font-semibold">模型接口</h2>

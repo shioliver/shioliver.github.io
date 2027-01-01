@@ -25,6 +25,7 @@ export interface SceneSummary {
   publishedAt: string | null;
   publishedVersion: number;
   objectCount: number;
+  project: string;
 }
 export interface CreateSceneRequest {
   name: string;
