@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/mindar-image.prod-4NJkjPe_.js","assets/controller-mGt1s8dJ-Brz_L1AY.js"])))=>i.map(i=>d[i]);
+import{bt as o,aS as r}from"./index-LxxDvp4z.js";async function p(i,a){const{Compiler:c}=await o(async()=>{const{Compiler:t}=await import("./mindar-image.prod-4NJkjPe_.js");return{Compiler:t}},__vite__mapDeps([0,1])),m=await Promise.all(i.map(t=>r(t))),e=new c;await e.compileImageTargets(m,t=>a==null?void 0:a(t));const n=await e.exportData();return new Uint8Array(n)}const s=(i,a)=>p([i],a);export{s as a,p as c};
