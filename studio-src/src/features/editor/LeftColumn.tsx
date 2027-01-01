@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
-import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Tag, Target, Trash2, Type, Upload, Box, Film, Music, Sparkles, Wand, Lock, LockOpen, Folder, FolderPlus, ChevronDown, X } from 'lucide-react';
+import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Tag, Target, Trash2, Type, Upload, Box, Film, Music, Sparkles, Wand, Lock, LockOpen, Folder, FolderPlus, ChevronDown, X, Star } from 'lucide-react';
 import { useEditorStore } from '@/stores/editor';
 import { useUploadAsset } from '@/hooks/api';
 import { api } from '@/api';
@@ -20,6 +20,8 @@ import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
 import { AiImageDialog } from './AiImageDialog';
 import { ObjectTypeIcon } from './typeIcons';
 import { describeLayer } from './describe';
+import { MyLibraryTab } from './MyLibraryTab';
+import { saveToLibrary } from '@/lib/library';
 import { groupSelected, renameGroup, selectGroup, setFlag, ungroup } from './arrange';
 import type { Asset } from '@/types/scene';
 
@@ -140,6 +142,18 @@ function ImagesTab() {
             {a.id === scene.settings.bgm ? <span className="absolute bottom-6 left-1.5 rounded-full bg-emerald-600 px-1.5 text-[10px] text-white">背景音乐</span> : null}
             <span className="absolute inset-x-0 bottom-0 truncate bg-white/90 px-2 py-1 text-[10.5px]">{a.name}</span>
             {a.id === scene.target.asset ? <span className="absolute top-1.5 left-1.5 rounded-full bg-primary px-1.5 text-[10px] text-white">识别图</span> : null}
+            <button
+              className="absolute right-1.5 bottom-7 hidden size-6 place-items-center rounded-full bg-slate-900/60 text-white group-hover:grid"
+              aria-label="收藏到我的素材"
+              title="收藏到我的素材（所有项目都能用）"
+              onClick={async (e) => {
+                e.stopPropagation();
+                const ok = await saveToLibrary(a);
+                toast(ok ? `已收藏「${a.name}」到我的素材` : '这个素材已经在我的素材里了');
+              }}
+            >
+              <Star className="size-3.5" />
+            </button>
             <button
               className="absolute top-1.5 right-1.5 hidden size-6 place-items-center rounded-full bg-slate-900/60 text-white group-hover:grid"
               aria-label="删除素材"
@@ -274,13 +288,15 @@ export function LibraryCard() {
     <Card className="flex min-h-0 flex-1 flex-col p-4 shadow-soft">
       <Tabs value={tab} onValueChange={(v) => useEditorStore.getState().set({ leftTab: v as LeftTab })} className="flex min-h-0 flex-1 flex-col">
         <TabsList>
-          <TabsTrigger value="images"><ImageIcon />图片</TabsTrigger>
+          <TabsTrigger value="images"><ImageIcon />素材</TabsTrigger>
+          <TabsTrigger value="mine"><Star />我的</TabsTrigger>
           <TabsTrigger value="labels"><Tag />标签</TabsTrigger>
           <TabsTrigger value="narration"><Mic />讲解</TabsTrigger>
           <TabsTrigger value="target"><Target />识别图</TabsTrigger>
         </TabsList>
         <div className="scrollbar-thin -mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1">
           <TabsContent value="images"><ImagesTab /></TabsContent>
+          <TabsContent value="mine"><MyLibraryTab /></TabsContent>
           <TabsContent value="labels"><LabelsTab /></TabsContent>
           <TabsContent value="narration"><NarrationTab /></TabsContent>
           <TabsContent value="target"><TargetTab /></TabsContent>

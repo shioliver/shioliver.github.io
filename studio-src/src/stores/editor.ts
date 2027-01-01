@@ -4,7 +4,7 @@ import type { Asset, LangKey, Scene, SceneObject, SceneSettings, SceneTarget, Sp
 import { newId, normalizeObject } from '@/features/scene/normalize';
 
 export type TransformTool = 'translate' | 'rotate' | 'scale';
-export type LeftTab = 'images' | 'labels' | 'narration' | 'target';
+export type LeftTab = 'images' | 'mine' | 'labels' | 'narration' | 'target';
 
 const snapOf = (s: Scene) => JSON.stringify({ objects: s.objects, narration: s.narration, settings: s.settings, target: s.target });
 type UiKeys = 'tool' | 'space' | 'playing' | 'lang' | 'leftTab' | 'showGrid' | 'showPoster' | 'lockScale' | 'snap';
