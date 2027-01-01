@@ -9,7 +9,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { useSaveScene, useScene } from '@/hooks/api';
 import { useEditorStore, type TransformTool } from '@/stores/editor';
 import { Viewport, type CameraView, type ViewportHandle } from '@/features/editor/Viewport';
-import { LayersCard, LibraryCard, SceneCard } from '@/features/editor/LeftColumn';
+import { LeftDrawer } from '@/features/editor/LeftDrawer';
 import { RightPanel } from '@/features/editor/RightPanel';
 import { AddToolbar } from '@/features/editor/AddToolbar';
 import { Dock, DockSep, IconBtn, Segmented } from '@/features/editor/controls';
@@ -143,20 +143,16 @@ export default function EditorPage() {
       <div className="bg-dots relative h-full min-h-[560px] overflow-hidden rounded-[32px] bg-[#f3f6fb] ring-1 ring-white shadow-soft">
         <Viewport ref={vp} onAction={(d) => setPreview(d)} />
 
-        {/* 左侧：场景卡 + 素材库 + 图层 */}
-        <div className="absolute top-5 bottom-5 left-5 flex w-[296px] flex-col gap-4">
-          <SceneCard onQr={() => setDlg('qr')} />
-          <LibraryCard />
-          <LayersCard />
-        </div>
+        {/* 左侧抽屉：场景卡 + 素材库 + 图层，默认收起，鼠标靠近左边缘或点把手弹出 */}
+        <LeftDrawer onQr={() => setDlg('qr')} />
 
         {/* 画面顶部：添加素材 */}
-        <div className="absolute top-5 right-[396px] left-[336px] z-10 flex">
+        <div className="absolute top-5 right-[396px] left-[68px] z-10 flex">
           <AddToolbar />
         </div>
 
         {/* 工具栏下方：视角与显示 */}
-        <div className="absolute top-[88px] left-[336px] flex items-center gap-2">
+        <div className="absolute top-[88px] left-[68px] flex items-center gap-2">
           <Dock>
             <Segmented value={view} options={[['persp', '透视'], ['top', '俯视'], ['phone', '手机视角']]} onChange={(k) => { setView(k); vp.current?.setView(k); }} />
             <DockSep />
@@ -203,7 +199,7 @@ export default function EditorPage() {
         </div>
 
         {/* 底部：播放预览 */}
-        <div className="pointer-events-none absolute right-[396px] bottom-5 left-[336px] flex justify-center">
+        <div className="pointer-events-none absolute right-[396px] bottom-5 left-[68px] flex justify-center">
           <div className="glass pointer-events-auto flex items-center gap-2 rounded-full p-1.5 pr-4 shadow-soft ring-1 ring-white">
             <Button onClick={() => st().set({ playing: !playing })} variant={playing ? 'dark' : 'default'}>
               {playing ? <Square /> : <Play />}
