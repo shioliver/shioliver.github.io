@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createGifPlayer, type GifPlayer } from './gif';
 import { createEffect, effectBadge } from './effects';
 import { EFFECT_LABELS } from './constants';
-import type { Keyframe, LangKey, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
+import type { EventTrigger, Keyframe, LangKey, ObjectClick, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const DEG = Math.PI / 180;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -22,7 +22,8 @@ export interface TapPoint { x: number; y: number }
 export interface RuntimeOptions {
   mode: 'edit' | 'play';
   getLang?: () => LangKey;
-  onAction?: (def: SceneObject, at?: TapPoint) => void;
+  /** auto = 由事件自动触发（不是游客点击） */
+  onAction?: (def: SceneObject, at?: TapPoint, auto?: boolean) => void;
 }
 interface Item {
   def: SceneObject;
@@ -42,11 +43,13 @@ interface Item {
   video?: HTMLVideoElement;
   gif?: GifPlayer;
   fxTick?: (dt: number) => void;
+  animEndFired: boolean;
+  pulseUntil: number;
   disposeMedia?: () => void;
 }
 
 export const findSpot = (scene: Scene, id?: string): Spot | undefined => (id ? scene.narration.spots.find((s) => s.id === id) : undefined);
-export const isInteractive = (d: SceneObject) => d.click.action !== 'none' || !!d.click.spot;
+export const isInteractive = (d: SceneObject) => d.click.action !== 'none' || !!d.click.spot || d.events.some((e) => e.on === 'click');
 export const isPlaneType = (t: SceneObject['type']) => t !== 'model';
 
 export function objectLabel(scene: Scene, d: SceneObject, lang: LangKey) {
@@ -157,6 +160,11 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
   let lastNow = performance.now();
   let playing = opts.mode === 'play';
   let activeId = '';
+  const timers = new Set<number>();
+  const clearTimers = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    timers.clear();
+  };
 
   function tex(url: string, cb: (t: THREE.Texture) => void) {
     if (!url) return;
@@ -339,6 +347,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       it.ownMap = true;
       if (a.w && a.h) setAspect(it, a.h / a.w);
       v.addEventListener('loadedmetadata', () => { if (v.videoWidth) setAspect(it, v.videoHeight / v.videoWidth); });
+      v.addEventListener('ended', () => fireAnimEnd(it));
       it.video = v;
       it.disposeMedia = () => {
         v.pause();
@@ -400,7 +409,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.id = def.id;
     g.add(mesh);
-    const it: Item = { def, g, mesh, mat, aspect: 1, key: '', shown: def.visible !== false, startAt: 0, ownMap: false };
+    const it: Item = { def, g, mesh, mat, aspect: 1, key: '', shown: def.visible !== false, startAt: 0, ownMap: false, animEndFired: false, pulseUntil: 0 };
     items.set(def.id, it);
     root.add(g);
     content(it);
@@ -463,6 +472,12 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       it.g.visible = true;
       media(it, true, dt);
       const lt = Math.max(0, local);
+      if (!it.animEndFired && !(d.type === 'video')) {
+        const kfTotal = d.keyframes.length ? d.keyframes[d.keyframes.length - 1].t : 0;
+        const enterEnd = hasEnter ? Math.max(0.05, A.duration || 0.6) : 0;
+        const end = d.keyframes.length && !d.kfLoop ? Math.max(kfTotal, enterEnd) : enterEnd;
+        if (end > 0 && lt >= end) fireAnimEnd(it);
+      }
       if (d.keyframes.length) {
         const k = sampleKeyframes(d, lt);
         apply(it, k.position, k.rotation, k.scale);
@@ -487,6 +502,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
         default: break;
       }
       it.g.position.z += dz;
+      if (it.pulseUntil > now) s *= 1 + Math.abs(Math.sin(((it.pulseUntil - now) / 1600) * Math.PI * 4)) * 0.18;
       if (s !== 1) it.g.scale.multiplyScalar(s);
       if (d.billboard && cam) face(it, cam, rz);
       else if (rz) {
@@ -497,18 +513,23 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     });
   }
   function start() {
+    clearTimers();
     t0 = performance.now();
     playing = true;
     items.forEach((it) => {
       it.shown = it.def.visible !== false;
       it.startAt = 0;
+      it.animEndFired = false;
+      it.pulseUntil = 0;
       if (it.video) {
         it.video.currentTime = 0;
         it.video.muted = it.def.media.muted;
       }
     });
+    fire('found');
   }
   function stop() {
+    clearTimers();
     playing = false;
     items.forEach((it) => {
       base(it);
@@ -522,6 +543,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     it.shown = v;
     if (v) {
       it.startAt = (performance.now() - t0) / 1000;
+      it.animEndFired = false;
       if (it.video) it.video.currentTime = 0;
     }
   }
@@ -547,15 +569,54 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     }
     return null;
   }
-  function trigger(def: SceneObject, at?: TapPoint) {
-    const c = def.click;
-    if (c.action === 'show' || c.action === 'hide' || c.action === 'toggle') {
-      c.targets.forEach((id) => {
+  /** 执行一个动作：显示 / 隐藏 / 提醒 / 重播在场景里完成，其余（卡片、讲解、链接、音效）交给页面 */
+  function runAction(def: SceneObject, act: ObjectClick, at?: TapPoint, auto = false) {
+    const self = act.targets.length ? act.targets : [def.id];
+    if (act.action === 'show' || act.action === 'hide' || act.action === 'toggle') {
+      act.targets.forEach((id) => {
         const it = items.get(id);
-        if (it) setShown(id, c.action === 'show' ? true : c.action === 'hide' ? false : !it.shown);
+        if (it) setShown(id, act.action === 'show' ? true : act.action === 'hide' ? false : !it.shown);
       });
+    } else if (act.action === 'highlight') {
+      const until = performance.now() + 1600;
+      self.forEach((id) => {
+        const it = items.get(id);
+        if (it) it.pulseUntil = until;
+      });
+    } else if (act.action === 'replay') {
+      self.forEach((id) => setShown(id, true));
     }
-    opts.onAction?.(def, at);
+    opts.onAction?.(act === def.click ? def : { ...def, click: act }, at, auto);
+  }
+  function trigger(def: SceneObject, at?: TapPoint) {
+    runAction(def, def.click, at, false);
+    fire('click', { id: def.id });
+  }
+  /** 触发事件：找到所有匹配的事件，按各自的延迟执行 */
+  function fire(on: EventTrigger, info: { id?: string; spot?: string } = {}) {
+    if (!playing) return;
+    items.forEach((it) => {
+      it.def.events.forEach((e) => {
+        const match =
+          on === 'found' ? e.on === 'found' || e.on === 'delay' :
+          on === 'click' || on === 'animEnd' ? e.on === on && it.def.id === info.id :
+          on === 'narrEnd' ? e.on === 'narrEnd' && (!e.when || e.when === info.spot) :
+          e.on === on;
+        if (!match) return;
+        const id = it.def.id;
+        const t = window.setTimeout(() => {
+          timers.delete(t);
+          const cur = items.get(id);
+          if (cur && playing) runAction(cur.def, e.do, undefined, true);
+        }, Math.max(0, e.after || 0) * 1000);
+        timers.add(t);
+      });
+    });
+  }
+  function fireAnimEnd(it: Item) {
+    if (!playing || it.animEndFired || !it.shown) return;
+    it.animEndFired = true;
+    fire('animEnd', { id: it.def.id });
   }
   function remove(id: string) {
     const it = items.get(id);
@@ -606,6 +667,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     items.forEach((it) => it.video?.pause());
   }
   function dispose() {
+    clearTimers();
     [...items.keys()].forEach(remove);
     cache.forEach((e) => e.t?.dispose());
     cache.clear();
@@ -615,6 +677,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
   return {
     root,
     update,
+    fire,
     start,
     stop,
     pick,

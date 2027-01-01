@@ -11,7 +11,9 @@ export function checkScene(scene: Scene): CheckItem[] {
   const ids = new Set(scene.objects.map((o) => o.id));
   const shownBy = new Set<string>();
   scene.objects.forEach((o) => {
-    if (o.click.action === 'show' || o.click.action === 'toggle') o.click.targets.forEach((t) => shownBy.add(t));
+    [o.click, ...o.events.map((e) => e.do)].forEach((c) => {
+      if (c.action === 'show' || c.action === 'toggle' || c.action === 'replay') c.targets.forEach((t) => shownBy.add(t));
+    });
   });
   scene.objects.forEach((o) => {
     const [x, y, z] = o.position;

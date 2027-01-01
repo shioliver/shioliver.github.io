@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn, fmtTime } from '@/lib/utils';
 import { NumberInput, Row, Section, SwitchRow, TransformRow, Vec3Input } from './fields';
 import { describeLayer } from './describe';
+import { ActionFields, EventsEditor } from './EventsEditor';
 import { ObjectTypeIcon } from './typeIcons';
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -87,7 +88,8 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
           <div className="flex items-start gap-2 text-xs">
             <span className="w-10 shrink-0 pt-0.5 text-muted-foreground">事件</span>
             <button onClick={() => setTab('event')} className={cn('min-w-0 flex-1 text-left leading-relaxed hover:underline', info.interactive ? 'font-semibold text-primary' : 'text-muted-foreground')}>
-              {info.interactive ? `点击 → ${info.effect}` : '无（只做展示），点这里添加'}
+              {info.interactive ? `点击 → ${info.effect}` : info.autoCount ? '无点击动作' : '无（只做展示），点这里添加'}
+              {info.autoCount ? <span className="mt-0.5 block font-normal text-slate-600">另有 {info.autoCount} 个自动事件</span> : null}
             </button>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -276,67 +278,11 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
           </TabsContent>
 
           <TabsContent value="event">
-            <Section title="触发条件">
-              <div className="flex items-center gap-2 rounded-xl border border-input bg-white px-3 py-2 text-xs text-slate-700">
-                <MousePointerClick className="size-4 stroke-[1.75] text-slate-500" />游客点击这个物体时
-              </div>
+            <Section title="点击时">
+              <ActionFields d={d} act={d.click} allowNone onChange={(a, c = true) => patch({ click: a }, c)} onCommit={commit} />
             </Section>
-            <Section title="执行动作">
-              <Row label="动作">
-                <NativeSelect value={d.click.action} onChange={(e) => patch({ click: { ...d.click, action: e.target.value as ActionType } })}>
-                  {Object.entries(ACTION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </NativeSelect>
-              </Row>
-              {d.click.action === 'card' ? (
-                <Row label="卡片内容">
-                  <NativeSelect value={d.click.card} onChange={(e) => patch({ click: { ...d.click, card: e.target.value } })}>
-                    <option value="">自动截取识别图上这一块</option>
-                    {imageAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </NativeSelect>
-                </Row>
-              ) : null}
-              {d.click.action === 'sound' ? (
-                <Row label="音效">
-                  <NativeSelect value={d.click.sound} onChange={(e) => patch({ click: { ...d.click, sound: e.target.value } })}>
-                    <option value="">{audioAssets.length ? '（请选择）' : '先在素材里上传音频'}</option>
-                    {audioAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </NativeSelect>
-                </Row>
-              ) : null}
-              {d.click.action !== 'none' ? (
-                <Row label="同时播放">
-                  <NativeSelect value={d.click.spot} onChange={(e) => patch({ click: { ...d.click, spot: e.target.value } })}>
-                    <option value="">不播放讲解</option>
-                    {scene.narration.spots.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name.zh}</option>)}
-                  </NativeSelect>
-                </Row>
-              ) : null}
-              {['show', 'hide', 'toggle'].includes(d.click.action) ? (
-                <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border p-2">
-                  {others.map((o) => (
-                    <label key={o.id} className="flex items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={d.click.targets.includes(o.id)}
-                        onChange={(e) => {
-                          const s = new Set(d.click.targets);
-                          if (e.target.checked) s.add(o.id);
-                          else s.delete(o.id);
-                          patch({ click: { ...d.click, targets: [...s] } });
-                        }}
-                      />
-                      <span className="truncate">{o.name}</span>
-                      {!o.visible ? <span className="text-[10px] text-amber-600">初始隐藏</span> : null}
-                    </label>
-                  ))}
-                </div>
-              ) : null}
-              {d.click.action === 'link' ? (
-                <Row label="链接">
-                  <Input value={d.click.url} placeholder="https://" onChange={(e) => patch({ click: { ...d.click, url: e.target.value } }, false)} onBlur={commit} />
-                </Row>
-              ) : null}
-            </Section>
+            <div className="my-1 border-t" />
+            <EventsEditor d={d} />
           </TabsContent>
         </Tabs>
       </div>

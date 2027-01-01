@@ -82,6 +82,7 @@ export const EDIT_SYSTEM = `你是 AR 场景编辑 Agent，根据用户的自然
 出场动画 enter：none/fade/pop/rise/drop/spin/unfold；循环动画 loop：none/bob/spin/pulse/sway。
 点击动作 click：none（无）/card（弹出卡片并讲解）/narrate（播放讲解）/show/hide/toggle（显示、隐藏其他物体）/link（打开链接）/sound（播放音效，sound 填音频素材）。
 物体类型：image 图片、label 标签、model 3D 模型（GLB）、video 视频、gif 动图。素材 kind 表示素材类型，audio 是音频。
+事件：set_events 给物体设置自动事件（会替换原有的自动事件）。触发条件 on：found 识别成功时 / delay 识别成功后延时 / click 点击时追加动作 / animEnd 出场动画、关键帧或视频播完时 / narrEnd 讲解结束时（when 填讲解 id，空 = 任意）/ lost 识别图离开画面时；after 为再等几秒；动作 action：card/narrate/show/hide/toggle/highlight（闪烁提醒）/replay（重播出场动画）/sound/stop（停止讲解）/link，targets 为目标物体。
 关键帧：set_keyframes 让物体按时间移动、旋转、缩放；第 0 秒是物体本身的位置，t 单位为秒。
 体验设置：set_experience 设置落地页（进入 AR 前的封面，标题、简介、按钮文字、主题色、背景图）、背景音乐、是否显示拍照按钮。
 规则：
@@ -135,6 +136,30 @@ export const EDIT_TOOLS: ToolDef[] = [
     name: 'add_media',
     description: '把视频、3D 模型或 GIF 素材放进场景',
     parameters: { type: 'object', required: ['asset', 'u', 'v'], properties: { asset: { type: 'string' }, u: { type: 'number' }, v: { type: 'number' }, scale: { type: 'number' }, height: { type: 'number' } } },
+  },
+  {
+    name: 'set_events',
+    description: '设置物体的自动事件列表（替换原有自动事件；events 为空数组 = 清除）',
+    parameters: {
+      type: 'object',
+      required: ['object', 'events'],
+      properties: {
+        object: objRef,
+        events: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['on', 'action'],
+            properties: {
+              on: { type: 'string', enum: ['found', 'delay', 'click', 'animEnd', 'narrEnd', 'lost'] },
+              after: { type: 'number' }, when: { type: 'string', description: '讲解 id 或名称（on = narrEnd 时）' },
+              action: { type: 'string', enum: ['card', 'narrate', 'show', 'hide', 'toggle', 'highlight', 'replay', 'sound', 'stop', 'link'] },
+              targets: { type: 'array', items: { type: 'string' } }, spot: { type: 'string' }, card: { type: 'string' }, sound: { type: 'string' }, url: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
   },
   {
     name: 'set_keyframes',

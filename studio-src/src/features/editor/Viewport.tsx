@@ -83,7 +83,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
     box.visible = false;
     world.add(box);
 
-    const rt = createRuntime(initial, { mode: 'edit', getLang: () => store.getState().lang, onAction: (d) => actionRef.current(d) });
+    const rt = createRuntime(initial, { mode: 'edit', getLang: () => store.getState().lang, onAction: (d, _at, auto) => { if (!auto || ['card', 'narrate', 'link', 'sound'].includes(d.click.action) || d.click.spot) actionRef.current(d); } });
     anchor.add(rt.root);
 
     // ---------- 识别图贴图 ----------

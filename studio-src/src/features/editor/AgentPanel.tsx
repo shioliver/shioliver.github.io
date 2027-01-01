@@ -10,7 +10,7 @@ import { cn, errMsg } from '@/lib/utils';
 import { runEditAgent, type AgentTurn } from '@/features/agent/editAgent';
 import { PRESETS, useModelConfig } from '@/features/agent/modelStore';
 
-const SUGGESTIONS = ['所有标签改成上下浮动', '让选中的物体 3 秒内绕一圈再回来', '做一个落地页，主题色用暖橙色', '讲解改得更口语化一点'];
+const SUGGESTIONS = ['所有标签改成上下浮动', '扫到海报 2 秒后让所有标签依次闪一下', '做一个落地页，主题色用暖橙色', '讲解改得更口语化一点'];
 
 export function AgentPanel() {
   const scene = useEditorStore((s) => s.scene)!;

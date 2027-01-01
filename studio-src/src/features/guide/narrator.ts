@@ -31,7 +31,7 @@ export class Narrator {
   private files = new Map<string, boolean>();
   state: NarrState = { item: null, playing: false, progress: 0 };
 
-  constructor(private getLang: () => LangKey, private audioBase: string, private hooks: { onNoVoice?: () => void; onPlay?: (item: NarrItem) => void } = {}) {}
+  constructor(private getLang: () => LangKey, private audioBase: string, private hooks: { onNoVoice?: () => void; onPlay?: (item: NarrItem) => void; onEnd?: (item: NarrItem) => void } = {}) {}
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -75,7 +75,7 @@ export class Narrator {
         if (a.duration) this.set({ progress: a.currentTime / a.duration });
       };
       a.onended = () => {
-        if (tok === this.token) this.set({ progress: 1, playing: false });
+        if (tok === this.token) this.finish();
       };
       try {
         await a.play();
@@ -102,7 +102,7 @@ export class Narrator {
     const next = () => {
       if (tok !== this.token) return;
       if (i >= parts.length) {
-        this.set({ progress: 1, playing: false });
+        this.finish();
         return;
       }
       const part = parts[i++];
@@ -131,10 +131,17 @@ export class Narrator {
     const step = () => {
       if (tok !== this.token) return;
       const p = (performance.now() - t0) / dur;
-      this.set({ progress: Math.min(1, p), playing: p < 1 });
-      if (p < 1) requestAnimationFrame(step);
+      if (p >= 1) return this.finish();
+      this.set({ progress: p, playing: true });
+      requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+  }
+  /** 正常播完（不是被打断） */
+  private finish() {
+    const it = this.state.item;
+    this.set({ progress: 1, playing: false });
+    if (it) this.hooks.onEnd?.(it);
   }
   stop() {
     this.token++;

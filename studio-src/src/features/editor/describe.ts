@@ -13,6 +13,7 @@ export interface LayerInfo {
   /** 出现方式，例如「扫到海报就出现」「点击「村史馆」后出现」 */
   appear: string;
   interactive: boolean;
+  autoCount: number;
 }
 
 const nameOf = (scene: Scene, id: string) => scene.objects.find((o) => o.id === id)?.name || '';
@@ -37,6 +38,12 @@ export function clickEffect(scene: Scene, d: SceneObject): string {
       const verb = c.action === 'show' ? '显示' : c.action === 'hide' ? '隐藏' : '显示 / 隐藏';
       return `${verb}${ts.length ? `「${ts.join('」「')}」` : '（还没选目标）'}${talk ? `，同时播放${talk}` : ''}`;
     }
+    case 'highlight':
+      return `闪烁提醒${c.targets.length ? `「${c.targets.map((t) => nameOf(scene, t)).filter(Boolean).join('」「')}」` : '自己'}`;
+    case 'replay':
+      return `重新播放${c.targets.length ? `「${c.targets.map((t) => nameOf(scene, t)).filter(Boolean).join('」「')}」` : '自己'}的出场动画`;
+    case 'stop':
+      return '停止讲解';
     case 'link':
       return c.url ? `打开链接 ${c.url.replace(/^https?:\/\//, '').slice(0, 40)}` : '打开链接（还没填）';
     case 'sound': {
@@ -61,11 +68,13 @@ export function describeLayer(scene: Scene, d: SceneObject): LayerInfo {
   else if (d.type === 'gif') role = 'GIF 动图';
   else role = '特效';
 
-  const shownBy = scene.objects.filter((o) => o.id !== d.id && (o.click.action === 'show' || o.click.action === 'toggle') && o.click.targets.includes(d.id)).map((o) => o.name);
+  const shows = (c: { action: string; targets: string[] }) => (c.action === 'show' || c.action === 'toggle' || c.action === 'replay') && c.targets.includes(d.id);
+  const shownBy = scene.objects.filter((o) => o.id !== d.id && (shows(o.click) || o.events.some((e) => shows(e.do)))).map((o) => o.name);
   const appear = d.visible ? '扫到海报就出现' : shownBy.length ? `点击「${shownBy.join('」「')}」后出现` : '初始隐藏（还没有物体能让它出现）';
 
   const effect = clickEffect(scene, d);
   const interactive = !!effect;
-  const summary = interactive ? `点击后：${effect}` : '只做展示，游客点它没有反应';
-  return { role, effect, summary, appear, interactive };
+  const autoCount = d.events.filter((e) => e.on !== 'click').length;
+  const summary = (interactive ? `点击后：${effect}` : '只做展示，游客点它没有反应') + (autoCount ? `；另有 ${autoCount} 个自动事件` : '');
+  return { role, effect, summary, appear, interactive, autoCount };
 }

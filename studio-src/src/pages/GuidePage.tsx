@@ -196,7 +196,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     if (s) api.track({ sceneId: s.id, type, lang: langRef.current, spotId }).catch(() => undefined);
   }, []);
   const narrator = useMemo(
-    () => new Narrator(() => langRef.current, assetBase('audio/'), { onNoVoice: () => toast(tRef.current('noVoice')), onPlay: (it) => track('narration_play', it.id) }),
+    () => new Narrator(() => langRef.current, assetBase('audio/'), { onNoVoice: () => toast(tRef.current('noVoice')), onPlay: (it) => track('narration_play', it.id), onEnd: (it) => stageRef.current?.rts.forEach((r) => r.fire('narrEnd', { spot: it.id })) }),
     [toast, track],
   );
   const narr = useSyncExternalStore(narrator.subscribe, narrator.getSnapshot);
@@ -288,15 +288,28 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     if (s) narrator.play(s);
     track('card_open', def.click.spot || undefined);
   };
-  const onAction = (def: SceneObject, at?: TapPoint) => {
+  const onAction = (def: SceneObject, at?: TapPoint, auto = false) => {
     const c = def.click;
-    if (c.action === 'card') return openCard(def, at);
-    if (c.action === 'link' && c.url) window.open(c.url, '_blank');
+    const mid = { x: window.innerWidth / 2, y: window.innerHeight * 0.45 };
+    if (c.action === 'stop') {
+      narrator.stop();
+      markActive('');
+      return;
+    }
+    if (c.action === 'card') {
+      if (auto && cardRef.current) return;
+      return openCard(def, at || mid);
+    }
+    if (c.action === 'link' && c.url) {
+      if (auto) toast('即将打开链接…', 1500);
+      window.open(c.url, '_blank');
+    }
     if (c.action === 'sound' && c.sound) playSound(c.sound);
     const s = sceneRef.current && findSpot(sceneRef.current, c.spot);
     if (s) {
-      setCard(null);
-      narrator.play(s);
+      if (!auto) setCard(null);
+      if (unlockedRef.current || !auto) narrator.play(s);
+      else autoNarrate(s, def.id);
       markActive(def.id);
     }
     if (at && fxRef.current && ['show', 'hide', 'toggle'].includes(c.action)) burst(fxRef.current, at.x, at.y, 12);
@@ -355,10 +368,10 @@ export default function GuidePage({ collection = false }: { collection?: boolean
         const st = await startFaceStage(arRef.current!, {
           scene: s,
           getLang: () => langRef.current,
-          onAction: (d, at) => onActionRef.current(d, at),
+          onAction: (d, at, auto) => onActionRef.current(d, at, auto),
           canTap: () => !cardRef.current,
           onFound: () => onFoundRef.current(0),
-          onLost: () => setFound(false),
+          onLost: () => { setFound(false); stageRef.current?.rts.forEach((r) => r.fire('lost')); },
           onProgress: (p) => { if (tok === tokRef.current) setCam({ kind: 'loading', key: p < 20 ? 'camOpening' : 'faceModel', pct: p }); },
         });
         if (tok !== tokRef.current) return st.dispose();
@@ -389,10 +402,10 @@ export default function GuidePage({ collection = false }: { collection?: boolean
       const st = await startArStage(arRef.current!, src, {
         scenes: collection ? scenesRef.current : [s],
         getLang: () => langRef.current,
-        onAction: (d, at) => onActionRef.current(d, at),
+        onAction: (d, at, auto) => onActionRef.current(d, at, auto),
         canTap: () => foundRef.current && !cardRef.current,
         onFound: (i) => onFoundRef.current(i),
-        onLost: () => setFound(false),
+        onLost: () => { setFound(false); stageRef.current?.rts.forEach((r) => r.fire('lost')); },
       });
       if (tok !== tokRef.current) {
         st.dispose();
@@ -428,7 +441,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     } catch { /* ignore */ }
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     if (tok !== tokRef.current || !floatRef.current) return;
-    stageRef.current = startFloatStage(floatRef.current, { scene: s, getLang: () => langRef.current, onAction: (d, at) => onActionRef.current(d, at), canTap: () => !cardRef.current, background: () => (videoRef.current && videoRef.current.srcObject ? videoRef.current : null) });
+    stageRef.current = startFloatStage(floatRef.current, { scene: s, getLang: () => langRef.current, onAction: (d, at, auto) => onActionRef.current(d, at, auto), canTap: () => !cardRef.current, background: () => (videoRef.current && videoRef.current.srcObject ? videoRef.current : null) });
     startBgm();
     stageRef.current.rt.setActive(activeId);
     track('float_open');
@@ -456,7 +469,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
       const st: SpaceStage = await startSpaceStage(spaceRef.current, rootRef.current, {
         scene: s,
         getLang: () => langRef.current,
-        onAction: (d, at) => onActionRef.current(d, at),
+        onAction: (d, at, auto) => onActionRef.current(d, at, auto),
         canTap: () => !cardRef.current,
         onPlaced: () => {
           setPlaced(true);

@@ -156,6 +156,28 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     scene.objects.push(o);
     return `已添加特效「${EFFECT_LABELS[preset]}」（${o.id}）`;
   }
+  if (name === 'set_events') {
+    const o = findObj(scene, a.object);
+    if (!o) return `没有找到物体「${String(a.object)}」`;
+    const list = Array.isArray(a.events) ? (a.events as Args[]) : [];
+    const ON = ['found', 'delay', 'click', 'animEnd', 'narrEnd', 'lost'];
+    const ACT = ['card', 'narrate', 'show', 'hide', 'toggle', 'highlight', 'replay', 'sound', 'stop', 'link'];
+    o.events = list.slice(0, 20).map((e) => ({
+      id: newId('ev'),
+      on: (ON.includes(String(e.on)) ? e.on : 'found') as SceneObject['events'][number]['on'],
+      after: Math.max(0, num(e.after) ?? (e.on === 'delay' ? 2 : 0)),
+      when: str(e.when) ? findSpotRef(scene, e.when)?.id || '' : '',
+      do: {
+        action: (ACT.includes(String(e.action)) ? e.action : 'highlight') as SceneObject['click']['action'],
+        card: str(e.card) ? findAsset(scene, e.card)?.id || '' : '',
+        spot: str(e.spot) ? findSpotRef(scene, e.spot)?.id || '' : '',
+        targets: Array.isArray(e.targets) ? e.targets.map((t) => findObj(scene, t)?.id).filter((x): x is string => !!x) : [],
+        url: str(e.url) || '',
+        sound: str(e.sound) ? findAsset(scene, e.sound)?.id || '' : '',
+      },
+    }));
+    return o.events.length ? `已给「${o.name}」设置 ${o.events.length} 个自动事件` : `已清除「${o.name}」的自动事件`;
+  }
   if (name === 'set_keyframes') {
     const o = findObj(scene, a.object);
     if (!o) return `没有找到物体「${String(a.object)}」`;
@@ -205,7 +227,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
 }
 
 export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; steps?: string[]; error?: boolean }
-const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', add_effect: '添加特效' };
+const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', add_effect: '添加特效', set_events: '设置事件' };
 
 export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string, onStep?: (s: string) => void) {
   const work: Scene = JSON.parse(JSON.stringify(scene));

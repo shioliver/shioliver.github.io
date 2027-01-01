@@ -8,7 +8,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export interface StageOptions {
   scene: Scene;
   getLang: () => LangKey;
-  onAction: (def: SceneObject, at?: TapPoint) => void;
+  onAction: (def: SceneObject, at?: TapPoint, auto?: boolean) => void;
   canTap: () => boolean;
 }
 export interface Stage {
@@ -88,7 +88,7 @@ export const loadArEngine = () => import('@/vendor/mindar/mindar-image-three.pro
 export interface ArStageOptions {
   scenes: Scene[];
   getLang: () => LangKey;
-  onAction: (def: SceneObject, at?: TapPoint) => void;
+  onAction: (def: SceneObject, at?: TapPoint, auto?: boolean) => void;
   canTap: () => boolean;
   onFound: (i: number) => void;
   onLost: (i: number) => void;

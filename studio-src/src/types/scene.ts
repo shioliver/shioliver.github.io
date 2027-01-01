@@ -6,7 +6,9 @@ export type Vec3 = [number, number, number];
 
 export type EnterType = 'none' | 'fade' | 'pop' | 'rise' | 'drop' | 'spin' | 'unfold';
 export type LoopType = 'none' | 'bob' | 'spin' | 'pulse' | 'sway';
-export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link' | 'sound';
+export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link' | 'sound' | 'highlight' | 'replay' | 'stop';
+/** 事件的触发条件 */
+export type EventTrigger = 'found' | 'delay' | 'click' | 'animEnd' | 'narrEnd' | 'lost';
 export type ObjectType = 'image' | 'label' | 'model' | 'video' | 'gif' | 'effect';
 export type EffectPreset = 'snow' | 'petals' | 'sparkle' | 'confetti' | 'fireworks' | 'ring' | 'beam';
 /** 素材类型：图片 / 3D 模型（GLB）/ 视频 / GIF 动图 / 音频 */
@@ -74,6 +76,8 @@ export interface SceneObject {
   click: ObjectClick;
   /** 视频 / 模型的播放设置 */
   media: ObjectMedia;
+  /** 其他事件（点击时的主动作仍写在 click 里） */
+  events: SceneEvent[];
   /** 特效参数（type = effect 时使用） */
   fx: EffectParams;
   /** 关键帧（第 0 秒 = 物体本身的位置），按时间排序 */
@@ -91,6 +95,17 @@ export interface EffectParams {
   size: number;
   /** 速度倍数 */
   speed: number;
+}
+
+/** 一条事件：当 on 发生时，延迟 after 秒，执行 do */
+export interface SceneEvent {
+  id: string;
+  on: EventTrigger;
+  /** 延迟执行（秒） */
+  after: number;
+  /** on = narrEnd 时：哪段讲解结束（空 = 任意讲解） */
+  when: string;
+  do: ObjectClick;
 }
 
 export interface ObjectMedia {

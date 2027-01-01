@@ -1,4 +1,4 @@
-import type { Asset, AssetKind, Keyframe, Landing, Scene, SceneObject, Spot, Vec3 } from '@/types/scene';
+import type { Asset, AssetKind, EventTrigger, Keyframe, Landing, ObjectClick, Scene, SceneEvent, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const newId = (p = 'obj') => `${p}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-2)}`;
 const num = (v: unknown, d = 0) => {
@@ -10,6 +10,29 @@ const vec = (v: unknown, d: Vec3): Vec3 => {
   return [num(a[0], d[0]), num(a[1], d[1]), num(a[2], d[2])];
 };
 type Loose = Record<string, unknown>;
+
+export function normalizeClick(raw: unknown): ObjectClick {
+  const c = (raw || {}) as Loose;
+  return {
+    action: (c.action as ObjectClick['action']) || 'none',
+    card: String(c.card || ''),
+    spot: String(c.spot || ''),
+    targets: Array.isArray(c.targets) ? c.targets.map(String) : [],
+    url: String(c.url || ''),
+    sound: String(c.sound || ''),
+  };
+}
+const TRIGGERS: EventTrigger[] = ['found', 'delay', 'click', 'animEnd', 'narrEnd', 'lost'];
+export function normalizeEvents(v: unknown): SceneEvent[] {
+  if (!Array.isArray(v)) return [];
+  return (v as Loose[]).slice(0, 30).map((e) => ({
+    id: String(e.id || newId('ev')),
+    on: TRIGGERS.includes(e.on as EventTrigger) ? (e.on as EventTrigger) : 'found',
+    after: Math.max(0, Math.min(600, num(e.after, 0))),
+    when: String(e.when || ''),
+    do: normalizeClick(e.do),
+  }));
+}
 
 export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneObject {
   const o = raw as Loose;
@@ -42,14 +65,8 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
       speed: num(anim.speed, 1),
       amp: num(anim.amp, 1),
     },
-    click: {
-      action: (click.action as SceneObject['click']['action']) || 'none',
-      card: String(click.card || ''),
-      spot: String(click.spot || ''),
-      targets: Array.isArray(click.targets) ? click.targets.map(String) : [],
-      url: String(click.url || ''),
-      sound: String(click.sound || ''),
-    },
+    click: normalizeClick(click),
+    events: normalizeEvents(o.events),
     media: {
       loop: media.loop !== false,
       muted: media.muted !== false,
