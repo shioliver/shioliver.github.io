@@ -79,3 +79,6 @@
 }
 .vp-marker:hover { scale: 1.12; }
 .vp-marker.is-active { background: var(--color-primary); color: #fff; border-color: #fff; box-shadow: var(--shadow-glow); scale: 1.15; }
+
+.vp-marker.is-flash { background: #f59f00; color: #fff; border-color: #fff; animation: vp-flash 1s ease-in-out infinite; }
+@keyframes vp-flash { 0%,100% { box-shadow: 0 0 0 0 rgb(245 159 0 / .55); } 50% { box-shadow: 0 0 0 10px rgb(245 159 0 / 0); } }

@@ -18,6 +18,9 @@ export interface EditorState {
   snap: boolean;
   /** 模型的动画片段名（编辑器加载模型后记录） */
   modelClips: Record<string, string[]>;
+  /** 对话编辑刚改过（或准备改）的物体，画面上会高亮 */
+  flashIds: string[];
+  setFlash: (ids: string[]) => void;
   pastMeta: HistoryMeta[];
   futureMeta: HistoryMeta[];
   selectedSpotId: string | null;
@@ -82,7 +85,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     set({ selectedId: sid, selectedIds: sid && !ids.includes(sid) ? [...ids, sid] : ids });
   };
   return {
-    scene: null, selectedId: null, selectedIds: [], snap: true, modelClips: {}, pastMeta: [], futureMeta: [], selectedSpotId: null, tool: 'translate', space: 'world', playing: false, lang: 'zh',
+    scene: null, selectedId: null, selectedIds: [], snap: true, modelClips: {}, flashIds: [], setFlash: (ids) => set({ flashIds: ids }), pastMeta: [], futureMeta: [], selectedSpotId: null, tool: 'translate', space: 'world', playing: false, lang: 'zh',
     leftTab: 'images', showGrid: true, showPoster: true, lockScale: true,
     past: [], future: [], base: '', rev: 0, savedRev: 0, savedAt: null,
 

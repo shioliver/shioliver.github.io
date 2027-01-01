@@ -4,7 +4,7 @@ import { LANG_KEYS } from '@/types/scene';
 import { normalizeObject, newId } from '@/features/scene/normalize';
 import { findSpot } from '@/features/scene/runtime';
 import { EFFECT_LABELS, LANG_NAMES } from '@/features/scene/constants';
-import { chat, type ChatMessage, type ContentPart } from './llm';
+import { chat, chatStreamTools, type ChatMessage, type ContentPart } from './llm';
 import type { ModelConfig } from './modelStore';
 import { EDIT_SYSTEM, EDIT_TOOLS } from './prompts';
 import { r3, sceneDigest, SPOT_COLORS, targetAspect, uvToPos } from './sceneMath';
@@ -271,7 +271,37 @@ export function runTool(scene: Scene, name: string, a: Args): string {
 export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; steps?: string[]; error?: boolean }
 const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', add_effect: '添加特效', set_events: '设置事件', set_layers: '设置图层', set_share: '设置分享' };
 
-export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string, onStep?: (s: string) => void) {
+export interface EditResult {
+  scene: Scene;
+  reply: string;
+  changes: string[];
+  /** 新增、删除、修改过的物体 */
+  added: string[];
+  removed: string[];
+  changed: string[];
+  /** 讲解、作品设置是否改过 */
+  other: string[];
+}
+
+/** 比较修改前后的场景，列出改了哪些物体 */
+export function summarizeEdit(before: Scene, after: Scene) {
+  const mb = new Map(before.objects.map((o) => [o.id, JSON.stringify(o)]));
+  const ma = new Map(after.objects.map((o) => [o.id, JSON.stringify(o)]));
+  const added = after.objects.filter((o) => !mb.has(o.id)).map((o) => o.id);
+  const removed = before.objects.filter((o) => !ma.has(o.id)).map((o) => o.name);
+  const changed = after.objects.filter((o) => mb.has(o.id) && mb.get(o.id) !== ma.get(o.id)).map((o) => o.id);
+  const other: string[] = [];
+  if (JSON.stringify(before.narration) !== JSON.stringify(after.narration)) other.push('讲解');
+  if (JSON.stringify(before.settings) !== JSON.stringify(after.settings)) other.push('作品设置');
+  if (before.objects.map((o) => o.id).join() !== after.objects.map((o) => o.id).join() && !added.length && !removed.length) other.push('图层顺序');
+  return { added, removed, changed, other };
+}
+
+export async function runEditAgent(
+  cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string,
+  onStep?: (s: string) => void,
+  opts: { onDelta?: (t: string) => void; signal?: AbortSignal; stream?: boolean } = {},
+): Promise<EditResult> {
   const work: Scene = JSON.parse(JSON.stringify(scene));
   const system = `${EDIT_SYSTEM}\n\n作品的讲解语言：${langs.map((l) => LANG_NAMES[l]).join('、')}。${selectedName ? `用户当前选中的物体：「${selectedName}」，用户说“它”“这个”时指它。` : ''}\n当前场景（JSON）：\n${sceneDigest(work)}`;
   const messages: ChatMessage[] = [{ role: 'system', content: system }];
@@ -291,7 +321,11 @@ export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKe
   onStep?.(cfg.vision && ta ? '读取当前场景和识别图' : '读取当前场景');
   for (let round = 0; round < 6; round++) {
     onStep?.(round === 0 ? '思考要怎么改' : `检查结果，继续第 ${round + 1} 轮`);
-    const res = await chat(cfg, { messages, tools: EDIT_TOOLS, maxTokens: 4096 });
+    if (opts.signal?.aborted) throw new Error('已停止');
+    const res = opts.stream === false
+      ? await chat(cfg, { messages, tools: EDIT_TOOLS, maxTokens: 4096, signal: opts.signal })
+      : await chatStreamTools(cfg, { messages, tools: EDIT_TOOLS, maxTokens: 4096, signal: opts.signal }, (d) => opts.onDelta?.(d));
+    if (res.content.trim() && res.toolCalls.length) opts.onDelta?.('\n');
     if (res.content.trim()) reply = res.content.trim();
     if (!res.toolCalls.length) break;
     if (res.content.trim() && res.toolCalls.length) onStep?.('想法：' + res.content.trim().slice(0, 120));
@@ -310,5 +344,5 @@ export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKe
     }
   }
   if (!reply) reply = changes.length ? '已按你的要求修改。' : '我没理解要改哪里，可以说得具体一点，比如「把村史馆标签放大一倍」。';
-  return { scene: work, reply, changes };
+  return { scene: work, reply, changes, ...summarizeEdit(scene, work) };
 }

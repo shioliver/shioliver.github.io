@@ -115,7 +115,8 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
     function buildMarkers(scene: Scene) {
       const mk = markerRef.current;
       if (!mk) return;
-      const ids = scene.objects.filter(isInteractive).map((o) => o.id);
+      const fl = store.getState().flashIds;
+      const ids = scene.objects.filter((o) => isInteractive(o) || fl.includes(o.id)).map((o) => o.id);
       if (ids.join() === markerIds) return;
       markerIds = ids.join();
       mk.innerHTML = '';
@@ -258,6 +259,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
           b.style.display = p.behind ? 'none' : '';
           b.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
           b.classList.toggle('is-active', b.dataset.id === s.selectedId || s.selectedIds.includes(b.dataset.id || ''));
+          b.classList.toggle('is-flash', s.flashIds.includes(b.dataset.id || ''));
         });
       }
       const path = pathRef.current, dot = dotRef.current;
@@ -294,6 +296,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
         buildMarkers(s.scene);
       }
       if (s.lang !== p.lang) rt.refreshLabels();
+      if (s.flashIds !== p.flashIds && s.scene) { markerIds = ''; buildMarkers(s.scene); }
       if (s.tool !== p.tool) tc.setMode(s.tool);
       if (s.snap !== p.snap) applySnap(s.snap);
       if (s.space !== p.space) tc.setSpace(s.space);

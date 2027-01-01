@@ -197,3 +197,92 @@ export async function chatStream(cfg: ModelConfig, req: { messages: ChatMessage[
   }
   return all;
 }
+
+/**
+ * 流式对话 + 工具调用：文字边生成边回调，工具调用的参数分段到达后拼好再返回。
+ * 结果和 chat() 一样，可以直接替换。
+ */
+export async function chatStreamTools(
+  cfg: ModelConfig,
+  req: { messages: ChatMessage[]; tools?: ToolDef[]; maxTokens?: number; signal?: AbortSignal },
+  onDelta: (text: string) => void,
+): Promise<ChatResult> {
+  if (!cfg.apiKey) throw new LlmError('还没有填写 API Key，请先到「设置 → 模型接口」填写');
+  const body: Json = { model: cfg.model, messages: req.messages, stream: true };
+  if (req.tools && req.tools.length) body.tools = req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
+  const n = req.maxTokens ?? 4096;
+  if (cfg.provider === 'openai') body.max_completion_tokens = n;
+  else body.max_tokens = n;
+  let res: Response;
+  try {
+    res = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      body: JSON.stringify(body),
+      signal: req.signal,
+    });
+  } catch (e) {
+    if ((e as { name?: string } | null)?.name === 'AbortError') throw new LlmError('已停止');
+    throw new LlmError('连不上模型接口：请检查网络或接口地址（国内直连 OpenAI 通常不通）');
+  }
+  if (!res.ok || !res.body) {
+    const t = await res.text().catch(() => '');
+    if (res.status === 401) throw new LlmError('API Key 无效或已过期');
+    if (res.status === 429) throw new LlmError('请求太频繁或账户额度不足');
+    throw new LlmError(`模型接口报错（${res.status}）：${t.slice(0, 200)}`);
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '', content = '', finish = '';
+  const calls: { id: string; name: string; args: string }[] = [];
+  const handle = (data: string) => {
+    if (data === '[DONE]') return true;
+    try {
+      const j = JSON.parse(data) as Json;
+      const ch = (j.choices as Json[] | undefined)?.[0];
+      if (!ch) return false;
+      if (typeof ch.finish_reason === 'string') finish = ch.finish_reason;
+      const delta = (ch.delta || {}) as Json;
+      if (typeof delta.content === 'string' && delta.content) {
+        content += delta.content;
+        onDelta(delta.content);
+      }
+      const tcs = delta.tool_calls as Json[] | undefined;
+      (tcs || []).forEach((tc, k) => {
+        const idx = typeof tc.index === 'number' ? tc.index : k;
+        const fn = (tc.function || {}) as Json;
+        const cur = calls[idx] || (calls[idx] = { id: '', name: '', args: '' });
+        if (typeof tc.id === 'string' && tc.id) cur.id = tc.id;
+        if (typeof fn.name === 'string') cur.name += fn.name;
+        if (typeof fn.arguments === 'string') cur.args += fn.arguments;
+      });
+    } catch {
+      /* 半行数据，等下一块 */
+    }
+    return false;
+  };
+  try {
+    outer: for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        const l = line.trim();
+        if (l.startsWith('data:') && handle(l.slice(5).trim())) break outer;
+      }
+    }
+    if (buf.trim().startsWith('data:')) handle(buf.trim().slice(5).trim());
+  } catch (e) {
+    if ((e as { name?: string } | null)?.name === 'AbortError') throw new LlmError('已停止');
+    throw e;
+  }
+  const toolCalls: ToolCall[] = calls.filter(Boolean).filter((c) => c.name).map((c, i) => ({ id: c.id || `call_${i}`, type: 'function', function: { name: c.name, arguments: c.args || '{}' } }));
+  return {
+    content,
+    toolCalls,
+    finishReason: finish,
+    message: { role: 'assistant', content: content || null, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) },
+  };
+}

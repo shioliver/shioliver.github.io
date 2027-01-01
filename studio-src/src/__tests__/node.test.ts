@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { accessState, diffScenes, hashPassword } from '@/lib/versions';
-import { chatStream } from '@/features/agent/llm';
+import { chatStream, chatStreamTools } from '@/features/agent/llm';
+import { summarizeEdit } from '@/features/agent/editAgent';
 import { makeScene } from './helpers';
 
 describe('访问控制', () => {
@@ -58,5 +59,41 @@ describe('流式输出', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"message":"bad"}}', { status: 401 })));
     await expect(chatStream({ provider: 'openai', baseUrl: 'https://x/v1', model: 'm', vision: false, apiKey: 'k' }, { messages: [] }, () => undefined)).rejects.toThrow('无效');
     vi.unstubAllGlobals();
+  });
+});
+
+describe('对话编辑：流式工具调用', () => {
+  it('工具参数分多段到达时能拼完整，文字和工具调用同时返回', async () => {
+    const ev = (d: unknown) => `data: ${JSON.stringify({ choices: [{ delta: d }] })}\n\n`;
+    const chunks = [
+      ev({ content: '好的，' }),
+      ev({ tool_calls: [{ index: 0, id: 'c1', function: { name: 'update_object', arguments: '{"object":"村' } }] }),
+      ev({ tool_calls: [{ index: 0, function: { arguments: '史馆","scale":0.4}' } }] }),
+      ev({ tool_calls: [{ index: 1, id: 'c2', function: { name: 'set_title', arguments: '{"title":"新名字"}' } }] }),
+      ev({ content: '放大了。' }),
+      'data: [DONE]\n\n',
+    ];
+    const body = new ReadableStream({ start(c) { chunks.forEach((x) => c.enqueue(new TextEncoder().encode(x))); c.close(); } });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 200 })));
+    const got: string[] = [];
+    const r = await chatStreamTools({ provider: 'openai', baseUrl: 'https://x/v1', model: 'm', vision: false, apiKey: 'k' }, { messages: [] }, (d) => got.push(d));
+    expect(got.join('')).toBe('好的，放大了。');
+    expect(r.toolCalls.length).toBe(2);
+    expect(JSON.parse(r.toolCalls[0].function.arguments)).toEqual({ object: '村史馆', scale: 0.4 });
+    expect(r.toolCalls[1].function.name).toBe('set_title');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('对话编辑：改动汇总', () => {
+  it('列出新增、删除、修改的物体和其他改动', () => {
+    const a = makeScene([{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }]);
+    const b = makeScene([{ id: 'x', name: 'X', position: [0.2, 0, 0.1] }, { id: 'z', name: 'Z' }]);
+    b.settings.name = '改名了';
+    const d = summarizeEdit(a, b);
+    expect(d.added).toEqual(['z']);
+    expect(d.removed).toEqual(['Y']);
+    expect(d.changed).toEqual(['x']);
+    expect(d.other).toContain('作品设置');
   });
 });
