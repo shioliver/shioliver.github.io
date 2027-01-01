@@ -46,7 +46,6 @@ describe('对话编辑 Agent 的工具', () => {
     const s = makeScene();
     expect(runTool(s, 'update_object', { object: '不存在' })).toContain('没有找到');
   });
-  });
   it('update_object：设成问答，并写好题目和正确答案', () => {
     const s = makeScene([{ id: 'a', name: '答题' }]);
     runTool(s, 'update_object', { object: '答题', click: 'quiz', widget: { title: '牌坊建于哪个朝代？', options: ['明', '清'], answer: 1 } });
