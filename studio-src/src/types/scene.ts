@@ -163,6 +163,8 @@ export interface SceneSettings {
   track: 'image' | 'face';
   /** 发布后在作品广场展示 */
   listed: boolean;
+  /** 这个作品使用的语言，第一个是主语言（默认中文、英文） */
+  langs: LangKey[];
 }
 
 export interface SceneTarget {

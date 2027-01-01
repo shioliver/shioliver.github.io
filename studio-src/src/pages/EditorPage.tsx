@@ -15,7 +15,8 @@ import { AddToolbar } from '@/features/editor/AddToolbar';
 import { Dock, DockSep, IconBtn } from '@/features/editor/controls';
 import { ActionPreviewDialog, CheckDialog, PublishDialog, QrDialog } from '@/features/editor/dialogs';
 import { LANG_NAMES } from '@/features/scene/constants';
-import { LANG_KEYS, type LangKey, type SceneObject } from '@/types/scene';
+import { type LangKey, type SceneObject } from '@/types/scene';
+import { sceneLangs } from '@/features/scene/normalize';
 import { absoluteUrl } from '@/config/env';
 import { cn, errMsg } from '@/lib/utils';
 
@@ -206,7 +207,7 @@ export default function EditorPage() {
             <label className="flex h-8 items-center gap-1 rounded-lg px-1.5 text-xs text-slate-600" title="预览语言">
               <Languages className="size-4 stroke-[1.75]" />
               <select value={lang} aria-label="预览语言" onChange={(ev) => st().set({ lang: ev.target.value as LangKey })} className="bg-transparent outline-none">
-                {LANG_KEYS.map((k) => <option key={k} value={k}>{LANG_NAMES[k]}</option>)}
+                {sceneLangs(scene).map((k) => <option key={k} value={k}>{LANG_NAMES[k]}</option>)}
               </select>
             </label>
             {selectedId && !playing ? (

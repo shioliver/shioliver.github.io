@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowUp, Check, ChevronDown, Loader2, Plus, X } from 'lucide-react';
-import { LANG_KEYS } from '@/types/scene';
 import { cn, errMsg } from '@/lib/utils';
 import { qk } from '@/hooks/api';
 import { prepareAgentImage, type AgentImage } from '@/features/agent/images';
@@ -55,7 +54,7 @@ export function Composer() {
     setBusy(true);
     setError('');
     try {
-      const { scene, notes } = await generateWork(cfg, { prompt, images, langs: [...LANG_KEYS] }, setProgress);
+      const { scene, notes } = await generateWork(cfg, { prompt, images, langs: ['zh', 'en'] }, setProgress);
       try {
         sessionStorage.setItem(`agent-notes:${scene.id}`, JSON.stringify(notes));
       } catch {

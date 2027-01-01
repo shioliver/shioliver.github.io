@@ -74,7 +74,7 @@ function faceTemplate(): Scene {
   const crown = emojiPng('👑'), glasses = emojiPng('🕶️');
   return normalizeScene({
     settings: {
-      name: '新年人脸贴纸', printWidth: 0.15, track: 'face', space: false, photo: true,
+      name: '新年人脸贴纸', printWidth: 0.15, track: 'face', space: false, photo: true, langs: ['zh', 'en'],
       landing: { enabled: true, title: '新年人脸贴纸', subtitle: '戴上皇冠和墨镜，拍张照分享给朋友', button: '打开前置相机', theme: '#e8590c', bg: '' },
     },
     assets: {

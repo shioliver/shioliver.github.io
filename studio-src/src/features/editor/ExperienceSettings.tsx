@@ -1,5 +1,9 @@
 /* 体验设置：落地页、背景音乐、拍照分享 */
 import { useEditorStore } from '@/stores/editor';
+import { sceneLangs } from '@/features/scene/normalize';
+import { LANG_NAMES } from '@/features/scene/constants';
+import { LANG_KEYS, type LangKey } from '@/types/scene';
+import { cn } from '@/lib/utils';
 import { faceGuideImage } from '@/features/guide/face';
 import { Input, NativeSelect } from '@/components/ui/input';
 import type { Landing } from '@/types/scene';
@@ -39,6 +43,31 @@ export function ExperienceSettings() {
             画面中间是脸的参考图，宽度 = 15 厘米。物体的 z（高度）就是离脸的距离：眼镜约 0.5，帽子放在头顶 y 约 0.7。实际效果请点右上角「手机预览」用前置相机看。
           </p>
         ) : null}
+      </Section>
+      <Section title="语言">
+        <div className="flex flex-wrap gap-1.5">
+          {LANG_KEYS.map((k) => {
+            const langs = sceneLangs(scene);
+            const on = langs.includes(k);
+            const fixed = k === 'zh';
+            return (
+              <button
+                key={k}
+                disabled={fixed}
+                aria-pressed={on}
+                onClick={() => {
+                  const next: LangKey[] = on ? langs.filter((x) => x !== k) : [...langs, k];
+                  st().patchSettings({ langs: LANG_KEYS.filter((x) => next.includes(x)) });
+                  if (on && st().lang === k) st().set({ lang: 'zh' });
+                }}
+                className={cn('h-8 rounded-lg px-3 text-xs font-medium ring-1 transition', on ? 'bg-primary text-white ring-primary' : 'bg-white text-slate-600 ring-border hover:ring-primary/50', fixed && 'opacity-90')}
+              >
+                {LANG_NAMES[k]}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">默认中文和英文。勾选的语言会出现在标签文字、讲解编辑和手机端的语言切换里；取消勾选不会删除已经写好的内容。</p>
       </Section>
       <Section title="落地页（进入 AR 之前）">
         <SwitchRow label="使用自定义落地页" hint="关闭时显示默认封面" checked={L.enabled} onChange={(v) => setL({ enabled: v })} />

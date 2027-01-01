@@ -11,6 +11,7 @@ import { api } from '@/api';
 import { assetBase } from '@/config/env';
 import { cn } from '@/lib/utils';
 import { findSpot, isInteractive, objectLabel, type TapPoint } from '@/features/scene/runtime';
+import { sceneLangs } from '@/features/scene/normalize';
 import type { LangKey, Scene, SceneObject, Spot } from '@/types/scene';
 import type { AnalyticsEventType } from '@/types/api';
 import { GUIDE_LANGS, UI, detectLang, type UiKey } from '@/features/guide/i18n';
@@ -26,10 +27,11 @@ type Phase = 'cover' | 'ar' | 'float' | 'space';
 interface CamState { kind: 'idle' | 'loading' | 'ok' | 'err'; key: UiKey; pct?: number; suffix?: string }
 interface CardState { def: SceneObject; from?: TapPoint; n: number }
 
-function LangPills({ lang, onChange, className }: { lang: LangKey; onChange: (k: LangKey) => void; className?: string }) {
+function LangPills({ lang, langs, onChange, className }: { lang: LangKey; langs: LangKey[]; onChange: (k: LangKey) => void; className?: string }) {
+  if (langs.length < 2) return null;
   return (
     <div className={cn('flex gap-1', className)}>
-      {GUIDE_LANGS.map((l) => (
+      {GUIDE_LANGS.filter((l) => langs.includes(l.k)).map((l) => (
         <button
           key={l.k}
           onClick={(e) => { e.stopPropagation(); onChange(l.k); }}
@@ -135,6 +137,13 @@ export default function GuidePage({ collection = false }: { collection?: boolean
   idxRef.current = idx;
 
   const [lang, setLangState] = useState<LangKey>(() => detectLang(sp.get('lang')));
+  const langs = useMemo<LangKey[]>(() => (scene ? sceneLangs(scene) : ['zh', 'en']), [scene]);
+  useEffect(() => {
+    if (!langs.includes(lang)) {
+      const nav = (navigator.language || '').slice(0, 2) as LangKey;
+      setLangState(langs.includes(nav) ? nav : langs.includes('en') && nav !== 'zh' ? 'en' : langs[0]);
+    }
+  }, [langs, lang]);
   const langRef = useRef(lang);
   langRef.current = lang;
   const t = useCallback((k: UiKey) => UI[lang][k] || UI.zh[k] || k, [lang]);
@@ -719,7 +728,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
                 <div className="text-[11px] text-muted-foreground">{narr.playing ? t('playing') : t('paused')}</div>
               </div>
             </div>
-            <LangPills lang={lang} onChange={setLang} />
+            <LangPills lang={lang} langs={langs} onChange={setLang} />
             <div className="h-1 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-gradient-to-r from-brand-400 to-primary transition-[width] duration-200" style={{ width: `${Math.round(narr.progress * 100)}%` }} /></div>
             <p className="scrollbar-thin overflow-y-auto text-[14px] leading-relaxed text-slate-700 select-text" dir={rtl ? 'rtl' : 'ltr'}>
               {narr.item ? narr.item.text[lang] || narr.item.text.zh : ''}
@@ -746,7 +755,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
               <div className={cn('text-xs', phase === 'cover' && !bgAsset ? 'text-muted-foreground' : 'text-white/85')}>{coverSub}</div>
               {collection && scenes.length > 1 ? <div className={cn('mt-1 text-[11px]', phase === 'cover' && !bgAsset ? 'text-muted-foreground' : 'text-white/80')}>合集 · 共 {scenes.length} 张海报，扫哪张就看哪张</div> : null}
             </div>
-            <LangPills lang={lang} onChange={setLang} className="w-full max-w-[22rem]" />
+            <LangPills lang={lang} langs={langs} onChange={setLang} className="w-full max-w-[22rem]" />
           </div>
           <div className="pointer-events-none relative flex flex-col items-center gap-4">
             <div className="g-scan">

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LANG_KEYS } from '@/types/scene';
+import { sceneLangs } from '@/features/scene/normalize';
 import type { LeftTab } from '@/stores/editor';
 import { addAssetObject, addLabelObject, DND_ASSET, DND_LAYER, DND_SPOT } from './actions';
 import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
@@ -68,7 +68,7 @@ export function SceneCard({ onQr }: { onQr: () => void }) {
         </div>
         <dl className="grid min-w-0 gap-1 text-[11px]">
           <div><dt className="inline text-muted-foreground">导览编号 </dt><dd className="inline font-semibold">{scene.slug}</dd></div>
-          <div><dt className="inline text-muted-foreground">讲解 </dt><dd className="inline font-semibold">{scene.narration.spots.length} 段 · {LANG_KEYS.length} 种语言</dd></div>
+          <div><dt className="inline text-muted-foreground">讲解 </dt><dd className="inline font-semibold">{scene.narration.spots.length} 段 · {sceneLangs(scene).length} 种语言</dd></div>
           <div><dt className="inline text-muted-foreground">识别数据 </dt><dd className={cn('inline font-semibold', mindOk ? 'text-emerald-600' : 'text-amber-600')}>{mindOk ? '已生成' : '发布时生成'}</dd></div>
         </dl>
       </div>
@@ -206,7 +206,8 @@ function NarrationTab() {
         </NativeSelect>
       </div>
       {scene.narration.spots.map((s) => {
-        const filled = LANG_KEYS.filter((k) => (s.text[k] || '').trim()).length;
+        const langs = sceneLangs(scene);
+        const filled = langs.filter((k) => (s.text[k] || '').trim()).length;
         return (
           <button
             key={s.id}
@@ -215,7 +216,7 @@ function NarrationTab() {
           >
             <span className="grid size-7 place-items-center rounded-full text-sm" style={{ background: s.color + '22' }}>{s.icon}</span>
             <span className="min-w-0 flex-1 truncate">{s.name.zh || s.id}</span>
-            <span className={cn('text-[11px] tabular-nums', filled === LANG_KEYS.length ? 'text-emerald-600' : 'text-amber-600')}>{filled}/{LANG_KEYS.length}</span>
+            <span className={cn('text-[11px] tabular-nums', filled === langs.length ? 'text-emerald-600' : 'text-amber-600')}>{filled}/{langs.length}</span>
           </button>
         );
       })}

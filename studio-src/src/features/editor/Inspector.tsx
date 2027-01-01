@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Copy, Download, FileUp, MousePointerClick, Play, RotateCcw, Trash2, Volume2, X, ArrowDownToLine, RectangleHorizontal, RectangleVertical, Crosshair, Link2, Unlink2 } from 'lucide-react';
 import { selectedObject, useEditorStore } from '@/stores/editor';
 import { findSpot, objectLabel } from '@/features/scene/runtime';
-import { normalizeScene } from '@/features/scene/normalize';
+import { normalizeScene, sceneLangs } from '@/features/scene/normalize';
 import { ACTION_LABELS, EFFECT_LABELS, ENTER_LABELS, LANG_NAMES, LOOP_LABELS, OBJECT_TYPE_LABELS, TTS_TAGS } from '@/features/scene/constants';
 import { KeyframeEditor } from './KeyframeEditor';
 import { ExperienceSettings } from './ExperienceSettings';
@@ -174,7 +174,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
                 </>
               ) : (
                 <>
-                  {LANG_KEYS.map((k) => (
+                  {sceneLangs(scene).map((k) => (
                     <Row key={k} label={LANG_NAMES[k]}>
                       <Input
                         value={d.text[k] || ''}
@@ -394,7 +394,7 @@ function SpotEditor() {
           <input type="color" value={s.color} className="h-9 w-12 rounded-lg border" onChange={(e) => st().patchSpot(s.id, { color: e.target.value })} />
           <span className="truncate text-[11px] text-muted-foreground">{used.length ? '使用它的物体：' + used.join('、') : '还没有物体使用这段讲解'}</span>
         </div>
-        {LANG_KEYS.map((k) => (
+        {sceneLangs(scene).map((k) => (
           <div key={k} className="rounded-2xl border p-3">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold">{LANG_NAMES[k]}</span>

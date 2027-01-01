@@ -1,3 +1,4 @@
+import { LANG_KEYS, type LangKey } from '@/types/scene';
 import type { Asset, AssetKind, EventTrigger, Keyframe, Landing, ObjectClick, Scene, SceneEvent, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const newId = (p = 'obj') => `${p}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-2)}`;
@@ -107,6 +108,18 @@ export function normalizeLanding(v: unknown, name: string): Landing {
   };
 }
 
+/** 没设置过语言的旧作品：中文 + 英文，再加上讲解里已经写了内容的其他语言 */
+export function normalizeLangs(v: unknown, spots: Loose[]): LangKey[] {
+  const valid = (x: unknown): x is LangKey => LANG_KEYS.includes(x as LangKey);
+  if (Array.isArray(v) && v.filter(valid).length) {
+    const list = [...new Set(v.filter(valid))];
+    return list.includes('zh') ? ['zh', ...list.filter((k) => k !== 'zh')] : list;
+  }
+  const used = LANG_KEYS.filter((k) => k !== 'zh' && k !== 'en' && spots.some((p) => String(((p.text as Loose) || {})[k] || '').trim()));
+  return ['zh', 'en', ...used];
+}
+export const sceneLangs = (s: Scene): LangKey[] => (s.settings.langs && s.settings.langs.length ? s.settings.langs : ['zh', 'en']);
+
 export function normalizeScene(raw: unknown): Scene {
   const s = (raw || {}) as Loose;
   const settings = (s.settings || {}) as Loose;
@@ -133,6 +146,7 @@ export function normalizeScene(raw: unknown): Scene {
       space: settings.space !== false,
       track: settings.track === 'face' ? 'face' : 'image',
       listed: settings.listed !== false,
+      langs: normalizeLangs(settings.langs, (narration.spots as Loose[]) || []),
     },
     assets,
     target: { asset: String(target.asset || Object.keys(assets)[0] || ''), mindUrl: String(target.mindUrl || ''), mindHash: String(target.mindHash || '') },

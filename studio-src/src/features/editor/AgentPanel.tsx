@@ -5,7 +5,7 @@ import { Loader2, MessageSquare, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { selectedObject, useEditorStore } from '@/stores/editor';
-import { LANG_KEYS } from '@/types/scene';
+import { sceneLangs } from '@/features/scene/normalize';
 import { cn, errMsg } from '@/lib/utils';
 import { runEditAgent, type AgentTurn } from '@/features/agent/editAgent';
 import { PRESETS, useModelConfig } from '@/features/agent/modelStore';
@@ -33,7 +33,7 @@ export function AgentPanel() {
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [history.length, busy, steps.length]);
-  const langs = LANG_KEYS.filter((k) => k === 'zh' || scene.narration.spots.some((s) => (s.text[k] || '').trim()));
+  const langs = sceneLangs(scene);
 
   async function send(msg?: string) {
     const q = (msg ?? text).trim();

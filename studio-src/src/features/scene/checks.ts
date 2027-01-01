@@ -1,4 +1,5 @@
-import { LANG_KEYS, type Scene } from '@/types/scene';
+import type { Scene } from '@/types/scene';
+import { sceneLangs } from './normalize';
 import { LANG_NAMES } from './constants';
 import { findSpot } from './runtime';
 
@@ -26,7 +27,7 @@ export function checkScene(scene: Scene): CheckItem[] {
     if (o.scale[0] < 0.02) warn(`「${o.name}」太小，手机上可能点不到`);
   });
   scene.narration.spots.forEach((s) => {
-    const miss = LANG_KEYS.filter((k) => !(s.text[k] || '').trim());
+    const miss = sceneLangs(scene).filter((k) => !(s.text[k] || '').trim());
     if (miss.length) warn(`讲解「${s.name.zh || s.id}」缺少：${miss.map((k) => LANG_NAMES[k]).join('、')}`);
   });
   if (!scene.objects.some((o) => o.click.action !== 'none')) warn('场景里没有可以点击的物体');
