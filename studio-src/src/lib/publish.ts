@@ -177,6 +177,7 @@ export async function publishWorkToGitHub(c: PublishConfig, scene: Scene, log: (
   out.status = 'published';
   out.publishedAt = new Date().toISOString();
   files.push({ path: `${folder}/scene.json`, base64: utf8ToB64(JSON.stringify(out)) });
+  files.push({ path: `${folder}/index.html`, base64: utf8ToB64(sharePage(scene, out, folder)) });
   log('更新作品广场…');
   const list = (await readRepoJson<GalleryItem[]>(c, `${c.dir}/index.json`)) || [];
   const rest = list.filter((x) => x.slug !== scene.slug);
@@ -266,3 +267,22 @@ export async function deleteCollection(id: string) {
   await kv.set(COL_KEY, (await listCollections()).filter((x) => x.id !== id));
 }
 export const githubPublishedAt = (slug: string) => kv.get<string>(`gh:pub:${slug}`);
+
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+/** 分享页：带标题、描述、封面的 meta 标签，打开后跳到手机导览页 */
+function sharePage(scene: Scene, out: Scene, folder: string) {
+  const sh = scene.settings.share;
+  const title = sh.title || scene.settings.name;
+  const desc = sh.desc || scene.settings.landing.subtitle || '扫码体验 AR';
+  const coverId = sh.cover && out.assets[sh.cover] ? sh.cover : out.target.asset;
+  const base = new URL(`../${folder}/`, new URL(env.baseUrl, window.location.origin)).href;
+  const cover = out.assets[coverId] ? new URL(out.assets[coverId].src, base).href : '';
+  const guide = new URL(env.baseUrl, window.location.origin).href + (env.routerMode === 'hash' ? `#/guide/${scene.slug}` : `guide/${scene.slug}`);
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+${cover ? `<meta property="og:image" content="${esc(cover)}"><meta itemprop="image" content="${esc(cover)}"><link rel="apple-touch-icon" href="${esc(cover)}">` : ''}
+<meta itemprop="name" content="${esc(title)}"><meta itemprop="description" content="${esc(desc)}">
+<meta http-equiv="refresh" content="0;url=${esc(guide)}"><script>location.replace(${JSON.stringify(guide)})</script>
+</head><body style="font-family:sans-serif;text-align:center;padding:40px">${cover ? `<img src="${esc(cover)}" alt="" style="max-width:240px;border-radius:16px">` : ''}<h2>${esc(title)}</h2><p>${esc(desc)}</p><p><a href="${esc(guide)}">打开 AR 体验</a></p></body></html>`;
+}

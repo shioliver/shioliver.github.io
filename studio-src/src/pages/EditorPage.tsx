@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Axis3d, Check, Copy, Focus, Globe, Grid3x3, Image as ImageIcon, Languages, Loader2, Magnet, Move3d, Play, Redo2, RotateCcw, Rotate3d, Scale3d, Send, ShieldCheck, Smartphone, Square, Trash2, Undo2 } from 'lucide-react';
+import { Axis3d, Check, History, Copy, Focus, Globe, Grid3x3, Image as ImageIcon, Languages, Loader2, Magnet, Move3d, Play, Redo2, RotateCcw, Rotate3d, Scale3d, Send, ShieldCheck, Smartphone, Square, Trash2, Undo2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageError, PageLoader } from '@/components/PageLoader';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { Dock, DockSep, IconBtn } from '@/features/editor/controls';
 import { SelectionBar } from '@/features/editor/SelectionBar';
 import { groupSelected, setFlag } from '@/features/editor/arrange';
 import { HistoryButton } from '@/features/editor/HistoryPanel';
+import { VersionsDialog } from '@/features/editor/VersionsDialog';
 import { ActionPreviewDialog, CheckDialog, PublishDialog, QrDialog } from '@/features/editor/dialogs';
 import { LANG_NAMES } from '@/features/scene/constants';
 import { type LangKey, type SceneObject } from '@/types/scene';
@@ -108,7 +109,7 @@ export default function EditorPage() {
   const vp = useRef<ViewportHandle>(null);
   useHotkeys(vp);
   const [preview, setPreview] = useState<SceneObject | null>(null);
-  const [dlg, setDlg] = useState<'publish' | 'check' | 'qr' | null>(null);
+  const [dlg, setDlg] = useState<'publish' | 'check' | 'qr' | 'versions' | null>(null);
   const navTo = useNavigate();
 
   useEffect(() => {
@@ -143,6 +144,7 @@ export default function EditorPage() {
         {saving ? <Loader2 className="size-3.5 animate-spin" /> : dirty ? <span className="size-2 rounded-full bg-amber-400" /> : <Check className="size-3.5 text-emerald-500" />}
         {saveText}
       </span>
+      <Tip label="版本历史"><Button variant="ghost" size="icon" aria-label="版本历史" onClick={() => setDlg('versions')}><History /></Button></Tip>
       <Tip label="发布前检查"><Button variant="ghost" size="icon" aria-label="场景检查" onClick={() => setDlg('check')}><ShieldCheck /></Button></Tip>
       <Button variant="secondary" onClick={async () => {
         const s0 = useEditorStore.getState();
@@ -235,6 +237,7 @@ export default function EditorPage() {
 
       <PublishDialog open={dlg === 'publish'} onOpenChange={(v) => setDlg(v ? 'publish' : null)} />
       <CheckDialog open={dlg === 'check'} onOpenChange={(v) => setDlg(v ? 'check' : null)} />
+      <VersionsDialog open={dlg === 'versions'} onOpenChange={(v) => setDlg(v ? 'versions' : null)} />
       <QrDialog open={dlg === 'qr'} onOpenChange={(v) => setDlg(v ? 'qr' : null)} />
       <ActionPreviewDialog def={preview} onClose={() => setPreview(null)} />
     </AppShell>

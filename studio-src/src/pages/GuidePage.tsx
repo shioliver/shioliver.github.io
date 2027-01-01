@@ -22,6 +22,7 @@ import { startFaceStage } from '@/features/guide/face';
 import { SharePoster } from '@/features/guide/SharePoster';
 import { WidgetOverlay, type WidgetState } from '@/features/guide/WidgetOverlay';
 import { absoluteUrl } from '@/config/env';
+import { accessState, hashPassword } from '@/lib/versions';
 import { beam, burst } from '@/features/guide/fx';
 import '@/features/guide/guide.css';
 
@@ -165,6 +166,9 @@ export default function GuidePage({ collection = false }: { collection?: boolean
   const [toastMsg, setToastMsg] = useState('');
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [widget, setWidget] = useState<WidgetState | null>(null);
+  const [unlocked, setUnlocked] = useState(false);
+  const [pwIn, setPwIn] = useState('');
+  const [pwErr, setPwErr] = useState(false);
   const [spaceOk, setSpaceOk] = useState(false);
   const [placed, setPlaced] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -617,6 +621,39 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     );
   }
 
+  const gate = draftId ? 'open' : accessState(scene.settings.access, unlocked || sessionStorage.getItem('unlock:' + scene.id) === '1');
+  if (gate !== 'open') {
+    const A = scene.settings.access;
+    const fmt = (t: string) => new Date(t).toLocaleString('zh-CN', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return (
+      <div className="g-fallback fixed inset-0 grid place-items-center p-6 text-center">
+        <div className="relative w-full max-w-xs rounded-3xl bg-white p-6 shadow-soft">
+          <div className="text-lg font-bold">{scene.settings.name}</div>
+          {gate === 'password' ? (
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = (await hashPassword(pwIn.trim())) === A.pwHash;
+                setPwErr(!ok);
+                if (ok) {
+                  sessionStorage.setItem('unlock:' + scene.id, '1');
+                  setUnlocked(true);
+                }
+              }}
+            >
+              <p className="text-sm text-muted-foreground">这个体验需要访问密码</p>
+              <input autoFocus value={pwIn} onChange={(e) => { setPwIn(e.target.value); setPwErr(false); }} placeholder="请输入密码" className="h-12 w-full rounded-2xl border border-input px-4 text-center text-base outline-none focus:border-primary" />
+              {pwErr ? <p className="text-xs text-red-600">密码不对，再试一次</p> : null}
+              <button className="h-11 w-full rounded-full bg-primary text-sm font-semibold text-white">进入</button>
+            </form>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">{gate === 'notStarted' ? `活动将于 ${fmt(A.start)} 开始，敬请期待` : A.endText || '活动已结束，感谢参与'}</p>
+          )}
+        </div>
+      </div>
+    );
+  }
   const ta = scene.assets[scene.target.asset];
   const LP = scene.settings.landing;
   const theme = LP.enabled ? LP.theme : '';

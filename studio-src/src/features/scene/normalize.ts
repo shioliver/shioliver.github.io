@@ -169,6 +169,13 @@ export function normalizeScene(raw: unknown): Scene {
       track: settings.track === 'face' ? 'face' : 'image',
       listed: settings.listed !== false,
       project: String(settings.project || ''),
+      share: { title: String(((settings.share || {}) as Loose).title || ''), desc: String(((settings.share || {}) as Loose).desc || ''), cover: String(((settings.share || {}) as Loose).cover || '') },
+      access: {
+        pwHash: String(((settings.access || {}) as Loose).pwHash || ''),
+        start: String(((settings.access || {}) as Loose).start || ''),
+        end: String(((settings.access || {}) as Loose).end || ''),
+        endText: String(((settings.access || {}) as Loose).endText || ''),
+      },
       langs: normalizeLangs(settings.langs, (narration.spots as Loose[]) || []),
     },
     assets,

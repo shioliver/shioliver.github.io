@@ -1,11 +1,14 @@
 /* 体验设置：落地页、背景音乐、拍照分享 */
+import { useState } from 'react';
 import { useEditorStore } from '@/stores/editor';
+import { hashPassword } from '@/lib/versions';
 import { sceneLangs } from '@/features/scene/normalize';
 import { LANG_NAMES } from '@/features/scene/constants';
 import { LANG_KEYS, type LangKey } from '@/types/scene';
 import { cn } from '@/lib/utils';
 import { faceGuideImage } from '@/features/guide/face';
 import { Input, NativeSelect } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import type { Landing } from '@/types/scene';
 import { Row, Section, SwitchRow } from './fields';
 
@@ -86,6 +89,7 @@ export function ExperienceSettings() {
           </>
         ) : null}
       </Section>
+      <ShareAccess />
       <Section title="声音与分享">
         <Row label="背景音乐">
           <NativeSelect value={scene.settings.bgm} onChange={(e) => st().patchSettings({ bgm: e.target.value })}>
@@ -96,6 +100,58 @@ export function ExperienceSettings() {
         <SwitchRow label="允许放到地面（空间 AR）" hint="不用海报：游客对准地面或桌面，点一下就把作品放上去。安卓 Chrome、三星浏览器支持，苹果手机会自动隐藏这个按钮" checked={scene.settings.space} onChange={(v) => st().patchSettings({ space: v })} />
         <SwitchRow label="发布后在作品广场展示" hint="关闭后仍可通过链接和二维码打开，只是不出现在广场里" checked={scene.settings.listed} onChange={(v) => st().patchSettings({ listed: v })} />
         <SwitchRow label="手机端显示拍照按钮" hint="游客可以拍下 AR 画面，生成带标题和二维码的分享海报" checked={scene.settings.photo} onChange={(v) => st().patchSettings({ photo: v })} />
+      </Section>
+    </>
+  );
+}
+
+function ShareAccess() {
+  const scene = useEditorStore((s) => s.scene)!;
+  const st = useEditorStore.getState;
+  const sh = scene.settings.share, ac = scene.settings.access;
+  const images = Object.values(scene.assets).filter((a) => (!a.kind || a.kind === 'image') && a.id !== 'face_guide');
+  const [pw, setPw] = useState('');
+  const setSh = (p: Partial<typeof sh>) => st().patchSettings({ share: { ...sh, ...p } });
+  const setAc = (p: Partial<typeof ac>) => st().patchSettings({ access: { ...ac, ...p } });
+  const cover = scene.assets[sh.cover] || scene.assets[scene.target.asset];
+  return (
+    <>
+      <Section title="分享卡片（发到微信、QQ 时显示）">
+        <Row label="标题"><Input value={sh.title} placeholder={scene.settings.name} onChange={(e) => setSh({ title: e.target.value })} /></Row>
+        <Row label="描述"><Input value={sh.desc} placeholder={scene.settings.landing.subtitle || '扫码体验 AR'} onChange={(e) => setSh({ desc: e.target.value })} /></Row>
+        <Row label="封面">
+          <NativeSelect value={sh.cover} onChange={(e) => setSh({ cover: e.target.value })}>
+            <option value="">使用识别图</option>
+            {images.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </NativeSelect>
+        </Row>
+        <div className="flex gap-3 rounded-xl bg-white p-2.5 ring-1 ring-border">
+          {cover ? <img src={cover.src} alt="" className="size-14 shrink-0 rounded-lg object-cover" /> : <div className="size-14 shrink-0 rounded-lg bg-muted" />}
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">{sh.title || scene.settings.name}</div>
+            <div className="line-clamp-2 text-[11px] text-muted-foreground">{sh.desc || scene.settings.landing.subtitle || '扫码体验 AR'}</div>
+          </div>
+        </div>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">发布后用弹窗里的「分享链接」转发，聊天软件会显示这张卡片。微信对非备案域名可能只显示链接，这是平台限制。</p>
+      </Section>
+      <Section title="访问控制">
+        <Row label="访问密码">
+          {ac.pwHash ? (
+            <>
+              <span className="flex-1 text-xs text-emerald-600">已设置密码</span>
+              <Button size="sm" variant="ghost" onClick={() => setAc({ pwHash: '' })}>取消密码</Button>
+            </>
+          ) : (
+            <>
+              <Input value={pw} type="text" placeholder="不设置则所有人可看" onChange={(e) => setPw(e.target.value)} />
+              <Button size="sm" variant="secondary" disabled={pw.trim().length < 3} onClick={async () => { setAc({ pwHash: await hashPassword(pw.trim()) }); setPw(''); }}>设置</Button>
+            </>
+          )}
+        </Row>
+        <Row label="开始时间"><Input type="datetime-local" value={ac.start} onChange={(e) => setAc({ start: e.target.value })} /></Row>
+        <Row label="结束时间"><Input type="datetime-local" value={ac.end} onChange={(e) => setAc({ end: e.target.value })} /></Row>
+        {ac.end ? <Row label="结束提示"><Input value={ac.endText} placeholder="活动已结束，感谢参与" onChange={(e) => setAc({ endText: e.target.value })} /></Row> : null}
+        <p className="text-[11px] leading-relaxed text-muted-foreground">密码只保存加密后的结果。纯网页版的限制只能挡住普通游客，懂技术的人仍可能直接读取作品文件；需要严格保密的内容要接后端。修改后要重新发布才会生效。</p>
       </Section>
     </>
   );

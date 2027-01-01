@@ -12,7 +12,8 @@ import { findSpot } from '@/features/scene/runtime';
 import { ACTION_LABELS, TTS_TAGS } from '@/features/scene/constants';
 import { env, guideUrl } from '@/config/env';
 import { publishReady, usePublishStore } from '@/stores/publish';
-import { publishWorkToGitHub } from '@/lib/publish';
+import { publishWorkToGitHub, worksBase } from '@/lib/publish';
+import { saveVersion } from '@/lib/versions';
 import { useNavigate } from 'react-router-dom';
 import { errMsg } from '@/lib/utils';
 import type { SceneObject } from '@/types/scene';
@@ -63,6 +64,7 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
   const [pct, setPct] = useState<number | null>(null);
   const [result, setResult] = useState<PublishResult | null>(null);
   const [ghDone, setGhDone] = useState(false);
+  const [note, setNote] = useState('');
   const pubCfg = usePublishStore();
   const nav = useNavigate();
   const save = useSaveScene();
@@ -110,6 +112,8 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
         setPct(null);
         setGhDone(true);
       }
+      await saveVersion(useEditorStore.getState().scene!, res.version, note).catch(() => undefined);
+      setNote('');
       setResult(res);
       add(`✅ 已发布 v${res.version}${env.useMock ? '，GitHub 大约 1 分钟后生效' : ''}`);
     } catch (e) {
@@ -133,6 +137,15 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
             </div>
           )
         ) : null}
+        <textarea
+          value={note}
+          rows={2}
+          disabled={busy}
+          aria-label="本次更新说明"
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="本次更新说明（可选），例如：换了村史馆的卡片、加了问答"
+          className="mb-3 block w-full resize-none rounded-xl border border-input bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+        />
         <div className="space-y-1 rounded-2xl bg-ink p-4 font-mono text-xs text-slate-200">
           {log.length ? log.map((l, i) => <div key={i}>{l}</div>) : <div className="text-slate-400">点击「开始发布」：保存 → 生成识别数据（识别图变了才会生成）→ 发布</div>}
           {pct !== null ? (
@@ -148,6 +161,12 @@ export function PublishDialog({ open, onOpenChange }: OpenProps) {
               <div className="font-semibold">手机扫码打开</div>
               <a className="break-all text-xs text-primary" href={url} target="_blank" rel="noreferrer">{url}</a>
               {ghDone ? <div className="mt-1 text-[11px] text-muted-foreground">GitHub 需要大约 1 分钟生效，打不开就稍等再刷新</div> : null}
+              {ghDone && scene ? (
+                <div className="mt-2 text-[11px]">
+                  <div className="font-semibold text-slate-700">分享链接（带标题、描述和封面）</div>
+                  <a className="break-all text-primary" href={`${worksBase(pubCfg.dir)}${scene.slug}/`} target="_blank" rel="noreferrer">{`${worksBase(pubCfg.dir)}${scene.slug}/`}</a>
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}

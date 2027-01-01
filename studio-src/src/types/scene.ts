@@ -201,6 +201,10 @@ export interface SceneSettings {
   langs: LangKey[];
   /** 所属项目 id（空 = 未分类） */
   project: string;
+  /** 分享卡片：标题、描述、封面图（素材 id，空 = 识别图） */
+  share: { title: string; desc: string; cover: string };
+  /** 访问控制：密码（SHA-256）、开始 / 结束时间（本地时间 YYYY-MM-DDTHH:mm）、结束后的提示 */
+  access: { pwHash: string; start: string; end: string; endText: string };
 }
 
 export interface SceneTarget {
