@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Copy, Download, FileUp, MousePointerClick, Play, RotateCcw, Trash2, Volume2, X, ArrowDownToLine, RectangleHorizontal, RectangleVertical, Crosshair, Link2, Unlink2 } from 'lucide-react';
 import { selectedObject, useEditorStore } from '@/stores/editor';
@@ -15,6 +15,7 @@ import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn, fmtTime } from '@/lib/utils';
 import { NumberInput, Row, Section, SwitchRow, TransformRow, Vec3Input } from './fields';
+import { describeLayer } from './describe';
 import { ObjectTypeIcon } from './typeIcons';
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -56,8 +57,6 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
   const kindAssets = Object.values(scene.assets).filter((a) => (a.kind || 'image') === wantKind);
   const audioAssets = Object.values(scene.assets).filter((a) => a.kind === 'audio');
   const imageAssets = Object.values(scene.assets).filter((a) => !a.kind || a.kind === 'image' || a.kind === 'gif');
-  const pw = scene.settings.printWidth;
-  const realW = Math.round(d.scale[0] * pw * 100), realH = Math.round(d.scale[1] * asp * pw * 100);
   const setVec = (k: 'position' | 'rotation' | 'scale') => (i: number, v: number) => {
     if (k === 'scale' && lockScale) return patch({ scale: [v, v, v] }, false);
     const next = [...d[k]] as Vec3;
@@ -65,6 +64,9 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
     patch({ [k]: next } as Partial<SceneObject>, false);
   };
   const others = scene.objects.filter((o) => o.id !== d.id);
+  const info = describeLayer(scene, d);
+  const [tab, setTab] = useState('click');
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const actionDesc =
     d.click.action === 'none' ? '游客点它没有反应' :
     d.click.action === 'card' ? `弹出卡片${sp ? `，并讲解「${sp.name.zh}」` : ''}` :
@@ -85,15 +87,28 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
         onClose={() => st().select(null)}
       />
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5">
-        <div className="rounded-2xl bg-muted/70 p-3">
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground"><MousePointerClick className="size-3.5" />点击后</div>
-          <div className="mt-0.5 text-sm font-semibold">{ACTION_LABELS[d.click.action]}</div>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{actionDesc}</p>
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
-            <span>高度 <b>{(d.position[2] * pw).toFixed(2)} m</b></span>
-            <span>实际约 <b>{realW}×{realH} cm</b></span>
-            <span>出场 <b>{ENTER_LABELS[d.anim.enter]}</b></span>
+        <div className="space-y-2.5 rounded-2xl bg-muted/60 p-3.5">
+          <div>
+            <div className="text-[11px] text-muted-foreground">这一层是</div>
+            <div className="mt-0.5 text-sm font-semibold text-slate-800">{info.role}</div>
           </div>
+          <div className={cn('rounded-xl p-2.5', info.interactive ? 'bg-white ring-1 ring-primary/25' : 'bg-white/70')}>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500"><MousePointerClick className="size-3.5 stroke-[1.75]" />游客点击后</div>
+            <div className={cn('mt-1 text-[13px] leading-relaxed', info.interactive ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+              {info.interactive ? info.effect : '没有反应，只做展示'}
+            </div>
+          </div>
+          <div className="text-[11.5px] text-slate-600">{info.appear}{d.list ? ' · 显示在手机右侧按钮列表' : ''}</div>
+          <textarea
+            value={d.note}
+            rows={2}
+            aria-label="这一层的说明"
+            placeholder="写一句说明，例如：村史馆的立牌，点它弹出介绍卡片"
+            onChange={(e) => patch({ note: e.target.value }, false)}
+            onBlur={commit}
+            className="block w-full resize-none rounded-xl border border-input bg-white px-2.5 py-2 text-xs leading-relaxed outline-none placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15"
+          />
+          <button onClick={() => setTab('click')} className="text-xs font-medium text-primary hover:underline">修改点击效果 →</button>
         </div>
         {thumbs.length ? (
           <div className="mt-3 flex gap-2">
@@ -105,11 +120,11 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
           </div>
         ) : null}
 
-        <Tabs defaultValue="transform" className="mt-4">
+        <Tabs value={tab} onValueChange={setTab} className="mt-4">
           <TabsList>
+            <TabsTrigger value="click">交互</TabsTrigger>
             <TabsTrigger value="transform">变换</TabsTrigger>
             <TabsTrigger value="anim">动画</TabsTrigger>
-            <TabsTrigger value="click">交互</TabsTrigger>
             <TabsTrigger value="basic">外观</TabsTrigger>
           </TabsList>
 

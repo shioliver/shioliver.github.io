@@ -51,6 +51,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     if (num(a.rotationX) !== undefined) o.rotation[0] = num(a.rotationX) as number;
     if (num(a.rotationZ) !== undefined) o.rotation[2] = num(a.rotationZ) as number;
     if (str(a.name)) o.name = a.name as string;
+    if (typeof a.note === 'string') o.note = a.note;
     if (str(a.label_zh)) o.text = { ...o.text, zh: a.label_zh as string };
     if (str(a.icon)) o.icon = a.icon as string;
     if (str(a.enter) && ENTERS.includes(a.enter as string)) o.anim.enter = a.enter as SceneObject['anim']['enter'];

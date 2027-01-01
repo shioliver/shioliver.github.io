@@ -55,6 +55,8 @@ export interface ObjectClick {
 export interface SceneObject {
   id: string;
   name: string;
+  /** 这一层的说明（创作者自己写，只在编辑器里显示） */
+  note: string;
   type: ObjectType;
   asset: string;
   text: I18nText;

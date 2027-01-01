@@ -19,6 +19,7 @@ import { addAssetObject, addLabelObject, DND_ASSET, DND_LAYER, DND_SPOT } from '
 import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
 import { AiImageDialog } from './AiImageDialog';
 import { ObjectTypeIcon } from './typeIcons';
+import { describeLayer } from './describe';
 import type { Asset } from '@/types/scene';
 
 export function SceneCard({ onQr }: { onQr: () => void }) {
@@ -293,7 +294,7 @@ export function LayersCard() {
   const [editing, setEditing] = useState<string | null>(null);
   const st = useEditorStore.getState;
   return (
-    <Card className="flex max-h-[34%] min-h-[150px] shrink-0 flex-col p-4 shadow-soft">
+    <Card className="flex max-h-[45%] min-h-[180px] shrink-0 flex-col p-4 shadow-soft">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-semibold"><Layers className="size-4 text-primary" />图层</div>
         <span className="text-[11px] text-muted-foreground">{scene.objects.length} 个 · 拖动排序</span>
@@ -308,10 +309,11 @@ export function LayersCard() {
             onDrop={(e) => { const from = e.dataTransfer.getData(DND_LAYER); if (from && from !== o.id) st().moveObject(from, o.id); }}
             onClick={() => st().select(o.id)}
             onDoubleClick={() => setEditing(o.id)}
-            className={cn('flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-xs transition', o.id === selectedId ? 'bg-accent font-semibold text-accent-foreground' : 'hover:bg-muted')}
+            title={`${describeLayer(scene, o).role}｜${describeLayer(scene, o).summary}${o.note ? '｜' + o.note : ''}`}
+            className={cn('flex cursor-pointer items-start gap-2 rounded-xl px-2 py-1.5 text-xs transition', o.id === selectedId ? 'bg-accent text-accent-foreground' : 'hover:bg-muted')}
           >
-            <span className="w-4 text-center text-[10px] text-muted-foreground tabular-nums">{i + 1}</span>
-            <ObjectTypeIcon d={o} className="size-3.5 shrink-0 stroke-[1.75]" />
+            <span className="mt-0.5 w-4 text-center text-[10px] text-muted-foreground tabular-nums">{i + 1}</span>
+            <ObjectTypeIcon d={o} className="mt-0.5 size-3.5 shrink-0 stroke-[1.75]" />
             {editing === o.id ? (
               <input
                 autoFocus
@@ -321,10 +323,14 @@ export function LayersCard() {
                 onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditing(null); }}
               />
             ) : (
-              <span className="min-w-0 flex-1 truncate">{o.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className={cn('block truncate', o.id === selectedId && 'font-semibold')}>{o.name}</span>
+                <span className={cn('block truncate text-[10.5px]', describeLayer(scene, o).interactive ? 'text-primary' : 'text-muted-foreground')}>
+                  {o.note || (describeLayer(scene, o).interactive ? describeLayer(scene, o).effect : describeLayer(scene, o).role)}
+                </span>
+              </span>
             )}
-            {o.click.action !== 'none' ? <span className="rounded-full bg-brand-50 px-1.5 text-[10px] text-primary">点击</span> : null}
-            <button aria-label="初始显示" className={cn('text-muted-foreground', !o.visible && 'opacity-40')} onClick={(e) => { e.stopPropagation(); st().patchObject(o.id, { visible: !o.visible }); }}>
+            <button aria-label="初始显示" className={cn('mt-0.5 text-muted-foreground', !o.visible && 'opacity-40')} onClick={(e) => { e.stopPropagation(); st().patchObject(o.id, { visible: !o.visible }); }}>
               {o.visible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
             </button>
           </div>

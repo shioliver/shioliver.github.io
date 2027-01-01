@@ -21,6 +21,7 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
   return {
     id: String(o.id || newId()),
     name: String(o.name || '物体'),
+    note: String(o.note || ''),
     type: (TYPES.includes(String(o.type)) ? o.type : 'image') as SceneObject['type'],
     asset: String(o.asset || ''),
     text: { ...((o.text as object) || {}) },

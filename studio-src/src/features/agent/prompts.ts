@@ -101,7 +101,7 @@ export const EDIT_TOOLS: ToolDef[] = [
       type: 'object',
       required: ['object'],
       properties: {
-        object: objRef, name: { type: 'string' }, label_zh: { type: 'string', description: '标签显示的中文文字' }, icon: { type: 'string' },
+        object: objRef, name: { type: 'string' }, note: { type: 'string', description: '这一层的说明（写给创作者看）' }, label_zh: { type: 'string', description: '标签显示的中文文字' }, icon: { type: 'string' },
         u: { type: 'number' }, v: { type: 'number' }, height: { type: 'number' }, scale: { type: 'number' },
         rotationX: { type: 'number', description: '0 平放，90 立起' }, rotationZ: { type: 'number' },
         enter: { type: 'string' }, loop: { type: 'string' }, delay: { type: 'number' }, duration: { type: 'number' }, speed: { type: 'number' },
