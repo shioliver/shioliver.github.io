@@ -3,7 +3,6 @@ import type { ApiService } from './service';
 import type { AnalyticsEvent, SceneStats, SceneSummary } from '@/types/api';
 import { LANG_KEYS, type LangKey, type Scene } from '@/types/scene';
 import { normalizeScene, newId } from '@/features/scene/normalize';
-import { loadTemplateScene } from '@/features/templates/templates';
 import { blobToDataUrl, hashString } from '@/lib/image';
 import { kv } from '@/lib/kv';
 import { ApiError } from './http';
@@ -98,6 +97,7 @@ export const mockApi: ApiService = {
     if (remote && (!s || (remote.publishedAt || '') >= (s.publishedAt || ''))) return remote;
     if (s) return normalizeScene(s);
     if (slug === 'chuancun') {
+      const { loadTemplateScene } = await import('@/features/templates/templates');
       const t = await loadTemplateScene('chuancun');
       return { ...t, slug: 'chuancun', status: 'published' };
     }

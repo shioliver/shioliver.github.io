@@ -2,7 +2,7 @@ import type { Scene } from '@/types/scene';
 import { normalizeScene } from '@/features/scene/normalize';
 import { assetBase } from '@/config/env';
 import { CHUANCUN_COVER } from './covers';
-import { faceGuideImage } from '@/features/guide/face';
+import { faceGuideImage } from '@/features/guide/faceGuide';
 
 export interface TemplateDef {
   id: string;

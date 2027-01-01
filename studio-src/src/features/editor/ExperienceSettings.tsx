@@ -6,7 +6,7 @@ import { sceneLangs } from '@/features/scene/normalize';
 import { LANG_NAMES } from '@/features/scene/constants';
 import { LANG_KEYS, type LangKey } from '@/types/scene';
 import { cn } from '@/lib/utils';
-import { faceGuideImage } from '@/features/guide/face';
+import { faceGuideImage } from '@/features/guide/faceGuide';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Landing } from '@/types/scene';

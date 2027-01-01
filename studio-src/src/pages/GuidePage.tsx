@@ -18,7 +18,6 @@ import { GUIDE_LANGS, UI, detectLang, type UiKey } from '@/features/guide/i18n';
 import { Narrator } from '@/features/guide/narrator';
 import { isSpaceArSupported, loadArEngine, startArStage, startFloatStage, startSpaceStage, type SpaceStage, type Stage } from '@/features/guide/stages';
 import { resolveCollectionTarget, resolveTargetSrc } from '@/features/guide/target';
-import { startFaceStage } from '@/features/guide/face';
 import { SharePoster } from '@/features/guide/SharePoster';
 import { WidgetOverlay, type WidgetState } from '@/features/guide/WidgetOverlay';
 import { absoluteUrl } from '@/config/env';
@@ -391,6 +390,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     if (s.settings.track === 'face' && !collection) {
       try {
         if (window.isSecureContext === false) throw new Error('https');
+        const { startFaceStage } = await import('@/features/guide/face');
         const st = await startFaceStage(arRef.current!, {
           scene: s,
           getLang: () => langRef.current,
