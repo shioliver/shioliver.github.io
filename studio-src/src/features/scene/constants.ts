@@ -10,7 +10,7 @@ export const ENTER_LABELS: Record<EnterType, string> = {
 };
 export const LOOP_LABELS: Record<LoopType, string> = { none: '无', bob: '上下浮动', spin: '原地旋转', pulse: '呼吸缩放', sway: '左右摇摆' };
 export const ACTION_LABELS: Record<ActionType, string> = {
-  none: '无', card: '弹出卡片 + 讲解', narrate: '播放讲解', show: '显示物体', hide: '隐藏物体', toggle: '显示 / 隐藏切换', link: '打开链接', sound: '播放音效',
+  none: '无', card: '弹出图文卡片', narrate: '播放语音讲解', show: '显示物体', hide: '隐藏物体', toggle: '显示 / 隐藏切换', link: '打开链接', sound: '播放音效',
 };
 
 export const OBJECT_TYPE_LABELS: Record<'image' | 'label' | 'model' | 'video' | 'gif' | 'effect', string> = { image: '图片', label: '标签', model: '3D 模型', video: '视频', gif: 'GIF 动图', effect: '特效' };

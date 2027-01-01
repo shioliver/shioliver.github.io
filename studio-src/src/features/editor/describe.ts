@@ -26,7 +26,7 @@ export function clickEffect(scene: Scene, d: SceneObject): string {
       return talk ? `播放${talk}` : '';
     case 'card': {
       const card = scene.assets[c.card];
-      return `弹出${card ? `卡片「${card.name}」` : '卡片（截取海报上这一块）'}${talk ? `，同时播放${talk}` : ''}`;
+      return `弹出图文卡片${card ? `「${card.name}」` : '（截取识别图上这一块）'}${talk ? `，同时播放${talk}` : ''}`;
     }
     case 'narrate':
       return talk ? `播放${talk}` : '播放讲解（还没选讲解）';
@@ -53,7 +53,7 @@ export function describeLayer(scene: Scene, d: SceneObject): LayerInfo {
   let role: string;
   if (d.type === 'label') {
     const sp = findSpot(scene, d.click.spot);
-    role = sp ? `地标标签 · ${sp.name.zh || sp.id}` : '文字标签';
+    role = '文字标签';
   } else if (d.type === 'image' && d.asset && d.asset === scene.target.asset) role = '识别图底图（扫到海报后浮起的画面）';
   else if (d.type === 'image') role = standing ? '立在海报上的图片' : '平铺在海报上的图片';
   else if (d.type === 'model') role = '3D 模型';

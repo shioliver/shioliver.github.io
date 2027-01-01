@@ -20,7 +20,7 @@ import { ObjectTypeIcon } from './typeIcons';
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
-function Header({ icon, title, sub, badge, onClose }: { icon: React.ReactNode; title: string; sub: string; badge?: React.ReactNode; onClose?: () => void }) {
+function Header({ icon, title, sub, badge, onClose }: { icon: React.ReactNode; title: React.ReactNode; sub: string; badge?: React.ReactNode; onClose?: () => void }) {
   return (
     <div className="flex items-start gap-3 px-5 pt-5 pb-3">
       <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary">{icon}</div>
@@ -65,15 +65,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
   };
   const others = scene.objects.filter((o) => o.id !== d.id);
   const info = describeLayer(scene, d);
-  const [tab, setTab] = useState('click');
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const actionDesc =
-    d.click.action === 'none' ? '游客点它没有反应' :
-    d.click.action === 'card' ? `弹出卡片${sp ? `，并讲解「${sp.name.zh}」` : ''}` :
-    d.click.action === 'narrate' ? (sp ? `播放讲解「${sp.name.zh}」` : '还没选讲解') :
-    d.click.action === 'link' ? d.click.url || '还没填链接' :
-    d.click.action === 'sound' ? (scene.assets[d.click.sound]?.name ? `播放「${scene.assets[d.click.sound].name}」` : '还没选音效') :
-    `${ACTION_LABELS[d.click.action]}：${d.click.targets.map((t) => scene.objects.find((o) => o.id === t)?.name).filter(Boolean).join('、') || '未选目标'}`;
+  const [tab, setTab] = useState('props');
   const isPic = (k?: string) => !k || k === 'image' || k === 'gif';
   const thumbs = [isPic(asset?.kind) ? asset?.src : '', card?.src].filter(Boolean) as string[];
 
@@ -81,184 +73,57 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
     <>
       <Header
         icon={<ObjectTypeIcon d={d} className="size-[18px] stroke-[1.75]" />}
-        title={d.name}
+        title={<input value={d.name} aria-label="名称" onChange={(e) => patch({ name: e.target.value }, false)} onBlur={(e) => { if (!e.target.value.trim()) patch({ name: OBJECT_TYPE_LABELS[d.type] }); else commit(); }} className="w-full min-w-0 rounded-md bg-transparent px-1 -ml-1 outline-none hover:bg-muted focus:bg-white focus:ring-2 focus:ring-primary/20" />}
         sub={`上次保存：${fmtTime(savedAt)}`}
         badge={<Badge variant="muted">{OBJECT_TYPE_LABELS[d.type]}</Badge>}
         onClose={() => st().select(null)}
       />
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5">
-        <div className="space-y-2.5 rounded-2xl bg-muted/60 p-3.5">
-          <div>
-            <div className="text-[11px] text-muted-foreground">这一层是</div>
-            <div className="mt-0.5 text-sm font-semibold text-slate-800">{info.role}</div>
+        <div className="space-y-2 rounded-2xl bg-muted/60 p-3">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="w-10 shrink-0 text-muted-foreground">类型</span>
+            <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{info.role}{asset ? ` · ${asset.name}` : ''}</span>
           </div>
-          <div className={cn('rounded-xl p-2.5', info.interactive ? 'bg-white ring-1 ring-primary/25' : 'bg-white/70')}>
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500"><MousePointerClick className="size-3.5 stroke-[1.75]" />游客点击后</div>
-            <div className={cn('mt-1 text-[13px] leading-relaxed', info.interactive ? 'font-semibold text-primary' : 'text-muted-foreground')}>
-              {info.interactive ? info.effect : '没有反应，只做展示'}
-            </div>
+          <div className="flex items-start gap-2 text-xs">
+            <span className="w-10 shrink-0 pt-0.5 text-muted-foreground">事件</span>
+            <button onClick={() => setTab('event')} className={cn('min-w-0 flex-1 text-left leading-relaxed hover:underline', info.interactive ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+              {info.interactive ? `点击 → ${info.effect}` : '无（只做展示），点这里添加'}
+            </button>
           </div>
-          <div className="text-[11.5px] text-slate-600">{info.appear}{d.list ? ' · 显示在手机右侧按钮列表' : ''}</div>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="w-10 shrink-0 text-muted-foreground">出现</span>
+            <span className="min-w-0 flex-1 truncate text-slate-700">{info.appear}</span>
+          </div>
           <textarea
             value={d.note}
-            rows={2}
-            aria-label="这一层的说明"
-            placeholder="写一句说明，例如：村史馆的立牌，点它弹出介绍卡片"
+            rows={1}
+            aria-label="备注"
+            placeholder="备注这一层的用途（只在编辑器里显示）"
             onChange={(e) => patch({ note: e.target.value }, false)}
             onBlur={commit}
-            className="block w-full resize-none rounded-xl border border-input bg-white px-2.5 py-2 text-xs leading-relaxed outline-none placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="block w-full resize-none rounded-lg border border-input bg-white px-2.5 py-1.5 text-xs leading-relaxed outline-none placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15"
           />
-          <button onClick={() => setTab('click')} className="text-xs font-medium text-primary hover:underline">修改点击效果 →</button>
         </div>
-        {thumbs.length ? (
-          <div className="mt-3 flex gap-2">
-            {thumbs.map((t, i) => (
-              <div key={i} className="h-20 flex-1 overflow-hidden rounded-xl bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:12px_12px] ring-1 ring-border">
-                <img src={t} alt="" className="h-full w-full object-contain" />
-              </div>
-            ))}
-          </div>
-        ) : null}
 
         <Tabs value={tab} onValueChange={setTab} className="mt-4">
           <TabsList>
-            <TabsTrigger value="click">交互</TabsTrigger>
-            <TabsTrigger value="transform">变换</TabsTrigger>
+            <TabsTrigger value="props">属性</TabsTrigger>
             <TabsTrigger value="anim">动画</TabsTrigger>
-            <TabsTrigger value="basic">外观</TabsTrigger>
+            <TabsTrigger value="event">事件</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="transform" className="pt-1">
-            <TransformRow title="位置" unit="海报宽 = 1" onReset={() => patch({ position: [0, 0, d.type === 'model' || d.type === 'effect' ? 0 : 0.1] })}>
-              <Vec3Input value={d.position} onChange={setVec('position')} onCommit={commit} />
-            </TransformRow>
-            <TransformRow title="旋转" unit="度" onReset={() => patch({ rotation: [0, 0, 0] })}>
-              <Vec3Input value={d.rotation} onChange={setVec('rotation')} onCommit={commit} step={5} />
-            </TransformRow>
-            <TransformRow
-              title="缩放"
-              unit={lockScale ? '等比' : '自由'}
-              onReset={() => patch({ scale: [0.3, 0.3, 0.3] })}
-              extra={
-                <button
-                  aria-label={lockScale ? '取消等比缩放' : '等比缩放'}
-                  title={lockScale ? '已锁定等比，点击解锁' : '点击锁定等比'}
-                  aria-pressed={lockScale}
-                  onClick={() => st().set({ lockScale: !lockScale })}
-                  className={cn('grid size-6 place-items-center rounded-md transition', lockScale ? 'bg-primary text-white' : 'text-slate-400 hover:bg-muted hover:text-foreground')}
-                >
-                  {lockScale ? <Link2 className="size-3.5" /> : <Unlink2 className="size-3.5" />}
-                </button>
-              }
-            >
-              <Vec3Input value={d.scale} onChange={setVec('scale')} onCommit={commit} />
-            </TransformRow>
-            <div className="mt-2 border-t pt-3">
-              <div className="mb-2 text-xs font-semibold text-slate-700">快速摆放</div>
-              <div className="grid grid-cols-4 gap-1.5 pb-3">
-                {[
-                  { label: '平放', icon: RectangleHorizontal, run: () => patch({ rotation: [0, 0, d.rotation[2]], position: [d.position[0], d.position[1], 0.01] }) },
-                  { label: '立起', icon: RectangleVertical, run: () => patch({ rotation: [90, 0, d.rotation[1]], position: [d.position[0], d.position[1], r3((d.scale[1] * asp) / 2)] }) },
-                  { label: '贴海报', icon: ArrowDownToLine, run: () => patch({ position: [d.position[0], d.position[1], Math.abs(Math.abs(d.rotation[0]) - 90) < 30 ? r3((d.scale[1] * asp) / 2) : 0.01] }) },
-                  { label: '回中心', icon: Crosshair, run: () => patch({ position: [0, 0, d.position[2]] }) },
-                ].map((b) => (
-                  <button key={b.label} onClick={b.run} className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-input bg-white text-[11px] text-slate-600 transition hover:border-primary hover:text-primary">
-                    <b.icon className="size-4 stroke-[1.75]" />
-                    {b.label}
-                  </button>
+          <TabsContent value="props" className="pt-1">
+            {thumbs.length ? (
+              <div className="mb-1 flex gap-2 pt-2">
+                {thumbs.map((t, i) => (
+                  <div key={i} className="h-16 flex-1 overflow-hidden rounded-xl bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:12px_12px] ring-1 ring-border">
+                    <img src={t} alt="" className="h-full w-full object-contain" />
+                  </div>
                 ))}
               </div>
-            </div>
-          </TabsContent>
+            ) : null}
 
-          <TabsContent value="anim">
-            <Section title="出场动画" extra={<Button size="sm" variant="soft" onClick={() => st().set({ playing: true })}><Play />预览</Button>}>
-              <Row label="方式">
-                <NativeSelect value={d.anim.enter} onChange={(e) => patch({ anim: { ...d.anim, enter: e.target.value as EnterType } })}>
-                  {Object.entries(ENTER_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </NativeSelect>
-              </Row>
-              <Row label="延迟 / 时长">
-                <NumberInput value={d.anim.delay} step={0.1} min={0} onChange={(v) => patch({ anim: { ...d.anim, delay: v } }, false)} onCommit={commit} />
-                <NumberInput value={d.anim.duration} step={0.1} min={0.1} onChange={(v) => patch({ anim: { ...d.anim, duration: v } }, false)} onCommit={commit} />
-              </Row>
-            </Section>
-            <Section title="循环动画">
-              <Row label="效果">
-                <NativeSelect value={d.anim.loop} onChange={(e) => patch({ anim: { ...d.anim, loop: e.target.value as LoopType } })}>
-                  {Object.entries(LOOP_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </NativeSelect>
-              </Row>
-              <Row label="速度 / 幅度">
-                <NumberInput value={d.anim.speed} step={0.1} min={0.1} onChange={(v) => patch({ anim: { ...d.anim, speed: v } }, false)} onCommit={commit} />
-                <NumberInput value={d.anim.amp} step={0.1} min={0} onChange={(v) => patch({ anim: { ...d.anim, amp: v } }, false)} onCommit={commit} />
-              </Row>
-            </Section>
-            <KeyframeEditor d={d} />
-          </TabsContent>
-
-          <TabsContent value="click">
-            <Section title="点击交互">
-              <Row label="点击后">
-                <NativeSelect value={d.click.action} onChange={(e) => patch({ click: { ...d.click, action: e.target.value as ActionType } })}>
-                  {Object.entries(ACTION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </NativeSelect>
-              </Row>
-              {d.click.action === 'card' ? (
-                <Row label="卡片图">
-                  <NativeSelect value={d.click.card} onChange={(e) => patch({ click: { ...d.click, card: e.target.value } })}>
-                    <option value="">自动生成（截取识别图）</option>
-                    {imageAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </NativeSelect>
-                </Row>
-              ) : null}
-              {d.click.action === 'sound' ? (
-                <Row label="音效">
-                  <NativeSelect value={d.click.sound} onChange={(e) => patch({ click: { ...d.click, sound: e.target.value } })}>
-                    <option value="">{audioAssets.length ? '（请选择）' : '先在素材里上传音频'}</option>
-                    {audioAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </NativeSelect>
-                </Row>
-              ) : null}
-              {d.click.action !== 'none' ? (
-                <Row label="同时讲解">
-                  <NativeSelect value={d.click.spot} onChange={(e) => patch({ click: { ...d.click, spot: e.target.value } })}>
-                    <option value="">（无）</option>
-                    {scene.narration.spots.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name.zh}</option>)}
-                  </NativeSelect>
-                </Row>
-              ) : null}
-              {['show', 'hide', 'toggle'].includes(d.click.action) ? (
-                <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border p-2">
-                  {others.map((o) => (
-                    <label key={o.id} className="flex items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={d.click.targets.includes(o.id)}
-                        onChange={(e) => {
-                          const s = new Set(d.click.targets);
-                          if (e.target.checked) s.add(o.id);
-                          else s.delete(o.id);
-                          patch({ click: { ...d.click, targets: [...s] } });
-                        }}
-                      />
-                      <span className="truncate">{o.name}</span>
-                      {!o.visible ? <span className="text-[10px] text-amber-600">初始隐藏</span> : null}
-                    </label>
-                  ))}
-                </div>
-              ) : null}
-              {d.click.action === 'link' ? (
-                <Row label="链接">
-                  <Input value={d.click.url} placeholder="https://" onChange={(e) => patch({ click: { ...d.click, url: e.target.value } }, false)} onBlur={commit} />
-                </Row>
-              ) : null}
-            </Section>
-          </TabsContent>
-
-          <TabsContent value="basic">
-            <Section title="基本">
-              <Row label="名称"><Input value={d.name} onChange={(e) => patch({ name: e.target.value }, false)} onBlur={commit} /></Row>
+            <Section title="内容">
               {d.type === 'effect' ? (
                 <>
                   <Row label="效果">
@@ -330,13 +195,147 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
                 </>
               )}
             </Section>
+            <div className="my-2 border-t" />
+            <Section title="变换" className="pb-0"><span className="sr-only">变换</span></Section>
+
+            <TransformRow title="位置" unit="海报宽 = 1" onReset={() => patch({ position: [0, 0, d.type === 'model' || d.type === 'effect' ? 0 : 0.1] })}>
+              <Vec3Input value={d.position} onChange={setVec('position')} onCommit={commit} />
+            </TransformRow>
+            <TransformRow title="旋转" unit="度" onReset={() => patch({ rotation: [0, 0, 0] })}>
+              <Vec3Input value={d.rotation} onChange={setVec('rotation')} onCommit={commit} step={5} />
+            </TransformRow>
+            <TransformRow
+              title="缩放"
+              unit={lockScale ? '等比' : '自由'}
+              onReset={() => patch({ scale: [0.3, 0.3, 0.3] })}
+              extra={
+                <button
+                  aria-label={lockScale ? '取消等比缩放' : '等比缩放'}
+                  title={lockScale ? '已锁定等比，点击解锁' : '点击锁定等比'}
+                  aria-pressed={lockScale}
+                  onClick={() => st().set({ lockScale: !lockScale })}
+                  className={cn('grid size-6 place-items-center rounded-md transition', lockScale ? 'bg-primary text-white' : 'text-slate-400 hover:bg-muted hover:text-foreground')}
+                >
+                  {lockScale ? <Link2 className="size-3.5" /> : <Unlink2 className="size-3.5" />}
+                </button>
+              }
+            >
+              <Vec3Input value={d.scale} onChange={setVec('scale')} onCommit={commit} />
+            </TransformRow>
+            <div className="mt-2 border-t pt-3">
+              <div className="mb-2 text-xs font-semibold text-slate-700">快速摆放</div>
+              <div className="grid grid-cols-4 gap-1.5 pb-3">
+                {[
+                  { label: '平放', icon: RectangleHorizontal, run: () => patch({ rotation: [0, 0, d.rotation[2]], position: [d.position[0], d.position[1], 0.01] }) },
+                  { label: '立起', icon: RectangleVertical, run: () => patch({ rotation: [90, 0, d.rotation[1]], position: [d.position[0], d.position[1], r3((d.scale[1] * asp) / 2)] }) },
+                  { label: '贴海报', icon: ArrowDownToLine, run: () => patch({ position: [d.position[0], d.position[1], Math.abs(Math.abs(d.rotation[0]) - 90) < 30 ? r3((d.scale[1] * asp) / 2) : 0.01] }) },
+                  { label: '回中心', icon: Crosshair, run: () => patch({ position: [0, 0, d.position[2]] }) },
+                ].map((b) => (
+                  <button key={b.label} onClick={b.run} className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-input bg-white text-[11px] text-slate-600 transition hover:border-primary hover:text-primary">
+                    <b.icon className="size-4 stroke-[1.75]" />
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="my-2 border-t" />
             <Section title="显示">
               <Row label={`不透明 ${Math.round(d.opacity * 100)}%`}>
                 <Slider value={[d.opacity]} min={0} max={1} step={0.05} onValueChange={([v]) => patch({ opacity: v }, false)} onValueCommit={commit} />
               </Row>
-              <SwitchRow label="扫到海报时立刻显示" hint="关闭后需要点击其他物体来显示它" checked={d.visible} onChange={(v) => patch({ visible: v })} />
+              <SwitchRow label="识别成功后立即显示" hint="关闭后初始隐藏，需要其他物体的事件把它显示出来" checked={d.visible} onChange={(v) => patch({ visible: v })} />
               <SwitchRow label="始终朝向镜头" hint="开启后旋转设置不生效" checked={d.billboard} onChange={(v) => patch({ billboard: v })} />
-              <SwitchRow label="显示在右侧按钮列表" checked={d.list} onChange={(v) => patch({ list: v })} />
+              <SwitchRow label="加入手机端导航" hint="手机页右侧会出现它的快捷按钮，点了等于点这个物体" checked={d.list} onChange={(v) => patch({ list: v })} />
+            </Section>
+          </TabsContent>
+
+          <TabsContent value="anim">
+            <Section title="出场动画" extra={<Button size="sm" variant="soft" onClick={() => st().set({ playing: true })}><Play />预览</Button>}>
+              <Row label="方式">
+                <NativeSelect value={d.anim.enter} onChange={(e) => patch({ anim: { ...d.anim, enter: e.target.value as EnterType } })}>
+                  {Object.entries(ENTER_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </NativeSelect>
+              </Row>
+              <Row label="延迟 / 时长">
+                <NumberInput value={d.anim.delay} step={0.1} min={0} onChange={(v) => patch({ anim: { ...d.anim, delay: v } }, false)} onCommit={commit} />
+                <NumberInput value={d.anim.duration} step={0.1} min={0.1} onChange={(v) => patch({ anim: { ...d.anim, duration: v } }, false)} onCommit={commit} />
+              </Row>
+            </Section>
+            <Section title="循环动画">
+              <Row label="效果">
+                <NativeSelect value={d.anim.loop} onChange={(e) => patch({ anim: { ...d.anim, loop: e.target.value as LoopType } })}>
+                  {Object.entries(LOOP_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </NativeSelect>
+              </Row>
+              <Row label="速度 / 幅度">
+                <NumberInput value={d.anim.speed} step={0.1} min={0.1} onChange={(v) => patch({ anim: { ...d.anim, speed: v } }, false)} onCommit={commit} />
+                <NumberInput value={d.anim.amp} step={0.1} min={0} onChange={(v) => patch({ anim: { ...d.anim, amp: v } }, false)} onCommit={commit} />
+              </Row>
+            </Section>
+            <KeyframeEditor d={d} />
+          </TabsContent>
+
+          <TabsContent value="event">
+            <Section title="触发条件">
+              <div className="flex items-center gap-2 rounded-xl border border-input bg-white px-3 py-2 text-xs text-slate-700">
+                <MousePointerClick className="size-4 stroke-[1.75] text-slate-500" />游客点击这个物体时
+              </div>
+            </Section>
+            <Section title="执行动作">
+              <Row label="动作">
+                <NativeSelect value={d.click.action} onChange={(e) => patch({ click: { ...d.click, action: e.target.value as ActionType } })}>
+                  {Object.entries(ACTION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </NativeSelect>
+              </Row>
+              {d.click.action === 'card' ? (
+                <Row label="卡片内容">
+                  <NativeSelect value={d.click.card} onChange={(e) => patch({ click: { ...d.click, card: e.target.value } })}>
+                    <option value="">自动截取识别图上这一块</option>
+                    {imageAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </NativeSelect>
+                </Row>
+              ) : null}
+              {d.click.action === 'sound' ? (
+                <Row label="音效">
+                  <NativeSelect value={d.click.sound} onChange={(e) => patch({ click: { ...d.click, sound: e.target.value } })}>
+                    <option value="">{audioAssets.length ? '（请选择）' : '先在素材里上传音频'}</option>
+                    {audioAssets.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </NativeSelect>
+                </Row>
+              ) : null}
+              {d.click.action !== 'none' ? (
+                <Row label="同时播放">
+                  <NativeSelect value={d.click.spot} onChange={(e) => patch({ click: { ...d.click, spot: e.target.value } })}>
+                    <option value="">不播放讲解</option>
+                    {scene.narration.spots.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name.zh}</option>)}
+                  </NativeSelect>
+                </Row>
+              ) : null}
+              {['show', 'hide', 'toggle'].includes(d.click.action) ? (
+                <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border p-2">
+                  {others.map((o) => (
+                    <label key={o.id} className="flex items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={d.click.targets.includes(o.id)}
+                        onChange={(e) => {
+                          const s = new Set(d.click.targets);
+                          if (e.target.checked) s.add(o.id);
+                          else s.delete(o.id);
+                          patch({ click: { ...d.click, targets: [...s] } });
+                        }}
+                      />
+                      <span className="truncate">{o.name}</span>
+                      {!o.visible ? <span className="text-[10px] text-amber-600">初始隐藏</span> : null}
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+              {d.click.action === 'link' ? (
+                <Row label="链接">
+                  <Input value={d.click.url} placeholder="https://" onChange={(e) => patch({ click: { ...d.click, url: e.target.value } }, false)} onBlur={commit} />
+                </Row>
+              ) : null}
             </Section>
           </TabsContent>
         </Tabs>
@@ -344,7 +343,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
       <div className="flex items-center gap-2 border-t px-5 py-4">
         <Button className="flex-1" onClick={() => onPreview(d)}>
           <Play />
-          预览交互
+          预览事件
         </Button>
         <Button variant="secondary" size="icon" aria-label="复制" onClick={() => st().duplicateObject(d.id)}><Copy /></Button>
         <Button variant="destructive" size="icon" aria-label="删除" onClick={() => st().removeObject(d.id)}><Trash2 /></Button>
