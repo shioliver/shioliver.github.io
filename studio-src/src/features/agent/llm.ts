@@ -139,3 +139,61 @@ export async function generateImage(cfg: ModelConfig, model: string, prompt: str
   }
   throw new LlmError('图片接口没有返回图片');
 }
+
+/** 流式对话：边生成边回调文字（OpenAI 兼容 stream=true，GPT / DeepSeek 都支持） */
+export async function chatStream(cfg: ModelConfig, req: { messages: ChatMessage[]; maxTokens?: number; signal?: AbortSignal }, onDelta: (text: string) => void): Promise<string> {
+  if (!cfg.apiKey) throw new LlmError('还没有填写 API Key，请先到「设置 → 模型接口」填写');
+  const body: Json = { model: cfg.model, messages: req.messages, stream: true };
+  const n = req.maxTokens ?? 2048;
+  if (cfg.provider === 'openai') body.max_completion_tokens = n;
+  else body.max_tokens = n;
+  let res: Response;
+  try {
+    res = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      body: JSON.stringify(body),
+      signal: req.signal,
+    });
+  } catch (e) {
+    if ((e as { name?: string } | null)?.name === 'AbortError') throw new LlmError('已停止');
+    throw new LlmError('连不上模型接口：请检查网络或接口地址（国内直连 OpenAI 通常不通）');
+  }
+  if (!res.ok || !res.body) {
+    const t = await res.text().catch(() => '');
+    if (res.status === 401) throw new LlmError('API Key 无效或已过期');
+    throw new LlmError(`模型接口报错（${res.status}）：${t.slice(0, 200)}`);
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '', all = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        const l = line.trim();
+        if (!l.startsWith('data:')) continue;
+        const data = l.slice(5).trim();
+        if (data === '[DONE]') return all;
+        try {
+          const j = JSON.parse(data) as Json;
+          const delta = ((j.choices as Json[] | undefined)?.[0]?.delta as Json | undefined)?.content;
+          if (typeof delta === 'string' && delta) {
+            all += delta;
+            onDelta(delta);
+          }
+        } catch {
+          /* 半行数据，等下一块 */
+        }
+      }
+    }
+  } catch (e) {
+    if ((e as { name?: string } | null)?.name === 'AbortError') throw new LlmError('已停止');
+    throw e;
+  }
+  return all;
+}

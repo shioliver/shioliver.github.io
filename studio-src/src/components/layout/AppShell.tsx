@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/ui';
 import { ProfileMenu } from './ProfileMenu';
 import { syncNow, useSyncStatus, useSyncStore } from '@/lib/sync';
-import { CloudCheck, CloudOff, RefreshCw } from 'lucide-react';
+import { Cloud, CloudOff, RefreshCw } from 'lucide-react';
 
 const NAV_DEF = [
   { to: '/', zh: '工作台', en: 'Home', icon: LayoutGrid, end: true },
@@ -92,7 +92,7 @@ function SyncBadge() {
   const st = useSyncStatus();
   const nav = useNavigate();
   if (!enabled) return null;
-  const Icon = st.state === 'syncing' ? RefreshCw : st.state === 'error' ? CloudOff : CloudCheck;
+  const Icon = st.state === 'syncing' ? RefreshCw : st.state === 'error' ? CloudOff : Cloud;
   return (
     <button
       onClick={() => (st.state === 'error' ? nav('/settings?tab=sync') : syncNow('manual').catch(() => undefined))}
