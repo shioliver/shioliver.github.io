@@ -4,7 +4,6 @@ import { Bell, Box, Layers, LayoutGrid, Settings, Smartphone } from 'lucide-reac
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/ui';
 import { ProfileMenu } from './ProfileMenu';
-import { env } from '@/config/env';
 
 const NAV_DEF = [
   { to: '/', zh: '工作台', en: 'Home', icon: LayoutGrid, end: true },
@@ -40,9 +39,6 @@ export function AppShell({ children, actions, title, fullHeight = false }: { chi
         {title}
         <div className="ml-auto flex items-center gap-2">
           {actions}
-          {env.useMock ? (
-            <span className="hidden rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-600 ring-1 ring-amber-200 lg:inline">演示数据</span>
-          ) : null}
           <button className="relative grid size-10 place-items-center rounded-full bg-white shadow-soft" aria-label="通知">
             <Bell className="size-4" />
             <span className="absolute top-2 right-2.5 size-2 rounded-full bg-primary ring-2 ring-white" />
