@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Image as ImageIcon, Loader2, Trash2 } from 'lucide-react';
+import { Image as ImageIcon, Loader2, Plus, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageError } from '@/components/PageLoader';
 import { api } from '@/api';
@@ -33,6 +33,19 @@ export default function WorkbenchPage() {
       const scene = await loadTemplateScene(id);
       const created = await api.createScene({ name: title, scene });
       localStorage.setItem(tplKey(id), created.id);
+      refresh();
+      nav(`/editor/${created.id}`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy('');
+    }
+  }
+  async function createBlank() {
+    setBusy('blank');
+    try {
+      const scene = await loadTemplateScene('blank');
+      const created = await api.createScene({ name: '未命名场景', scene });
       refresh();
       nav(`/editor/${created.id}`);
     } catch (e) {
@@ -71,6 +84,13 @@ export default function WorkbenchPage() {
           <h2 className="mb-4 text-base font-semibold text-slate-700">模板与项目</h2>
           {scenes.isError ? <PageError error={scenes.error} onRetry={() => scenes.refetch()} /> : (
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4">
+              <button onClick={createBlank} disabled={!!busy} className="group text-left" aria-label="新增场景">
+                <div className="grid aspect-[4/3] place-items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/60 text-slate-400 transition group-hover:border-primary group-hover:text-primary">
+                  {busy === 'blank' ? <Loader2 className="size-7 animate-spin" /> : <Plus className="size-8 stroke-[1.5]" />}
+                </div>
+                <div className="mt-2 truncate text-sm font-semibold">新增场景</div>
+                <div className="truncate text-xs text-muted-foreground">从空白场景开始</div>
+              </button>
               {templates.map((t) => (
                 <button key={t.id} onClick={() => openTemplate(t.id, t.title)} disabled={!!busy} className="group text-left">
                   <div className="relative">
