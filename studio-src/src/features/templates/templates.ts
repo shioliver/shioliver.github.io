@@ -151,7 +151,7 @@ function testTemplate(base: Scene): Scene {
     m.locked = true;
   }
 
-  s.objects.push(
+  (s.objects as unknown as Record<string, unknown>[]).push(
     tag('t_egg', '隐藏彩蛋', 'Easter egg', [0.32, -0.18, 0.16], {}, '初始隐藏，点「民宿」后出现', { visible: false, list: false, anim: { enter: 'pop', delay: 0, duration: 0.5, loop: 'pulse', speed: 1, amp: 1 } }),
     tag('t_quiz', '答题挑战', 'Quiz', [-0.34, -0.36, 0.12], {
       action: 'quiz', widget: { ...W0, title: '村口牌坊建于哪个朝代？', options: ['明代', '清代', '民国'], answer: 1, done: '答对了！牌坊建于清代' },
