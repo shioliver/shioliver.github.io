@@ -1,14 +1,12 @@
-commit 5b0f4d2923f4461ef61750ad66449f0288b25280  2027-01-01 03:53:47 UTC
+commit c86eeff72bd7cdaaa714aaede3273b290bb335d3  2027-01-01 03:55:08 UTC
 == install exit 0
 
-added 177 packages in 11s
-== typecheck exit 2
+added 177 packages in 9s
+== typecheck exit 0
 
 > ar-studio@1.0.0 typecheck
 > tsc --noEmit
 
-src/features/templates/templates.ts(155,5): error TS2345: Argument of type '{ id: string; name: string; type: string; text: { zh: string; en: string; }; icon: string; color: string; billboard: boolean; list: boolean; group: string; note: string; position: [number, number, number]; rotation: number[]; scale: number[]; anim: { ...; }; click: { ...; }; }' is not assignable to parameter of type 'SceneObject'.
-  Type '{ id: string; name: string; type: string; text: { zh: string; en: string; }; icon: string; color: string; billboard: boolean; list: boolean; group: string; note: string; position: [number, number, number]; rotation: number[]; scale: number[]; anim: { ...; }; click: { ...; }; }' is missing the following properties from type 'SceneObject': locked, hidden, asset, opacity, and 6 more.
 == build exit 0
 
 > ar-studio@1.0.0 build
@@ -68,5 +66,5 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[36mmindar-image-three.prod-Bx4wVc_e.js  [39m[1m[2m  275.77 kB[22m[1m[22m[2m │ gzip:  50.84 kB[22m
 [2mdist/[22m[2massets/[22m[36mindex-B249Wvt5.js                    [39m[1m[2m1,070.64 kB[22m[1m[22m[2m │ gzip: 342.05 kB[22m
 [2mdist/[22m[2massets/[22m[36mcontroller-mGt1s8dJ-Brz_L1AY.js      [39m[1m[2m1,829.74 kB[22m[1m[22m[2m │ gzip: 318.57 kB[22m
-[32m✓ built in 6.37s[39m
+[32m✓ built in 4.97s[39m
 [mediapipe] 人脸模型已打包
