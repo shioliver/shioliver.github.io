@@ -108,8 +108,8 @@ describe('事件系统', () => {
   it('重新播放：把物体重新显示并重置出场', () => {
     const { rt } = setup([{ id: 'a', events: [{ on: 'found', do: { action: 'replay' } }] }]);
     rt.start();
-    rt.setShown('a', false);
     vi.advanceTimersByTime(0);
+    rt.setShown('a', false);
     expect(rt.itemOf('a')!.shown).toBe(false);
     rt.fire('found');
     vi.advanceTimersByTime(0);
