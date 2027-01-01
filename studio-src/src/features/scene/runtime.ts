@@ -233,7 +233,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     }
     it.mesh.visible = true;
   }
-  function useBasic(it: Item) {
+  function ensureBasicMat(it: Item) {
     if (!(it.mat instanceof THREE.MeshBasicMaterial)) {
       it.mat.dispose();
       it.mat = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, alphaTest: 0.02 });
@@ -250,7 +250,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       if (key === it.key) return;
       if (!it.key.startsWith('label|')) clearMedia(it);
       it.key = key;
-      const mat = useBasic(it);
+      const mat = ensureBasicMat(it);
       const c = labelCanvas(L.text, L.icon, L.color, act);
       const tx = new THREE.CanvasTexture(c);
       tx.colorSpace = THREE.SRGBColorSpace;
@@ -273,7 +273,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     clearMedia(it);
     it.key = key;
     if (!a) {
-      const mat = useBasic(it);
+      const mat = ensureBasicMat(it);
       mat.map = null;
       mat.color.set(0xcbd5e1);
       mat.needsUpdate = true;
@@ -375,7 +375,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
         it.mat = chromaMaterial(vt, d.media.chroma, d.media.similarity);
         it.mesh.material = it.mat;
       } else {
-        const mat = useBasic(it);
+        const mat = ensureBasicMat(it);
         mat.map = vt;
         mat.color.set(0xffffff);
         mat.needsUpdate = true;
@@ -394,7 +394,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       return;
     }
     if (d.type === 'gif') {
-      const mat = useBasic(it);
+      const mat = ensureBasicMat(it);
       let alive = true;
       it.disposeMedia = () => { alive = false; };
       if (a.w && a.h) setAspect(it, a.h / a.w);
@@ -414,7 +414,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       });
       return;
     }
-    const mat = useBasic(it);
+    const mat = ensureBasicMat(it);
     mat.depthTest = true;
     mat.color.set(0xffffff);
     if (a.w && a.h) setAspect(it, a.h / a.w);

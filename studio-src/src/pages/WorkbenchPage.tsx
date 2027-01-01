@@ -95,7 +95,7 @@ export default function WorkbenchPage() {
       setBusy('');
     }
   }
-  async function useTemplateCopy(id: string, title: string) {
+  async function copyFromTemplate(id: string, title: string) {
     setBusy('tpl:' + id);
     try {
       const scene = await loadTemplateScene(id);
@@ -259,7 +259,7 @@ export default function WorkbenchPage() {
               {zone === 'templates' || zone === 'recent'
                 ? TEMPLATES.filter((t) => t.id !== 'blank').map((t) => (
                     <div key={t.id} className="group relative">
-                      <button onClick={() => (zone === 'templates' ? useTemplateCopy(t.id, t.title) : openTemplate(t.id, t.title))} disabled={!!busy} className="block w-full text-left">
+                      <button onClick={() => (zone === 'templates' ? copyFromTemplate(t.id, t.title) : openTemplate(t.id, t.title))} disabled={!!busy} className="block w-full text-left">
                         <div className="relative">
                           <Thumb src={t.cover} />
                           <span className="absolute top-2 left-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">模板</span>
