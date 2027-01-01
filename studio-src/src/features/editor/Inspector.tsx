@@ -43,7 +43,6 @@ function Header({ icon, title, sub, badge, onClose }: { icon: React.ReactNode; t
 
 function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: SceneObject) => void }) {
   const scene = useEditorStore((s) => s.scene)!;
-  const lang = useEditorStore((s) => s.lang);
   const lockScale = useEditorStore((s) => s.lockScale);
   const savedAt = useEditorStore((s) => s.savedAt);
   const st = useEditorStore.getState;
