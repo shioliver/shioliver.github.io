@@ -1,9 +1,9 @@
-commit dffc2e235309500dfa2927ddf144bdb46debea78  2027-01-01 03:59:41 UTC
+commit b04b5731d7a0c0129cc694cd74cf7e48405fb7b0  2027-01-01 04:01:02 UTC
 == install exit 0
 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 
-added 274 packages in 13s
-== typecheck exit 1
+added 274 packages in 12s
+== typecheck exit 0
 
 > ar-studio@1.0.0 typecheck
 > tsc --noEmit && vitest run
@@ -15,27 +15,26 @@ added 274 packages in 13s
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m撤销、重做和历史记录[2m > [22m跳回历史中的某一步[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m撤销、重做和历史记录[2m > [22m新增、删除、改事件各有对应说明[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m多选[2m > [22m按住 Shift 点击累加、再点一次取消[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m多选[2m > [22m批量删除后，其他物体的点击和事件目标里也清掉[32m 0[2mms[22m[39m
+ [32m✓[39m src/__tests__/editor.test.ts[2m > [22m多选[2m > [22m批量删除后，其他物体的点击和事件目标里也清掉[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m多选[2m > [22m批量复制[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m左对齐：左边缘对齐到最左的物体[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m顶对齐[32m 1[2mms[22m[39m
+ [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m顶对齐[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m左右等距分布[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m锁定的物体不参与对齐[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m成组、改名、取消分组[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m编辑器隐藏后从选中里移除[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别成功时：立即执行[32m 6[2mms[22m[39m
+ [32m✓[39m src/__tests__/editor.test.ts[2m > [22m对齐、分布、分组、锁定[2m > [22m编辑器隐藏后从选中里移除[32m 1[2mms[22m[39m
+ [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别成功时：立即执行[32m 8[2mms[22m[39m
  [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别成功后延时 3 秒：2.9 秒时还没执行，3 秒时执行[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m点击时：先执行主动作，再执行追加动作（显示隐藏物体）[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m点击另一个物体不会触发它的点击事件[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m出场动画结束时：只触发一次[32m 2[2mms[22m[39m
  [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m讲解结束时：指定讲解只在那段讲完时触发[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m讲解结束时：不指定讲解则任意一段都触发[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别图离开画面时：停止讲解[32m 0[2mms[22m[39m
+ [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m讲解结束时：不指定讲解则任意一段都触发[32m 1[2mms[22m[39m
+ [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m识别图离开画面时：停止讲解[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m停止播放后，还没到时间的延时事件会被取消[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m一个物体挂多个事件，各自按延迟执行[32m 1[2mms[22m[39m
- [31m×[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m重新播放：把物体重新显示并重置出场[32m 6[2mms[22m[39m
-[31m   → expected true to be false // Object.is equality[39m
- [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m游客手势：缩放限制在 0.3~4 倍[32m 1[2mms[22m[39m
+ [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m重新播放：把物体重新显示并重置出场[32m 5[2mms[22m[39m
+ [32m✓[39m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m游客手势：缩放限制在 0.3~4 倍[32m 2[2mms[22m[39m
  [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m旧物体补上事件、媒体、互动组件字段[32m 2[2mms[22m[39m
  [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m新作品默认只有中文和英文[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/scene.test.ts[2m > [22m数据兼容（旧作品打开后自动补默认值）[2m > [22m旧作品讲解里写过法语，会自动保留法语[32m 0[2mms[22m[39m
@@ -55,48 +54,26 @@ added 274 packages in 13s
  [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m开始时间在明天：未开始[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m结束时间在昨天：已结束（即使输过密码）[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/node.test.ts[2m > [22m访问控制[2m > [22m密码加密后不含原文，同一密码结果一致[32m 4[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m版本对比[2m > [22m列出新增、删除、修改的物体[32m 1[2mms[22m[39m
- [32m✓[39m src/__tests__/node.test.ts[2m > [22m流式输出[2m > [22m逐段收到文字，遇到 [DONE] 结束，半行数据能正确拼接[32m 17[2mms[22m[39m
+ [32m✓[39m src/__tests__/node.test.ts[2m > [22m版本对比[2m > [22m列出新增、删除、修改的物体[32m 4[2mms[22m[39m
+ [32m✓[39m src/__tests__/node.test.ts[2m > [22m流式输出[2m > [22m逐段收到文字，遇到 [DONE] 结束，半行数据能正确拼接[32m 22[2mms[22m[39m
  [32m✓[39m src/__tests__/node.test.ts[2m > [22m流式输出[2m > [22m没填 Key 时给出中文提示[32m 1[2mms[22m[39m
  [32m✓[39m src/__tests__/node.test.ts[2m > [22m流式输出[2m > [22mKey 错误（401）时给出中文提示[32m 2[2mms[22m[39m
- [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_events：设置延时事件，并能按名称找到目标物体[32m 3[2mms[22m[39m
+ [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_events：设置延时事件，并能按名称找到目标物体[32m 5[2mms[22m[39m
  [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_events：空数组清除事件[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mupdate_object：改位置和写备注[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_keyframes：关键帧按时间排序[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22madd_label：同时新建一段讲解[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22mset_experience：设置落地页[32m 0[2mms[22m[39m
  [32m✓[39m src/__tests__/agent.test.ts[2m > [22m对话编辑 Agent 的工具[2m > [22m找不到物体时返回提示，不报错[32m 0[2mms[22m[39m
- [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m新建、改名项目，把场景移进去[32m 183[2mms[22m[39m
+ [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m新建、改名项目，把场景移进去[32m 184[2mms[22m[39m
  [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m删除项目：里面的场景回到未分类，不会被删除[32m 247[2mms[22m[39m
- [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m删除场景进回收站，可以恢复，并留下同步用的删除记录[32m 181[2mms[22m[39m
+ [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m删除场景进回收站，可以恢复，并留下同步用的删除记录[32m 183[2mms[22m[39m
  [32m✓[39m src/__tests__/projects.test.ts[2m > [22m项目分区与回收站（演示数据模式）[2m > [22m彻底删除[32m 181[2mms[22m[39m
 
-[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
-
-[41m[1m FAIL [22m[49m src/__tests__/events.test.ts[2m > [22m事件系统[2m > [22m重新播放：把物体重新显示并重置出场
-[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
-
-[32m- Expected[39m
-[31m+ Received[39m
-
-[32m- false[39m
-[31m+ true[39m
-
-[36m [2m❯[22m src/__tests__/events.test.ts:[2m113:35[22m[39m
-    [90m111| [39m    rt[33m.[39m[34msetShown[39m([32m'a'[39m[33m,[39m [35mfalse[39m)[33m;[39m
-    [90m112| [39m    vi[33m.[39m[34madvanceTimersByTime[39m([34m0[39m)[33m;[39m
-    [90m113| [39m    [34mexpect[39m(rt[33m.[39m[34mitemOf[39m([32m'a'[39m)[33m![39m[33m.[39mshown)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
-    [90m   | [39m                                  [31m^[39m
-    [90m114| [39m    rt[33m.[39m[34mfire[39m([32m'found'[39m)[33m;[39m
-    [90m115| [39m    vi[33m.[39m[34madvanceTimersByTime[39m([34m0[39m)[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-
-
-[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (6)[39m
-[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m57 passed[39m[22m[90m (58)[39m
-[2m   Start at [22m 03:59:58
-[2m   Duration [22m 2.13s[2m (transform 500ms, setup 0ms, collect 925ms, tests 870ms, environment 1.60s, prepare 330ms)[22m
+[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[32m58 passed[39m[22m[90m (58)[39m
+[2m   Start at [22m 04:01:20
+[2m   Duration [22m 2.31s[2m (transform 509ms, setup 0ms, collect 1.01s, tests 891ms, environment 1.85s, prepare 348ms)[22m
 
 == build exit 0
 
@@ -157,5 +134,5 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[36mmindar-image-three.prod-Bx4wVc_e.js  [39m[1m[2m  275.77 kB[22m[1m[22m[2m │ gzip:  50.84 kB[22m
 [2mdist/[22m[2massets/[22m[36mindex-B249Wvt5.js                    [39m[1m[2m1,070.64 kB[22m[1m[22m[2m │ gzip: 342.05 kB[22m
 [2mdist/[22m[2massets/[22m[36mcontroller-mGt1s8dJ-Brz_L1AY.js      [39m[1m[2m1,829.74 kB[22m[1m[22m[2m │ gzip: 318.57 kB[22m
-[32m✓ built in 4.58s[39m
+[32m✓ built in 4.88s[39m
 [mediapipe] 人脸模型已打包
