@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { FolderOpen, Trash2 } from 'lucide-react';
 import { AssetThumb } from './AssetThumb';
+import { askText } from '@/components/AskDialog';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/stores/editor';
 import { listLibrary, removeFromLibrary, setLibraryFolder, toSceneAsset, type LibItem } from '@/lib/library';
@@ -43,7 +44,7 @@ export function MyLibraryTab() {
             <AssetThumb a={x} />
             <span className="absolute inset-x-0 bottom-0 truncate bg-white/90 px-2 py-1 text-[10.5px]">{x.folder ? `${x.folder} · ` : ''}{x.name}</span>
             <div className="absolute top-1.5 right-1.5 hidden gap-1 group-hover:flex">
-              <button aria-label="放进文件夹" title="放进文件夹" onClick={async (e) => { e.stopPropagation(); const f = window.prompt('文件夹名称（留空 = 不分类）', x.folder); if (f !== null) { await setLibraryFolder(x.id, f); refresh(); } }} className="grid size-6 place-items-center rounded-full bg-slate-900/60 text-white"><FolderOpen className="size-3.5" /></button>
+              <button aria-label="放进文件夹" title="放进文件夹" onClick={async (e) => { e.stopPropagation(); const f = await askText({ title: '放进文件夹', desc: '留空 = 不分类', value: x.folder, ok: '保存' }); if (f !== null) { await setLibraryFolder(x.id, f); refresh(); } }} className="grid size-6 place-items-center rounded-full bg-slate-900/60 text-white"><FolderOpen className="size-3.5" /></button>
               <button aria-label="从我的素材移除" title="从我的素材移除" onClick={async (e) => { e.stopPropagation(); await removeFromLibrary(x.id); refresh(); }} className="grid size-6 place-items-center rounded-full bg-slate-900/60 text-white"><Trash2 className="size-3.5" /></button>
             </div>
           </div>

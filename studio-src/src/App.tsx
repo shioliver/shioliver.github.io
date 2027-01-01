@@ -3,6 +3,7 @@ import { createBrowserRouter, createHashRouter, RouterProvider, type RouteObject
 import { env } from '@/config/env';
 import { RequireAuth } from '@/components/layout/RequireAuth';
 import { PageLoader } from '@/components/PageLoader';
+import { RouteError } from '@/components/ErrorFallback';
 
 const WorkbenchPage = lazy(() => import('@/pages/WorkbenchPage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
@@ -18,11 +19,12 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const S = (n: ReactNode) => <Suspense fallback={<PageLoader />}>{n}</Suspense>;
 
 const routes: RouteObject[] = [
-  { path: '/login', element: S(<LoginPage />) },
-  { path: '/guide/:slug', element: S(<GuidePage />) },
-  { path: '/c/:slug', element: S(<GuidePage collection />) },
+  { path: '/login', element: S(<LoginPage />), errorElement: <RouteError /> },
+  { path: '/guide/:slug', element: S(<GuidePage />), errorElement: <RouteError /> },
+  { path: '/c/:slug', element: S(<GuidePage collection />), errorElement: <RouteError /> },
   {
     element: <RequireAuth />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: S(<WorkbenchPage />) },
       { path: '/settings', element: S(<SettingsPage />) },

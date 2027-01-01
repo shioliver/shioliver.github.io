@@ -46,6 +46,7 @@ export default defineConfig(({ mode }) => {
       // 本地联调：前端 /api/* 转发到 FastAPI（默认 http://localhost:8000）
       proxy: { '/api': { target: env.VITE_DEV_PROXY || 'http://localhost:8000', changeOrigin: true } },
     },
-    build: { chunkSizeWarningLimit: 4000, sourcemap: false },
+    // 普通代码按 600 KB 告警；识别引擎、3D 引擎这类第三方大文件另由 scripts/size-check.mjs 把关
+    build: { chunkSizeWarningLimit: 600, sourcemap: false },
   };
 });

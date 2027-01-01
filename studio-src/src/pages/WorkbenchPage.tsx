@@ -10,6 +10,7 @@ import { api } from '@/api';
 import { qk, useScenes } from '@/hooks/api';
 import { cn, errMsg, fmtTime } from '@/lib/utils';
 import { Composer } from '@/features/workbench/Composer';
+import { askConfirm, askText } from '@/components/AskDialog';
 import { loadTemplateScene, TEMPLATES } from '@/features/templates/templates';
 import {
   createProject, deleteProject, listProjects, listTrash, moveSceneToProject, moveToTrash, purgeTrash, renameProject, restoreFromTrash, trashDays, useWorkbenchStore, zoneProject, type Zone,
@@ -139,7 +140,7 @@ export default function WorkbenchPage() {
     }
   }
   async function newProject() {
-    const name = window.prompt('项目名称', '新项目');
+    const name = await askText({ title: '新建项目', value: '新项目', placeholder: '项目名称', ok: '创建' });
     if (name === null) return;
     const p = await createProject(name);
     refresh();
@@ -221,7 +222,7 @@ export default function WorkbenchPage() {
                     <button
                       aria-label="删除项目"
                       onClick={async () => {
-                        if (!window.confirm(`删除项目「${curProject.name}」？里面的场景会移到「未分类」，不会被删除。`)) return;
+                        if (!(await askConfirm({ title: `删除项目「${curProject.name}」？`, desc: '里面的场景会移到「未分类」，不会被删除。', ok: '删除项目', danger: true }))) return;
                         await deleteProject(curProject.id);
                         setZone('unsorted');
                         refresh();
@@ -325,7 +326,7 @@ function TrashView({ onChanged }: { onChanged: () => void }) {
     <div>
       <div className="mb-4 flex items-center gap-3">
         <p className="flex-1 text-sm text-muted-foreground">删除的场景会在这里保留 {trashDays} 天，之后自动清除。</p>
-        {list.length ? <button onClick={async () => { if (window.confirm('清空回收站？清空后无法恢复。')) { await purgeTrash(); onChanged(); } }} className="text-sm text-red-600 hover:underline">清空回收站</button> : null}
+        {list.length ? <button onClick={async () => { if (await askConfirm({ title: '清空回收站？', desc: '清空后无法恢复。', ok: '清空', danger: true })) { await purgeTrash(); onChanged(); } }} className="text-sm text-red-600 hover:underline">清空回收站</button> : null}
       </div>
       {list.length ? (
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4">
@@ -338,7 +339,7 @@ function TrashView({ onChanged }: { onChanged: () => void }) {
               <div className="text-xs text-muted-foreground">删除于 {fmtTime(t.deletedAt)}</div>
               <div className="mt-1.5 flex gap-1">
                 <button onClick={async () => { await restoreFromTrash(t.id); onChanged(); toast.success('已恢复'); }} className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-primary hover:bg-accent"><RotateCcw className="size-3.5" />恢复</button>
-                <button onClick={async () => { if (window.confirm(`彻底删除「${t.name}」？`)) { await purgeTrash(t.id); onChanged(); } }} className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs text-red-600 hover:bg-red-50">彻底删除</button>
+                <button onClick={async () => { if (await askConfirm({ title: `彻底删除「${t.name}」？`, desc: '删除后无法恢复。', ok: '彻底删除', danger: true })) { await purgeTrash(t.id); onChanged(); } }} className="flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs text-red-600 hover:bg-red-50">彻底删除</button>
               </div>
             </div>
           ))}

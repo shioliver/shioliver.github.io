@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useEditorStore } from '@/stores/editor';
 import { diffScenes, listVersions, type VersionItem } from '@/lib/versions';
 import { fmtTime } from '@/lib/utils';
+import { askConfirm } from '@/components/AskDialog';
 
 function Diff({ v }: { v: VersionItem }) {
   const cur = useEditorStore((s) => s.scene)!;
@@ -25,8 +26,8 @@ export function VersionsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const scene = useEditorStore((s) => s.scene);
   const q = useQuery({ queryKey: ['versions', scene?.id], queryFn: () => listVersions(scene!.id), enabled: !!scene && open });
   const list = q.data ?? [];
-  function restore(v: VersionItem) {
-    if (!window.confirm(`把草稿恢复成 v${v.version}？恢复后可以用撤销（Ctrl+Z）退回来。恢复的只是草稿，要重新发布手机上才会变。`)) return;
+  async function restore(v: VersionItem) {
+    if (!(await askConfirm({ title: `把草稿恢复成 v${v.version}？`, desc: '恢复后可以用撤销（Ctrl+Z）退回来。恢复的只是草稿，要重新发布手机上才会变。', ok: '恢复' }))) return;
     useEditorStore.getState().replaceScene(v.scene);
     toast.success(`已恢复到 v${v.version}，确认没问题后点「发布」`);
     onOpenChange(false);

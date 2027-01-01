@@ -20,6 +20,7 @@ import { KIND_LABELS } from '@/lib/media';
 import { ObjectTypeIcon } from './typeIcons';
 import { describeLayer } from './describe';
 import { MyLibraryTab } from './MyLibraryTab';
+import { askText } from '@/components/AskDialog';
 import { AssetThumb } from './AssetThumb';
 import { saveToLibrary } from '@/lib/library';
 import { groupSelected, renameGroup, selectGroup, setFlag, ungroup } from './arrange';
@@ -338,7 +339,7 @@ export function LayersCard() {
               <div className="group/g flex items-center gap-1.5 px-1.5 py-1 text-xs font-semibold text-slate-700">
                 <button aria-label={folded[g] ? '展开' : '收起'} onClick={() => setFolded({ ...folded, [g]: !folded[g] })} className="text-slate-400"><ChevronDown className={cn('size-3.5 transition', folded[g] && '-rotate-90')} /></button>
                 <Folder className="size-3.5 text-slate-500" />
-                <button onClick={() => selectGroup(g)} onDoubleClick={() => { const n = window.prompt('分组名称', g); if (n) renameGroup(g, n); }} className="min-w-0 flex-1 truncate text-left" title="点击选中整组，双击改名">{g}</button>
+                <button onClick={() => selectGroup(g)} onDoubleClick={async () => { const n = await askText({ title: '分组改名', value: g, ok: '保存' }); if (n) renameGroup(g, n); }} className="min-w-0 flex-1 truncate text-left" title="点击选中整组，双击改名">{g}</button>
                 <span className="text-[10px] font-normal text-muted-foreground">{items.length}</span>
                 <button aria-label="锁定整组" title={allLocked ? '解锁整组' : '锁定整组'} onClick={() => setFlag(items.map((o) => o.id), 'locked', !allLocked)} className="text-muted-foreground opacity-60">{allLocked ? <Lock className="size-3.5" /> : <LockOpen className="size-3.5" />}</button>
                 <button aria-label="隐藏整组" title={allHidden ? '显示整组' : '在编辑器中隐藏整组'} onClick={() => setFlag(items.map((o) => o.id), 'hidden', !allHidden)} className="text-muted-foreground opacity-60">{allHidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}</button>

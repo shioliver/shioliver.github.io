@@ -1,0 +1,4 @@
+dist
+src/vendor
+node_modules
+public

@@ -7,11 +7,14 @@ import App from './App';
 import './index.css';
 import { scheduleSync, syncNow } from '@/lib/sync';
 import { onDirty } from '@/lib/projects';
+import { ErrorBoundary, logError } from '@/components/ErrorFallback';
+import { AskHost } from '@/components/AskDialog';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 }, mutations: { retry: 0 } },
 });
 
+window.addEventListener('unhandledrejection', (e) => logError(e.reason, 'promise'));
 onDirty(scheduleSync);
 window.addEventListener('ar-studio-dirty', scheduleSync);
 window.addEventListener('ar-studio-synced', () => queryClient.invalidateQueries());
@@ -20,11 +23,14 @@ syncNow('start').catch(() => undefined);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <App />
-        <Toaster position="top-center" richColors closeButton />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <App />
+          <AskHost />
+          <Toaster position="top-center" richColors closeButton />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </React.StrictMode>,
 );
