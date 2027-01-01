@@ -15,8 +15,21 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 const ENTERS = ['none', 'fade', 'pop', 'rise', 'drop', 'spin', 'unfold'];
 const LOOPS = ['none', 'bob', 'spin', 'pulse', 'sway'];
-const ACTIONS = ['none', 'card', 'narrate', 'show', 'hide', 'toggle', 'link', 'sound'];
+const ACTIONS = ['none', 'card', 'narrate', 'show', 'hide', 'toggle', 'link', 'sound', 'quiz', 'form', 'countdown', 'goto'];
 const HEX = /^#[0-9a-f]{6}$/i;
+const DT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+function widgetOf(w: unknown, prev?: SceneObject['click']['widget']) {
+  const x = (w && typeof w === 'object' ? w : {}) as Args;
+  const base = prev || { title: '', options: [], answer: -1, seconds: 10, fields: [], done: '' };
+  return {
+    title: typeof x.title === 'string' ? x.title : base.title,
+    options: Array.isArray(x.options) ? x.options.map(String).slice(0, 6) : base.options,
+    answer: Number.isInteger(x.answer) ? (x.answer as number) : base.answer,
+    seconds: num(x.seconds) !== undefined ? Math.max(1, Math.min(3600, Math.round(num(x.seconds) as number))) : base.seconds,
+    fields: Array.isArray(x.fields) ? x.fields.map(String).slice(0, 6) : base.fields,
+    done: typeof x.done === 'string' ? x.done : base.done,
+  };
+}
 const FX = ['snow', 'petals', 'sparkle', 'confetti', 'fireworks', 'ring', 'beam'];
 
 function findObj(scene: Scene, ref: unknown): SceneObject | undefined {
@@ -72,6 +85,13 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     if (typeof a.videoMuted === 'boolean') o.media.muted = a.videoMuted;
     if (typeof a.chroma === 'string') o.media.chroma = HEX.test(a.chroma) ? a.chroma : '';
     if (typeof a.modelAnim === 'boolean') o.media.modelAnim = a.modelAnim;
+    if (a.alphaPack === 'none' || a.alphaPack === 'side' || a.alphaPack === 'stack') o.media.alphaPack = a.alphaPack;
+    if (typeof a.tint === 'string') o.media.tint = HEX.test(a.tint) ? a.tint : '';
+    if (Number.isInteger(a.clip)) o.media.clip = a.clip as number;
+    if (typeof a.shadow === 'boolean') o.media.shadow = a.shadow;
+    if (typeof a.gesture === 'boolean') o.media.gesture = a.gesture;
+    if (a.widget !== undefined) o.click.widget = widgetOf(a.widget, o.click.widget);
+    if (typeof a.goto === 'string') o.click.goto = a.goto;
     if (str(a.effectPreset) && FX.includes(a.effectPreset as string)) o.fx.preset = a.effectPreset as SceneObject['fx']['preset'];
     if (str(a.effectColor) && HEX.test(a.effectColor as string)) o.fx.color = a.effectColor as string;
     if (num(a.effectCount) !== undefined) o.fx.count = Math.max(10, Math.min(400, Math.round(num(a.effectCount) as number)));
@@ -161,7 +181,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
     if (!o) return `没有找到物体「${String(a.object)}」`;
     const list = Array.isArray(a.events) ? (a.events as Args[]) : [];
     const ON = ['found', 'delay', 'click', 'animEnd', 'narrEnd', 'lost'];
-    const ACT = ['card', 'narrate', 'show', 'hide', 'toggle', 'highlight', 'replay', 'sound', 'stop', 'link'];
+    const ACT = ['card', 'narrate', 'show', 'hide', 'toggle', 'highlight', 'replay', 'sound', 'stop', 'link', 'quiz', 'form', 'countdown', 'goto'];
     o.events = list.slice(0, 20).map((e) => ({
       id: newId('ev'),
       on: (ON.includes(String(e.on)) ? e.on : 'found') as SceneObject['events'][number]['on'],
@@ -174,10 +194,31 @@ export function runTool(scene: Scene, name: string, a: Args): string {
         targets: Array.isArray(e.targets) ? e.targets.map((t) => findObj(scene, t)?.id).filter((x): x is string => !!x) : [],
         url: str(e.url) || '',
         sound: str(e.sound) ? findAsset(scene, e.sound)?.id || '' : '',
-        widget: { title: '', options: [], answer: -1, seconds: 10, fields: [], done: '' }, goto: '',
+        widget: widgetOf(e.widget), goto: str(e.goto) || '',
       },
     }));
     return o.events.length ? `已给「${o.name}」设置 ${o.events.length} 个自动事件` : `已清除「${o.name}」的自动事件`;
+  }
+  if (name === 'set_layers') {
+    const list = (Array.isArray(a.objects) ? a.objects : []).map((r) => findObj(scene, r)).filter((x): x is SceneObject => !!x);
+    if (!list.length) return '没有找到要设置的物体';
+    list.forEach((o) => {
+      if (typeof a.locked === 'boolean') o.locked = a.locked;
+      if (typeof a.hidden === 'boolean') o.hidden = a.hidden;
+      if (typeof a.group === 'string') o.group = a.group.trim();
+    });
+    const what = [typeof a.locked === 'boolean' ? (a.locked ? '锁定' : '解锁') : '', typeof a.hidden === 'boolean' ? (a.hidden ? '编辑器中隐藏' : '显示') : '', typeof a.group === 'string' ? (a.group ? `放进分组「${a.group}」` : '取消分组') : ''].filter(Boolean).join('、');
+    return `已${what || '设置'} ${list.length} 个物体`;
+  }
+  if (name === 'set_share') {
+    const sh = scene.settings.share, ac = scene.settings.access;
+    if (typeof a.title === 'string') sh.title = a.title;
+    if (typeof a.desc === 'string') sh.desc = a.desc;
+    if (typeof a.cover === 'string') sh.cover = a.cover ? findAsset(scene, a.cover)?.id || sh.cover : '';
+    if (typeof a.start === 'string') ac.start = DT.test(a.start) ? a.start : '';
+    if (typeof a.end === 'string') ac.end = DT.test(a.end) ? a.end : '';
+    if (typeof a.endText === 'string') ac.endText = a.endText;
+    return '已更新分享卡片和活动时间（修改后要重新发布才生效）';
   }
   if (name === 'set_keyframes') {
     const o = findObj(scene, a.object);
@@ -228,7 +269,7 @@ export function runTool(scene: Scene, name: string, a: Args): string {
 }
 
 export interface AgentTurn { role: 'user' | 'agent'; text: string; changes?: string[]; steps?: string[]; error?: boolean }
-const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', add_effect: '添加特效', set_events: '设置事件' };
+const TOOL_NAMES: Record<string, string> = { update_object: '修改物体', add_label: '新增标签', add_image: '放入图片', add_media: '放入媒体', remove_object: '删除物体', set_narration: '修改讲解', set_title: '修改名称', set_keyframes: '设置关键帧', set_experience: '设置落地页 / 音乐', add_effect: '添加特效', set_events: '设置事件', set_layers: '设置图层', set_share: '设置分享' };
 
 export async function runEditAgent(cfg: ModelConfig, scene: Scene, langs: LangKey[], history: AgentTurn[], userText: string, selectedName?: string, onStep?: (s: string) => void) {
   const work: Scene = JSON.parse(JSON.stringify(scene));

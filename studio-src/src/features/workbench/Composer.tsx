@@ -6,7 +6,8 @@ import { ArrowUp, Check, ChevronDown, Loader2, Plus, Sparkles, Square, X } from 
 import { cn, errMsg } from '@/lib/utils';
 import { qk } from '@/hooks/api';
 import { prepareAgentImage, type AgentImage } from '@/features/agent/images';
-import { generateWork, STEP_LABELS, STEP_ORDER, type Progress } from '@/features/agent/generate';
+import { buildWork, planWork, STEP_LABELS, STEP_ORDER, type Plan, type Progress } from '@/features/agent/generate';
+import { PlanCard } from './PlanCard';
 import { chatStream, type ChatMessage } from '@/features/agent/llm';
 import { useModelConfig, useModelStore, type ProviderId } from '@/features/agent/modelStore';
 import { useWorkbenchStore, zoneProject } from '@/lib/projects';
@@ -38,13 +39,15 @@ export function Composer() {
   const [building, setBuilding] = useState(false);
   const [menu, setMenu] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [planning, setPlanning] = useState(false);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const lastReq = useRef('');
   const cur = MODELS.find((m) => m.id === cfg.provider) || { id: cfg.provider, label: '自定义' };
-  const busy = streaming || building;
+  const busy = streaming || building || planning;
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [turns, progress]);
@@ -105,16 +108,34 @@ export function Composer() {
       setStreaming(false);
       abortRef.current = null;
     }
+    if (images.length && !ac.signal.aborted) await makePlan(q);
+  }
+
+  /** 出方案 / 按意见改方案（结构化，生成时严格照做） */
+  async function makePlan(feedback: string) {
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setPlanning(true);
+    try {
+      const p = await planWork(cfg, { prompt: lastReq.current, images, langs: ['zh', 'en'], prev: plan, feedback, signal: ac.signal }, setProgress);
+      setPlan(p);
+    } catch (e) {
+      setTurns((t) => [...t, { role: 'agent', text: '整理方案失败：' + errMsg(e), error: true }]);
+    } finally {
+      setPlanning(false);
+      setProgress(null);
+      abortRef.current = null;
+    }
   }
 
   async function build() {
-    if (building || !images.length) return;
+    if (building || !images.length || !plan) return;
     setBuilding(true);
     setError('');
     const ac = new AbortController();
     abortRef.current = ac;
     try {
-      const { scene, notes } = await generateWork(cfg, { prompt: lastReq.current, images, langs: ['zh', 'en'], project: zoneProject(zone), signal: ac.signal }, setProgress);
+      const { scene, notes } = await buildWork(cfg, { plan, images, langs: ['zh', 'en'], project: zoneProject(zone), signal: ac.signal }, setProgress);
       try {
         sessionStorage.setItem(`agent-notes:${scene.id}`, JSON.stringify(notes));
       } catch {
@@ -136,12 +157,14 @@ export function Composer() {
     stop();
     setTurns([]);
     setImages([]);
+    setPlan(null);
     lastReq.current = '';
     setError('');
   };
   const stepIdx = progress ? STEP_ORDER.indexOf(progress.step) : -1;
   const lastAgent = [...turns].reverse().find((t) => t.role === 'agent');
-  const canBuild = !busy && images.length > 0 && !!lastAgent && !lastAgent.error && !!lastAgent.text;
+  void lastAgent;
+  const canBuild = !busy && images.length > 0 && !!plan && !!plan.hotspots?.length;
 
   return (
     <div className="w-full">
@@ -163,6 +186,8 @@ export function Composer() {
                 </div>
               </div>
             ))}
+            {plan ? <PlanCard plan={plan} images={images} onChange={setPlan} disabled={busy} /> : null}
+            {planning && !progress ? <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" />正在整理成方案…</div> : null}
             {progress ? (
               <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white px-4 py-3 ring-1 ring-border">
                 {STEP_ORDER.map((s, i) => (
@@ -177,8 +202,8 @@ export function Composer() {
           </div>
           {canBuild ? (
             <div className="flex items-center gap-2 border-t px-5 py-3">
-              <span className="flex-1 text-xs text-muted-foreground">觉得方案可以就开始生成，不满意可以继续在下面说要怎么改</span>
-              <button onClick={build} className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-float"><Sparkles className="size-4" />开始生成</button>
+              <span className="flex-1 text-xs text-muted-foreground">方案共 {plan?.hotspots?.length || 0} 个热点，不满意可以直接改，或在下面说要怎么改</span>
+              <button onClick={build} className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-float"><Sparkles className="size-4" />按这个方案生成</button>
             </div>
           ) : null}
         </div>

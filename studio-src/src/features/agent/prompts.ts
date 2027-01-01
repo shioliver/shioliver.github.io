@@ -80,10 +80,13 @@ export const TRANSLATE_TOOL: ToolDef = {
 export const EDIT_SYSTEM = `你是 AR 场景编辑 Agent，根据用户的自然语言修改当前 AR 场景。
 坐标：u、v 是在识别图上的位置（0~1，左上为原点）；height 是离开识别图的高度（识别图宽度为 1）；scale 是宽度占识别图宽度的比例。
 出场动画 enter：none/fade/pop/rise/drop/spin/unfold；循环动画 loop：none/bob/spin/pulse/sway。
-点击动作 click：none（无）/card（弹出卡片并讲解）/narrate（播放讲解）/show/hide/toggle（显示、隐藏其他物体）/link（打开链接）/sound（播放音效，sound 填音频素材）。
+点击动作 click：none（无）/card（弹出卡片并讲解）/narrate（播放讲解）/show/hide/toggle（显示、隐藏其他物体）/link（打开链接）/sound（播放音效，sound 填音频素材）/quiz（弹出问答）/form（弹出留资表单）/countdown（开始倒计时）/goto（跳转到其他场景）。问答、表单、倒计时的内容写在 widget 里。
 物体类型：image 图片、label 标签、model 3D 模型（GLB）、video 视频、gif 动图。素材 kind 表示素材类型，audio 是音频。
-事件：set_events 给物体设置自动事件（会替换原有的自动事件）。触发条件 on：found 识别成功时 / delay 识别成功后延时 / click 点击时追加动作 / animEnd 出场动画、关键帧或视频播完时 / narrEnd 讲解结束时（when 填讲解 id，空 = 任意）/ lost 识别图离开画面时；after 为再等几秒；动作 action：card/narrate/show/hide/toggle/highlight（闪烁提醒）/replay（重播出场动画）/sound/stop（停止讲解）/link，targets 为目标物体。
+事件：set_events 给物体设置自动事件（会替换原有的自动事件）。触发条件 on：found 识别成功时 / delay 识别成功后延时 / click 点击时追加动作 / animEnd 出场动画、关键帧或视频播完时 / narrEnd 讲解结束时（when 填讲解 id，空 = 任意）/ lost 识别图离开画面时；after 为再等几秒；动作 action：card/narrate/show/hide/toggle/highlight（闪烁提醒）/replay（重播出场动画）/sound/stop（停止讲解）/link/quiz/form/countdown/goto，targets 为目标物体。倒计时结束会触发这个物体的 animEnd 事件。
 关键帧：set_keyframes 让物体按时间移动、旋转、缩放；第 0 秒是物体本身的位置，t 单位为秒。
+图层：set_layers 可以锁定、在编辑器中隐藏、分组多个物体。
+媒体：update_object 里 alphaPack（透明视频 none/side/stack）、tint（模型颜色 #RRGGBB，空字符串 = 原色）、clip（模型动画片段序号，-1 = 全部）、shadow（地面阴影）、gesture（游客可以用手指转动缩放）。
+分享与访问：set_share 设置分享卡片标题、描述、封面和活动开始 / 结束时间；访问密码只能让用户在「作品设置 → 访问控制」里自己设置，不要替用户设密码。
 体验设置：set_experience 设置落地页（进入 AR 前的封面，标题、简介、按钮文字、主题色、背景图）、背景音乐、是否显示拍照按钮。
 规则：
 1. 用工具完成修改，可以一次调用多个工具；改完后用一两句中文告诉用户改了什么。
@@ -112,6 +115,8 @@ export const EDIT_TOOLS: ToolDef[] = [
         sound: { type: 'string', description: '点击音效的音频素材 id 或名称' },
         effectPreset: { type: 'string' }, effectColor: { type: 'string' }, effectCount: { type: 'number' }, effectSize: { type: 'number' }, effectSpeed: { type: 'number' },
         videoLoop: { type: 'boolean' }, videoMuted: { type: 'boolean' }, chroma: { type: 'string', description: '视频抠像颜色 #RRGGBB，空字符串 = 不抠像' }, modelAnim: { type: 'boolean' },
+        alphaPack: { type: 'string', enum: ['none', 'side', 'stack'] }, tint: { type: 'string' }, clip: { type: 'integer' }, shadow: { type: 'boolean' }, gesture: { type: 'boolean' },
+        widget: { type: 'object', description: '问答 / 表单 / 倒计时的内容', properties: { title: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, answer: { type: 'integer', description: '正确选项序号，从 0 开始；-1 = 投票' }, seconds: { type: 'number' }, fields: { type: 'array', items: { type: 'string' } }, done: { type: 'string', description: '完成后显示的文字' } } }, goto: { type: 'string', description: '跳转目标场景的作品编号' },
       },
     },
   },
@@ -153,11 +158,36 @@ export const EDIT_TOOLS: ToolDef[] = [
             properties: {
               on: { type: 'string', enum: ['found', 'delay', 'click', 'animEnd', 'narrEnd', 'lost'] },
               after: { type: 'number' }, when: { type: 'string', description: '讲解 id 或名称（on = narrEnd 时）' },
-              action: { type: 'string', enum: ['card', 'narrate', 'show', 'hide', 'toggle', 'highlight', 'replay', 'sound', 'stop', 'link'] },
+              action: { type: 'string', enum: ['card', 'narrate', 'show', 'hide', 'toggle', 'highlight', 'replay', 'sound', 'stop', 'link', 'quiz', 'form', 'countdown', 'goto'] },
               targets: { type: 'array', items: { type: 'string' } }, spot: { type: 'string' }, card: { type: 'string' }, sound: { type: 'string' }, url: { type: 'string' },
+              widget: { type: 'object', description: '问答 / 表单 / 倒计时的内容', properties: { title: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, answer: { type: 'integer', description: '正确选项序号，从 0 开始；-1 = 投票' }, seconds: { type: 'number' }, fields: { type: 'array', items: { type: 'string' } }, done: { type: 'string', description: '完成后显示的文字' } } }, goto: { type: 'string', description: '跳转目标场景的作品编号' },
             },
           },
         },
+      },
+    },
+  },
+  {
+    name: 'set_layers',
+    description: '批量设置多个物体的锁定、编辑器隐藏、分组',
+    parameters: {
+      type: 'object',
+      required: ['objects'],
+      properties: {
+        objects: { type: 'array', items: { type: 'string' }, description: '物体 id 或名称' },
+        locked: { type: 'boolean' }, hidden: { type: 'boolean', description: '只在编辑器里隐藏，手机上照常显示' },
+        group: { type: 'string', description: '分组名；空字符串 = 取消分组' },
+      },
+    },
+  },
+  {
+    name: 'set_share',
+    description: '设置分享卡片和活动时间（只填要改的字段）',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' }, desc: { type: 'string' }, cover: { type: 'string', description: '封面素材 id 或名称；空字符串 = 用识别图' },
+        start: { type: 'string', description: '开始时间 YYYY-MM-DDTHH:mm；空字符串 = 不限' }, end: { type: 'string', description: '结束时间 YYYY-MM-DDTHH:mm；空字符串 = 不限' }, endText: { type: 'string' },
       },
     },
   },
