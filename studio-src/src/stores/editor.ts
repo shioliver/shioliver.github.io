@@ -7,11 +7,17 @@ export type TransformTool = 'translate' | 'rotate' | 'scale';
 export type LeftTab = 'images' | 'labels' | 'narration' | 'target';
 
 const snapOf = (s: Scene) => JSON.stringify({ objects: s.objects, narration: s.narration, settings: s.settings, target: s.target });
-type UiKeys = 'tool' | 'space' | 'playing' | 'lang' | 'leftTab' | 'showGrid' | 'showPoster' | 'lockScale';
+type UiKeys = 'tool' | 'space' | 'playing' | 'lang' | 'leftTab' | 'showGrid' | 'showPoster' | 'lockScale' | 'snap';
+export interface HistoryMeta { label: string; at: number }
 
 export interface EditorState {
   scene: Scene | null;
   selectedId: string | null;
+  /** 多选（包含 selectedId） */
+  selectedIds: string[];
+  snap: boolean;
+  pastMeta: HistoryMeta[];
+  futureMeta: HistoryMeta[];
   selectedSpotId: string | null;
   tool: TransformTool;
   space: 'local' | 'world';
@@ -36,7 +42,13 @@ export interface EditorState {
   redo: () => void;
   markSaved: (at: string, rev: number) => void;
   set: (p: Partial<Pick<EditorState, UiKeys>>) => void;
-  select: (id: string | null) => void;
+  /** additive = 按住 Shift / Ctrl 多选 */
+  select: (id: string | null, additive?: boolean) => void;
+  setSelection: (ids: string[]) => void;
+  removeSelected: () => void;
+  duplicateSelected: () => void;
+  patchObjects: (ids: string[], fn: (o: SceneObject) => Partial<SceneObject>, commit?: boolean) => void;
+  jumpHistory: (stepsBack: number) => void;
   selectSpot: (id: string | null) => void;
   patchObject: (id: string, patch: Partial<SceneObject>, commit?: boolean) => void;
   addObject: (o: Partial<SceneObject>) => SceneObject | null;
@@ -62,16 +74,18 @@ export const useEditorStore = create<EditorState>()((set, get) => {
   };
   const applySnap = (scene: Scene, snap: string): Scene => ({ ...scene, ...(JSON.parse(snap) as Partial<Scene>) });
   const fixSelection = () => {
-    const { scene, selectedId } = get();
-    if (selectedId && !scene?.objects.some((o) => o.id === selectedId)) set({ selectedId: null });
+    const { scene, selectedId, selectedIds } = get();
+    const ids = selectedIds.filter((id) => scene?.objects.some((o) => o.id === id));
+    const sid = selectedId && scene?.objects.some((o) => o.id === selectedId) ? selectedId : ids[ids.length - 1] ?? null;
+    set({ selectedId: sid, selectedIds: sid && !ids.includes(sid) ? [...ids, sid] : ids });
   };
   return {
-    scene: null, selectedId: null, selectedSpotId: null, tool: 'translate', space: 'world', playing: false, lang: 'zh',
+    scene: null, selectedId: null, selectedIds: [], snap: true, pastMeta: [], futureMeta: [], selectedSpotId: null, tool: 'translate', space: 'world', playing: false, lang: 'zh',
     leftTab: 'images', showGrid: true, showPoster: true, lockScale: true,
     past: [], future: [], base: '', rev: 0, savedRev: 0, savedAt: null,
 
     load: (scene) =>
-      set({ scene, base: snapOf(scene), past: [], future: [], rev: 0, savedRev: 0, savedAt: scene.updatedAt, selectedId: null,
+      set({ scene, base: snapOf(scene), past: [], future: [], pastMeta: [], futureMeta: [], rev: 0, savedRev: 0, savedAt: scene.updatedAt, selectedId: null, selectedIds: [],
         selectedSpotId: scene.narration.spots[0]?.id ?? null, playing: false }),
     replaceScene: (next) => {
       const s = get().scene;
@@ -85,25 +99,68 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (!scene) return;
       const snap = snapOf(scene);
       if (snap === base) return;
-      set({ past: [...past.slice(-79), base], future: [], base: snap, rev: rev + 1 });
+      const meta: HistoryMeta = { label: describeChange(base, snap), at: Date.now() };
+      set({ past: [...past.slice(-79), base], pastMeta: [...get().pastMeta.slice(-79), meta], future: [], futureMeta: [], base: snap, rev: rev + 1 });
     },
     undo: () => {
       const { scene, past, future, base, rev } = get();
       if (!scene || !past.length) return;
       const prev = past[past.length - 1];
-      set({ scene: applySnap(scene, prev), past: past.slice(0, -1), future: [...future, base], base: prev, rev: rev + 1 });
+      const pm = get().pastMeta;
+      set({ scene: applySnap(scene, prev), past: past.slice(0, -1), future: [...future, base], base: prev, rev: rev + 1, pastMeta: pm.slice(0, -1), futureMeta: [...get().futureMeta, pm[pm.length - 1] || { label: '修改', at: Date.now() }] });
       fixSelection();
     },
     redo: () => {
       const { scene, past, future, base, rev } = get();
       if (!scene || !future.length) return;
       const next = future[future.length - 1];
-      set({ scene: applySnap(scene, next), future: future.slice(0, -1), past: [...past, base], base: next, rev: rev + 1 });
+      const fm = get().futureMeta;
+      set({ scene: applySnap(scene, next), future: future.slice(0, -1), past: [...past, base], base: next, rev: rev + 1, futureMeta: fm.slice(0, -1), pastMeta: [...get().pastMeta, fm[fm.length - 1] || { label: '修改', at: Date.now() }] });
       fixSelection();
     },
     markSaved: (at, rev) => set((st) => ({ savedRev: Math.max(st.savedRev, rev), savedAt: at })),
     set: (p) => set(p),
-    select: (id) => set({ selectedId: id }),
+    select: (id, additive = false) => {
+      if (!id) return set({ selectedId: null, selectedIds: [] });
+      if (!additive) return set({ selectedId: id, selectedIds: [id] });
+      const cur = get().selectedIds;
+      const ids = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+      set({ selectedIds: ids, selectedId: ids.includes(id) ? id : ids[ids.length - 1] ?? null });
+    },
+    setSelection: (ids) => set({ selectedIds: ids, selectedId: ids[ids.length - 1] ?? null }),
+    removeSelected: () => {
+      const ids = new Set(get().selectedIds.length ? get().selectedIds : get().selectedId ? [get().selectedId!] : []);
+      if (!ids.size) return;
+      mutate((s) => ({
+        ...s,
+        objects: s.objects
+          .filter((o) => !ids.has(o.id))
+          .map((o) => ({ ...o, click: { ...o.click, targets: o.click.targets.filter((t) => !ids.has(t)) }, events: o.events.map((e) => ({ ...e, do: { ...e.do, targets: e.do.targets.filter((t) => !ids.has(t)) } })) })),
+      }));
+      set({ selectedId: null, selectedIds: [] });
+    },
+    duplicateSelected: () => {
+      const s = get().scene;
+      const ids = get().selectedIds.length ? get().selectedIds : get().selectedId ? [get().selectedId!] : [];
+      if (!s || !ids.length) return;
+      const copies = ids.map((id) => s.objects.find((o) => o.id === id)).filter((o): o is SceneObject => !!o).map((d) => {
+        const c: SceneObject = JSON.parse(JSON.stringify(d));
+        c.id = newId(d.type === 'label' ? 'lb' : 'obj');
+        c.name = d.name + ' 副本';
+        c.locked = false;
+        c.position = [Math.round((d.position[0] + 0.06) * 1000) / 1000, Math.round((d.position[1] - 0.06) * 1000) / 1000, d.position[2]];
+        return c;
+      });
+      mutate((sc) => ({ ...sc, objects: [...sc.objects, ...copies] }));
+      set({ selectedIds: copies.map((c) => c.id), selectedId: copies[copies.length - 1].id });
+    },
+    patchObjects: (ids, fn, commit = true) => {
+      const set2 = new Set(ids);
+      mutate((s) => ({ ...s, objects: s.objects.map((o) => (set2.has(o.id) ? { ...o, ...fn(o) } : o)) }), commit);
+    },
+    jumpHistory: (n) => {
+      for (let i = 0; i < n; i++) get().undo();
+    },
     selectSpot: (id) => set({ selectedSpotId: id }),
 
     patchObject: (id, patch, commit = true) =>
@@ -113,10 +170,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (!s) return null;
       const d = normalizeObject(o);
       mutate((sc) => ({ ...sc, objects: [...sc.objects, d] }));
-      set({ selectedId: d.id });
+      set({ selectedId: d.id, selectedIds: [d.id] });
       return d;
     },
     removeObject: (id) => {
+      set({ selectedIds: get().selectedIds.filter((x) => x !== id) });
       mutate((s) => ({
         ...s,
         objects: s.objects.filter((o) => o.id !== id).map((o) => (o.click.targets.includes(id) ? { ...o, click: { ...o.click, targets: o.click.targets.filter((t) => t !== id) } } : o)),
@@ -177,3 +235,37 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 });
 
 export const selectedObject = (s: EditorState) => s.scene?.objects.find((o) => o.id === s.selectedId) ?? null;
+
+/** 比较两次快照，生成一句历史说明，例如「移动「村史馆」」「新增「吉祥物」」 */
+function describeChange(prevSnap: string, nextSnap: string): string {
+  try {
+    const a = JSON.parse(prevSnap) as Pick<Scene, 'objects' | 'narration' | 'settings' | 'target'>;
+    const b = JSON.parse(nextSnap) as Pick<Scene, 'objects' | 'narration' | 'settings' | 'target'>;
+    const ma = new Map(a.objects.map((o) => [o.id, o])), mb = new Map(b.objects.map((o) => [o.id, o]));
+    const added = b.objects.filter((o) => !ma.has(o.id)), removed = a.objects.filter((o) => !mb.has(o.id));
+    const names = (l: SceneObject[]) => l.slice(0, 2).map((o) => `「${o.name}」`).join('') + (l.length > 2 ? ` 等 ${l.length} 个` : '');
+    if (added.length) return `新增${names(added)}`;
+    if (removed.length) return `删除${names(removed)}`;
+    const changed = b.objects.filter((o) => JSON.stringify(o) !== JSON.stringify(ma.get(o.id)));
+    if (changed.length) {
+      const o = changed[0], p = ma.get(o.id)!;
+      const what = JSON.stringify(o.position) !== JSON.stringify(p.position) ? '移动'
+        : JSON.stringify(o.rotation) !== JSON.stringify(p.rotation) ? '旋转'
+        : JSON.stringify(o.scale) !== JSON.stringify(p.scale) ? '缩放'
+        : JSON.stringify(o.anim) !== JSON.stringify(p.anim) || JSON.stringify(o.keyframes) !== JSON.stringify(p.keyframes) ? '修改动画'
+        : JSON.stringify(o.click) !== JSON.stringify(p.click) || JSON.stringify(o.events) !== JSON.stringify(p.events) ? '修改事件'
+        : o.locked !== p.locked ? (o.locked ? '锁定' : '解锁')
+        : o.hidden !== p.hidden ? (o.hidden ? '隐藏' : '显示')
+        : o.group !== p.group ? '调整分组'
+        : o.name !== p.name ? '重命名' : '修改';
+      return changed.length > 1 ? `${what} ${changed.length} 个物体` : `${what}「${o.name}」`;
+    }
+    if (a.objects.map((o) => o.id).join() !== b.objects.map((o) => o.id).join()) return '调整图层顺序';
+    if (JSON.stringify(a.narration) !== JSON.stringify(b.narration)) return '修改讲解';
+    if (JSON.stringify(a.target) !== JSON.stringify(b.target)) return '更换识别图';
+    if (JSON.stringify(a.settings) !== JSON.stringify(b.settings)) return '修改作品设置';
+  } catch {
+    /* 解析失败就用通用说明 */
+  }
+  return '修改';
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Axis3d, Check, Copy, Focus, Globe, Grid3x3, Image as ImageIcon, Languages, Loader2, Move3d, Play, Redo2, RotateCcw, Rotate3d, Scale3d, Send, ShieldCheck, Smartphone, Square, Trash2, Undo2 } from 'lucide-react';
+import { Axis3d, Check, Copy, Focus, Globe, Grid3x3, Image as ImageIcon, Languages, Loader2, Magnet, Move3d, Play, Redo2, RotateCcw, Rotate3d, Scale3d, Send, ShieldCheck, Smartphone, Square, Trash2, Undo2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageError, PageLoader } from '@/components/PageLoader';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,9 @@ import { LeftDrawer } from '@/features/editor/LeftDrawer';
 import { RightPanel } from '@/features/editor/RightPanel';
 import { AddToolbar } from '@/features/editor/AddToolbar';
 import { Dock, DockSep, IconBtn } from '@/features/editor/controls';
+import { SelectionBar } from '@/features/editor/SelectionBar';
+import { groupSelected, setFlag } from '@/features/editor/arrange';
+import { HistoryButton } from '@/features/editor/HistoryPanel';
 import { ActionPreviewDialog, CheckDialog, PublishDialog, QrDialog } from '@/features/editor/dialogs';
 import { LANG_NAMES } from '@/features/scene/constants';
 import { type LangKey, type SceneObject } from '@/types/scene';
@@ -66,13 +69,16 @@ function useHotkeys(vp: RefObject<ViewportHandle>) {
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) st.redo(); else st.undo(); }
       else if (mod && k === 'y') { e.preventDefault(); st.redo(); }
-      else if (mod && k === 'd') { e.preventDefault(); if (st.selectedId) st.duplicateObject(st.selectedId); }
+      else if (mod && k === 'd') { e.preventDefault(); st.duplicateSelected(); }
+      else if (mod && k === 'g') { e.preventDefault(); groupSelected(); }
+      else if (mod && k === 'l') { e.preventDefault(); if (st.selectedIds.length) setFlag(st.selectedIds, 'locked', true); }
+      else if (mod && k === 'a') { e.preventDefault(); st.setSelection((st.scene?.objects || []).filter((o) => !o.locked && !o.hidden).map((o) => o.id)); }
       else if (mod) return;
       else if (k === 'w') st.set({ tool: 'translate' });
       else if (k === 'e') st.set({ tool: 'rotate' });
       else if (k === 'r') st.set({ tool: 'scale' });
       else if (k === 'f') vp.current?.focusSelected();
-      else if ((k === 'delete' || k === 'backspace') && st.selectedId) st.removeObject(st.selectedId);
+      else if ((k === 'delete' || k === 'backspace') && st.selectedIds.length) st.removeSelected();
       else if (k === 'escape') st.select(null);
       else if (k === ' ') { e.preventDefault(); st.set({ playing: !st.playing }); }
     };
@@ -89,6 +95,7 @@ export default function EditorPage() {
   const playing = useEditorStore((s) => s.playing);
   const showGrid = useEditorStore((s) => s.showGrid);
   const showPoster = useEditorStore((s) => s.showPoster);
+  const snap = useEditorStore((s) => s.snap);
   const lang = useEditorStore((s) => s.lang);
   const space = useEditorStore((s) => s.space);
   const selectedId = useEditorStore((s) => s.selectedId);
@@ -174,6 +181,7 @@ export default function EditorPage() {
           <Dock vertical>
             <IconBtn side="left" label="撤销" shortcut="Ctrl+Z" onClick={() => st().undo()} disabled={!canUndo}><Undo2 /></IconBtn>
             <IconBtn side="left" label="重做" shortcut="Ctrl+Y" onClick={() => st().redo()} disabled={!canRedo}><Redo2 /></IconBtn>
+            <HistoryButton />
             <DockSep vertical />
             {TOOLS.map(([k, label, key, icon]) => (
               <IconBtn key={k} side="left" label={label} shortcut={key} active={tool === k} onClick={() => st().set({ tool: k })}>{icon}</IconBtn>
@@ -187,6 +195,7 @@ export default function EditorPage() {
             <DockSep vertical />
             <IconBtn side="left" label="网格" active={showGrid} onClick={() => st().set({ showGrid: !showGrid })}><Grid3x3 /></IconBtn>
             <IconBtn side="left" label="显示识别图" active={showPoster} onClick={() => st().set({ showPoster: !showPoster })}><ImageIcon /></IconBtn>
+            <IconBtn side="left" label={snap ? '吸附：开（移动 0.5%、旋转 15°，靠近中心线自动对齐）' : '吸附：关'} active={snap} onClick={() => st().set({ snap: !snap })}><Magnet /></IconBtn>
           </Dock>
         </div>
 
@@ -196,6 +205,9 @@ export default function EditorPage() {
         </div>
 
         {/* 底部：播放预览 */}
+        <div className="pointer-events-none absolute right-[396px] bottom-[84px] left-[68px] flex justify-center">
+          <SelectionBar />
+        </div>
         <div className="pointer-events-none absolute right-[396px] bottom-5 left-[68px] flex justify-center">
           <div className="glass pointer-events-auto flex items-center gap-2 rounded-full p-1.5 pr-4 shadow-soft ring-1 ring-white">
             <Button onClick={() => st().set({ playing: !playing })} variant={playing ? 'dark' : 'default'}>
@@ -213,8 +225,8 @@ export default function EditorPage() {
             {selectedId && !playing ? (
               <>
                 <span className="mx-1 h-5 w-px bg-border" />
-                <Tip label="复制 Ctrl+D"><Button variant="ghost" size="iconSm" aria-label="复制" onClick={() => st().duplicateObject(selectedId)}><Copy /></Button></Tip>
-                <Tip label="删除 Delete"><Button variant="ghost" size="iconSm" aria-label="删除" onClick={() => st().removeObject(selectedId)}><Trash2 /></Button></Tip>
+                <Tip label="复制 Ctrl+D"><Button variant="ghost" size="iconSm" aria-label="复制" onClick={() => st().duplicateSelected()}><Copy /></Button></Tip>
+                <Tip label="删除 Delete"><Button variant="ghost" size="iconSm" aria-label="删除" onClick={() => st().removeSelected()}><Trash2 /></Button></Tip>
               </>
             ) : null}
           </div>

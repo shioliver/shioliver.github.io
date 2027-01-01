@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
-import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Tag, Target, Trash2, Type, Upload, Box, Film, Music, Sparkles, Wand } from 'lucide-react';
+import { Eye, EyeOff, ExternalLink, ImagePlus, Image as ImageIcon, Layers, Mic, Plus, Search, Share2, ShieldCheck, Smartphone, Tag, Target, Trash2, Type, Upload, Box, Film, Music, Sparkles, Wand, Lock, LockOpen, Folder, FolderPlus, ChevronDown, X } from 'lucide-react';
 import { useEditorStore } from '@/stores/editor';
 import { useUploadAsset } from '@/hooks/api';
 import { api } from '@/api';
@@ -20,6 +20,7 @@ import { KIND_LABELS, MEDIA_ACCEPT, prepareMedia } from '@/lib/media';
 import { AiImageDialog } from './AiImageDialog';
 import { ObjectTypeIcon } from './typeIcons';
 import { describeLayer } from './describe';
+import { groupSelected, renameGroup, selectGroup, setFlag, ungroup } from './arrange';
 import type { Asset } from '@/types/scene';
 
 export function SceneCard({ onQr }: { onQr: () => void }) {
@@ -291,52 +292,97 @@ export function LibraryCard() {
 
 export function LayersCard() {
   const scene = useEditorStore((s) => s.scene)!;
-  const selectedId = useEditorStore((s) => s.selectedId);
+  const selectedIds = useEditorStore((s) => s.selectedIds);
   const [editing, setEditing] = useState<string | null>(null);
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
   const st = useEditorStore.getState;
+  const groups = [...new Set(scene.objects.map((o) => o.group).filter(Boolean))];
+  const loose = scene.objects.filter((o) => !o.group);
+  const many = selectedIds.length > 1;
+
+  const Row = ({ o, i }: { o: (typeof scene.objects)[number]; i: number }) => {
+    const info = describeLayer(scene, o);
+    const sel = selectedIds.includes(o.id);
+    return (
+      <div
+        draggable={editing !== o.id && !o.locked}
+        onDragStart={(e) => e.dataTransfer.setData(DND_LAYER, o.id)}
+        onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes(DND_LAYER)) e.preventDefault(); }}
+        onDrop={(e) => {
+          const from = e.dataTransfer.getData(DND_LAYER);
+          if (!from || from === o.id) return;
+          st().moveObject(from, o.id);
+          if (o.group) st().patchObject(from, { group: o.group });
+        }}
+        onClick={(e) => st().select(o.id, e.shiftKey || e.ctrlKey || e.metaKey)}
+        onDoubleClick={() => setEditing(o.id)}
+        title={`${info.role}｜${info.summary}${o.note ? '｜' + o.note : ''}`}
+        className={cn('group/row flex cursor-pointer items-start gap-2 rounded-xl px-2 py-1.5 text-xs transition', sel ? 'bg-accent text-accent-foreground' : 'hover:bg-muted', o.hidden && 'opacity-50')}
+      >
+        <span className="mt-0.5 w-4 text-center text-[10px] text-muted-foreground tabular-nums">{i + 1}</span>
+        <ObjectTypeIcon d={o} className="mt-0.5 size-3.5 shrink-0 stroke-[1.75]" />
+        {editing === o.id ? (
+          <input
+            autoFocus
+            defaultValue={o.name}
+            className="h-6 min-w-0 flex-1 rounded border border-primary px-1 outline-none"
+            onBlur={(e) => { st().patchObject(o.id, { name: e.target.value || o.name }); setEditing(null); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditing(null); }}
+          />
+        ) : (
+          <span className="min-w-0 flex-1">
+            <span className={cn('block truncate', sel && 'font-semibold')}>{o.name}</span>
+            <span className={cn('block truncate text-[10.5px]', info.interactive ? 'text-primary' : 'text-muted-foreground')}>
+              {o.note || (info.interactive ? info.effect : info.role)}
+            </span>
+          </span>
+        )}
+        <span className="mt-0.5 flex shrink-0 items-center gap-1">
+          <button aria-label={o.locked ? '解锁' : '锁定'} title={o.locked ? '已锁定，点击解锁' : '锁定（不能点选和拖动）'} className={cn('text-muted-foreground', o.locked ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-60')} onClick={(e) => { e.stopPropagation(); setFlag([o.id], 'locked', !o.locked); }}>
+            {o.locked ? <Lock className="size-3.5" /> : <LockOpen className="size-3.5" />}
+          </button>
+          <button aria-label={o.hidden ? '在编辑器中显示' : '在编辑器中隐藏'} title={o.hidden ? '编辑器中已隐藏（手机上照常显示）' : '在编辑器中隐藏（手机上照常显示）'} className={cn('text-muted-foreground', o.hidden ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-60')} onClick={(e) => { e.stopPropagation(); setFlag([o.id], 'hidden', !o.hidden); }}>
+            {o.hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+          </button>
+        </span>
+      </div>
+    );
+  };
+  const idx = (id: string) => scene.objects.findIndex((o) => o.id === id);
+
   return (
     <Card className="flex max-h-[45%] min-h-[180px] shrink-0 flex-col p-4 shadow-soft">
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-semibold"><Layers className="size-4 text-primary" />图层</div>
-        <span className="text-[11px] text-muted-foreground">{scene.objects.length} 个 · 拖动排序</span>
+      <div className="mb-2 flex items-center gap-2">
+        <div className="flex flex-1 items-center gap-2 text-sm font-semibold"><Layers className="size-4 text-primary" />图层</div>
+        {many ? (
+          <button onClick={() => groupSelected()} className="flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-primary hover:bg-accent" title="把选中的物体放进一个分组">
+            <FolderPlus className="size-3.5" />成组
+          </button>
+        ) : null}
+        <span className="text-[11px] text-muted-foreground">{scene.objects.length} 个</span>
       </div>
+      <p className="mb-1.5 text-[10.5px] text-muted-foreground">Shift / Ctrl 点击多选 · 双击改名 · 拖动排序</p>
       <div className="scrollbar-thin -mx-1 min-h-0 flex-1 space-y-1 overflow-y-auto px-1">
-        {scene.objects.map((o, i) => (
-          <div
-            key={o.id}
-            draggable={editing !== o.id}
-            onDragStart={(e) => e.dataTransfer.setData(DND_LAYER, o.id)}
-            onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes(DND_LAYER)) e.preventDefault(); }}
-            onDrop={(e) => { const from = e.dataTransfer.getData(DND_LAYER); if (from && from !== o.id) st().moveObject(from, o.id); }}
-            onClick={() => st().select(o.id)}
-            onDoubleClick={() => setEditing(o.id)}
-            title={`${describeLayer(scene, o).role}｜${describeLayer(scene, o).summary}${o.note ? '｜' + o.note : ''}`}
-            className={cn('flex cursor-pointer items-start gap-2 rounded-xl px-2 py-1.5 text-xs transition', o.id === selectedId ? 'bg-accent text-accent-foreground' : 'hover:bg-muted')}
-          >
-            <span className="mt-0.5 w-4 text-center text-[10px] text-muted-foreground tabular-nums">{i + 1}</span>
-            <ObjectTypeIcon d={o} className="mt-0.5 size-3.5 shrink-0 stroke-[1.75]" />
-            {editing === o.id ? (
-              <input
-                autoFocus
-                defaultValue={o.name}
-                className="h-6 min-w-0 flex-1 rounded border border-primary px-1 outline-none"
-                onBlur={(e) => { st().patchObject(o.id, { name: e.target.value || o.name }); setEditing(null); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditing(null); }}
-              />
-            ) : (
-              <span className="min-w-0 flex-1">
-                <span className={cn('block truncate', o.id === selectedId && 'font-semibold')}>{o.name}</span>
-                <span className={cn('block truncate text-[10.5px]', describeLayer(scene, o).interactive ? 'text-primary' : 'text-muted-foreground')}>
-                  {o.note || (describeLayer(scene, o).interactive ? describeLayer(scene, o).effect : describeLayer(scene, o).role)}
-                </span>
-              </span>
-            )}
-            <button aria-label="初始显示" className={cn('mt-0.5 text-muted-foreground', !o.visible && 'opacity-40')} onClick={(e) => { e.stopPropagation(); st().patchObject(o.id, { visible: !o.visible }); }}>
-              {o.visible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
-            </button>
-          </div>
-        ))}
-        {!scene.objects.length ? <p className="py-4 text-center text-xs text-muted-foreground">还没有物体，从上面添加</p> : null}
+        {groups.map((g) => {
+          const items = scene.objects.filter((o) => o.group === g);
+          const allLocked = items.every((o) => o.locked), allHidden = items.every((o) => o.hidden);
+          return (
+            <div key={g} className="rounded-xl bg-muted/40 p-1">
+              <div className="group/g flex items-center gap-1.5 px-1.5 py-1 text-xs font-semibold text-slate-700">
+                <button aria-label={folded[g] ? '展开' : '收起'} onClick={() => setFolded({ ...folded, [g]: !folded[g] })} className="text-slate-400"><ChevronDown className={cn('size-3.5 transition', folded[g] && '-rotate-90')} /></button>
+                <Folder className="size-3.5 text-slate-500" />
+                <button onClick={() => selectGroup(g)} onDoubleClick={() => { const n = window.prompt('分组名称', g); if (n) renameGroup(g, n); }} className="min-w-0 flex-1 truncate text-left" title="点击选中整组，双击改名">{g}</button>
+                <span className="text-[10px] font-normal text-muted-foreground">{items.length}</span>
+                <button aria-label="锁定整组" title={allLocked ? '解锁整组' : '锁定整组'} onClick={() => setFlag(items.map((o) => o.id), 'locked', !allLocked)} className="text-muted-foreground opacity-60">{allLocked ? <Lock className="size-3.5" /> : <LockOpen className="size-3.5" />}</button>
+                <button aria-label="隐藏整组" title={allHidden ? '显示整组' : '在编辑器中隐藏整组'} onClick={() => setFlag(items.map((o) => o.id), 'hidden', !allHidden)} className="text-muted-foreground opacity-60">{allHidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}</button>
+                <button aria-label="取消分组" title="取消分组" onClick={() => ungroup(g)} className="text-muted-foreground opacity-0 group-hover/g:opacity-60"><X className="size-3.5" /></button>
+              </div>
+              {!folded[g] ? <div className="space-y-0.5 pl-3">{items.map((o) => <Row key={o.id} o={o} i={idx(o.id)} />)}</div> : null}
+            </div>
+          );
+        })}
+        {loose.map((o) => <Row key={o.id} o={o} i={idx(o.id)} />)}
+        {!scene.objects.length ? <p className="py-4 text-center text-xs text-muted-foreground">还没有物体，从顶部工具栏添加</p> : null}
       </div>
     </Card>
   );

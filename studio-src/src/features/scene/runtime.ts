@@ -451,7 +451,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       const d = it.def, A = d.anim;
       if (d.type === 'effect') it.mesh.visible = opts.mode === 'edit' && !playing;
       if (!playing) {
-        it.g.visible = true;
+        it.g.visible = !(opts.mode === 'edit' && d.hidden);
         setOpacity(it, (d.opacity ?? 1) * (d.visible === false ? 0.35 : 1));
         if (d.billboard && cam) face(it, cam, 0);
         media(it, true, dt);
@@ -559,6 +559,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
   function pick(ray: THREE.Raycaster, all = false): SceneObject | null {
     const gs: THREE.Object3D[] = [];
     items.forEach((it) => {
+      if (opts.mode === 'edit' && !playing && (it.def.hidden || it.def.locked)) return;
       if (all || (it.g.visible && it.shown)) gs.push(it.g);
     });
     const hits = ray.intersectObjects(gs, true).filter((h) => h.object.visible);

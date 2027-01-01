@@ -135,7 +135,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
     function applySelection() {
       const s = store.getState();
       const it = s.selectedId ? rt.itemOf(s.selectedId) : undefined;
-      if (it && !s.playing) {
+      if (it && !s.playing && !it.def.locked && !it.def.hidden) {
         tc.attach(it.g);
         box.setFromObject(it.g);
         box.visible = true;
@@ -157,6 +157,11 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
       const it = id ? rt.itemOf(id) : undefined;
       if (!id || !it) return;
       const g = it.g;
+      if (s.snap && tc.getMode() === 'translate') {
+        if (Math.abs(g.position.x) < 0.015) g.position.x = 0;
+        if (Math.abs(g.position.y) < 0.015) g.position.y = 0;
+      }
+      const before = it.def.position;
       if (s.lockScale && tc.getMode() === 'scale') {
         const a = String(tc.axis || 'X').charAt(0).toLowerCase();
         const k = a === 'y' ? 'y' : a === 'z' ? 'z' : 'x';
@@ -168,6 +173,13 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
         rotation: [r1(g.rotation.x / DEG), r1(g.rotation.y / DEG), r1(g.rotation.z / DEG)],
         scale: [r3(g.scale.x), r3(g.scale.y), r3(g.scale.z)],
       }, false);
+      const others = s.selectedIds.filter((x) => x !== id);
+      if (others.length && tc.getMode() === 'translate') {
+        const dx = g.position.x - before[0], dy = g.position.y - before[1], dz = g.position.z - before[2];
+        if (dx || dy || dz) {
+          store.getState().patchObjects(others, (o) => (o.locked ? {} : { position: [r3(o.position[0] + dx), r3(o.position[1] + dy), r3(o.position[2] + dz)] }), false);
+        }
+      }
     });
 
     // ---------- 点选 ----------
@@ -204,7 +216,9 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
         return;
       }
       const def = rt.pick(ray, true);
-      s.select(def ? def.id : null);
+      const add = e.shiftKey || e.ctrlKey || e.metaKey;
+      if (def) s.select(def.id, add);
+      else if (!add) s.select(null);
     };
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointerup', onUp);
@@ -243,7 +257,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
           const p = project(it.g);
           b.style.display = p.behind ? 'none' : '';
           b.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-          b.classList.toggle('is-active', b.dataset.id === s.selectedId);
+          b.classList.toggle('is-active', b.dataset.id === s.selectedId || s.selectedIds.includes(b.dataset.id || ''));
         });
       }
       const path = pathRef.current, dot = dotRef.current;
@@ -281,6 +295,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
       }
       if (s.lang !== p.lang) rt.refreshLabels();
       if (s.tool !== p.tool) tc.setMode(s.tool);
+      if (s.snap !== p.snap) applySnap(s.snap);
       if (s.space !== p.space) tc.setSpace(s.space);
       if (s.showGrid !== p.showGrid) {
         grid.visible = s.showGrid;
@@ -294,7 +309,7 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
           window.speechSynthesis?.cancel();
         }
       }
-      if (s.selectedId !== p.selectedId || s.playing !== p.playing || s.scene !== p.scene) applySelection();
+      if (s.selectedId !== p.selectedId || s.selectedIds !== p.selectedIds || s.playing !== p.playing || s.scene !== p.scene) applySelection();
     });
 
     const setView = (v: CameraView) => {
@@ -322,7 +337,13 @@ export const Viewport = forwardRef<ViewportHandle, { onAction: (d: SceneObject) 
       groundAt,
     };
 
+    function applySnap(on: boolean) {
+      tc.setTranslationSnap(on ? 0.005 : null);
+      tc.setRotationSnap(on ? 15 * DEG : null);
+      tc.setScaleSnap(on ? 0.01 : null);
+    }
     const st0 = store.getState();
+    applySnap(st0.snap);
     tc.setMode(st0.tool);
     tc.setSpace(st0.space);
     grid.visible = st0.showGrid;

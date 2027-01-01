@@ -59,6 +59,12 @@ export interface SceneObject {
   name: string;
   /** 这一层的说明（创作者自己写，只在编辑器里显示） */
   note: string;
+  /** 锁定：编辑器里不能点选和拖动 */
+  locked: boolean;
+  /** 只在编辑器里隐藏（手机上照常显示） */
+  hidden: boolean;
+  /** 所属分组名（空 = 不分组） */
+  group: string;
   type: ObjectType;
   asset: string;
   text: I18nText;
