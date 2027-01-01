@@ -1,4 +1,5 @@
 import { LANG_KEYS, type LangKey } from '@/types/scene';
+import type { WidgetDef } from '@/types/scene';
 import type { Asset, AssetKind, EventTrigger, Keyframe, Landing, ObjectClick, Scene, SceneEvent, SceneObject, Spot, Vec3 } from '@/types/scene';
 
 export const newId = (p = 'obj') => `${p}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-2)}`;
@@ -21,6 +22,19 @@ export function normalizeClick(raw: unknown): ObjectClick {
     targets: Array.isArray(c.targets) ? c.targets.map(String) : [],
     url: String(c.url || ''),
     sound: String(c.sound || ''),
+    widget: normalizeWidget(c.widget),
+    goto: String(c.goto || ''),
+  };
+}
+export function normalizeWidget(raw: unknown): WidgetDef {
+  const w = (raw || {}) as Loose;
+  return {
+    title: String(w.title || ''),
+    options: Array.isArray(w.options) ? w.options.map(String).slice(0, 6) : [],
+    answer: Number.isInteger(w.answer) ? (w.answer as number) : -1,
+    seconds: Math.max(1, Math.min(3600, num(w.seconds, 10))),
+    fields: Array.isArray(w.fields) ? w.fields.map(String).slice(0, 6) : [],
+    done: String(w.done || ''),
   };
 }
 const TRIGGERS: EventTrigger[] = ['found', 'delay', 'click', 'animEnd', 'narrEnd', 'lost'];
@@ -77,6 +91,11 @@ export function normalizeObject(raw: Partial<SceneObject> | Loose = {}): SceneOb
       chroma: typeof media.chroma === 'string' && /^#[0-9a-f]{6}$/i.test(media.chroma) ? media.chroma : '',
       similarity: num(media.similarity, 0.35),
       modelAnim: media.modelAnim !== false,
+      alphaPack: media.alphaPack === 'side' || media.alphaPack === 'stack' ? media.alphaPack : 'none',
+      tint: typeof media.tint === 'string' && /^#[0-9a-f]{6}$/i.test(media.tint) ? media.tint : '',
+      clip: Number.isInteger(media.clip) ? (media.clip as number) : -1,
+      shadow: media.shadow !== false,
+      gesture: !!media.gesture,
     },
     fx: {
       preset: (FX_PRESETS.includes(String(fx.preset)) ? fx.preset : 'sparkle') as SceneObject['fx']['preset'],

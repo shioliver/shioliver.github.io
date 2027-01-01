@@ -44,6 +44,15 @@ export function clickEffect(scene: Scene, d: SceneObject): string {
       return `重新播放${c.targets.length ? `「${c.targets.map((t) => nameOf(scene, t)).filter(Boolean).join('」「')}」` : '自己'}的出场动画`;
     case 'stop':
       return '停止讲解';
+    case 'quiz':
+      return `弹出问答${c.widget.title ? `「${c.widget.title}」` : ''}`;
+    case 'form':
+      return `弹出留资表单${c.widget.title ? `「${c.widget.title}」` : ''}`;
+    case 'countdown':
+      return `开始 ${c.widget.seconds} 秒倒计时`;
+    case 'goto': {
+      return c.goto ? `跳转到场景 ${c.goto}` : '跳转到其他场景（还没选）';
+    }
     case 'link':
       return c.url ? `打开链接 ${c.url.replace(/^https?:\/\//, '').slice(0, 40)}` : '打开链接（还没填）';
     case 'sound': {

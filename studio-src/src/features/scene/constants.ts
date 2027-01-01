@@ -12,6 +12,7 @@ export const LOOP_LABELS: Record<LoopType, string> = { none: '无', bob: '上下
 export const ACTION_LABELS: Record<ActionType, string> = {
   none: '无', card: '弹出图文卡片', narrate: '播放语音讲解', show: '显示物体', hide: '隐藏物体', toggle: '显示 / 隐藏切换', link: '打开链接', sound: '播放音效',
   highlight: '闪烁提醒', replay: '重新播放', stop: '停止讲解和音效',
+  quiz: '弹出问答', form: '弹出留资表单', countdown: '开始倒计时', goto: '跳转到其他场景',
 };
 export const TRIGGER_LABELS: Record<'found' | 'delay' | 'click' | 'animEnd' | 'narrEnd' | 'lost', string> = {
   found: '识别成功时', delay: '识别成功后延时', click: '点击时（追加动作）', animEnd: '动画 / 视频播放结束时', narrEnd: '讲解播放结束时', lost: '识别图离开画面时',

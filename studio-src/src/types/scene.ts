@@ -6,7 +6,7 @@ export type Vec3 = [number, number, number];
 
 export type EnterType = 'none' | 'fade' | 'pop' | 'rise' | 'drop' | 'spin' | 'unfold';
 export type LoopType = 'none' | 'bob' | 'spin' | 'pulse' | 'sway';
-export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link' | 'sound' | 'highlight' | 'replay' | 'stop';
+export type ActionType = 'none' | 'card' | 'narrate' | 'show' | 'hide' | 'toggle' | 'link' | 'sound' | 'highlight' | 'replay' | 'stop' | 'quiz' | 'form' | 'countdown' | 'goto';
 /** 事件的触发条件 */
 export type EventTrigger = 'found' | 'delay' | 'click' | 'animEnd' | 'narrEnd' | 'lost';
 export type ObjectType = 'image' | 'label' | 'model' | 'video' | 'gif' | 'effect';
@@ -48,6 +48,24 @@ export interface ObjectClick {
   url: string;
   /** 点击播放的音效（音频素材 id） */
   sound: string;
+  /** 互动组件（问答 / 表单 / 倒计时）的内容 */
+  widget: WidgetDef;
+  /** 跳转到另一个场景（作品编号） */
+  goto: string;
+}
+
+export interface WidgetDef {
+  title: string;
+  /** 问答选项 */
+  options: string[];
+  /** 正确选项序号（-1 = 没有标准答案，只收集选择） */
+  answer: number;
+  /** 倒计时秒数 */
+  seconds: number;
+  /** 表单字段 */
+  fields: string[];
+  /** 完成后显示的文字 */
+  done: string;
 }
 
 /**
@@ -123,6 +141,16 @@ export interface ObjectMedia {
   similarity: number;
   /** 自动播放模型自带的动画 */
   modelAnim: boolean;
+  /** 透明视频打包方式：none 普通 / side 左彩色右透明 / stack 上彩色下透明 */
+  alphaPack: 'none' | 'side' | 'stack';
+  /** 模型颜色叠加（#RRGGBB，空 = 原色） */
+  tint: string;
+  /** 播放第几段动画（-1 = 全部） */
+  clip: number;
+  /** 地面阴影 */
+  shadow: boolean;
+  /** 游客可以用手指旋转、缩放 */
+  gesture: boolean;
 }
 
 export interface Keyframe {

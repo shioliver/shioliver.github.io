@@ -155,6 +155,44 @@ export async function startArStage(container: HTMLElement, targetSrc: string, o:
     }
   };
   container.addEventListener('click', onTap);
+  const touches = new Map<number, { x: number; y: number }>();
+  let arGrab: { rt: SceneRuntime; id: string } | null = null, arPinch = 0;
+  const arDown = (e: PointerEvent) => {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size !== 1) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    arGrab = null;
+    for (const a of anchors) {
+      if (!a.visible) continue;
+      const id = a.rt.pickGesture(ray);
+      if (id) { arGrab = { rt: a.rt, id }; break; }
+    }
+  };
+  const arMove = (e: PointerEvent) => {
+    const p = touches.get(e.pointerId);
+    if (!p || !arGrab) return;
+    const dx = e.clientX - p.x;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (touches.size === 1) arGrab.rt.gesture(arGrab.id, dx * 0.012, 1);
+    else if (touches.size === 2) {
+      const [a, b] = [...touches.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (arPinch) arGrab.rt.gesture(arGrab.id, 0, d / arPinch);
+      arPinch = d;
+    }
+  };
+  const arUp = (e: PointerEvent) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) arPinch = 0;
+    if (!touches.size) arGrab = null;
+  };
+  container.addEventListener('pointerdown', arDown);
+  container.addEventListener('pointermove', arMove);
+  container.addEventListener('pointerup', arUp);
+  container.addEventListener('pointercancel', arUp);
   const stage: Stage = {
     get rt() {
       return anchors[current].rt;
@@ -168,6 +206,10 @@ export async function startArStage(container: HTMLElement, targetSrc: string, o:
       if (disposed) return;
       disposed = true;
       container.removeEventListener('click', onTap);
+      container.removeEventListener('pointerdown', arDown);
+      container.removeEventListener('pointermove', arMove);
+      container.removeEventListener('pointerup', arUp);
+      container.removeEventListener('pointercancel', arUp);
       renderer.setAnimationLoop(null);
       try { mindar.stop(); } catch { /* 相机可能还没启动 */ }
       try { renderer.dispose(); } catch { /* ignore */ }
@@ -227,11 +269,18 @@ export function startFloatStage(container: HTMLElement, o: StageOptions & { back
   }
   const ptrs = new Map<number, { x: number; y: number; sx: number; sy: number }>();
   let pinch: { d: number; z: number } | null = null, moved = false;
+  let grab: string | null = null;
   const el = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const onDown = (e: PointerEvent) => {
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
     moved = false;
     try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (ptrs.size === 1) {
+      const r = el.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      grab = rt.pickGesture(ray);
+    }
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: v.zoom };
@@ -244,7 +293,14 @@ export function startFloatStage(container: HTMLElement, o: StageOptions & { back
     p.x = e.clientX;
     p.y = e.clientY;
     if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) moved = true;
-    if (ptrs.size === 1 && moved) {
+    if (ptrs.size === 1 && moved && grab) {
+      rt.gesture(grab, dx * 0.012, 1);
+    } else if (ptrs.size === 2 && grab && pinch) {
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      rt.gesture(grab, 0, d / Math.max(1, pinch.d));
+      pinch.d = d;
+    } else if (ptrs.size === 1 && moved) {
       v.theta -= dx * 0.008;
       v.phi = clamp(v.phi - dy * 0.006, 0.25, 1.35);
     } else if (pinch) {
@@ -256,6 +312,7 @@ export function startFloatStage(container: HTMLElement, o: StageOptions & { back
     const had = ptrs.has(e.pointerId);
     ptrs.delete(e.pointerId);
     if (ptrs.size < 2) pinch = null;
+    if (!ptrs.size) grab = null;
     if (had && !moved && e.type === 'pointerup' && o.canTap()) {
       const r = el.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);

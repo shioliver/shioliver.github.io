@@ -66,6 +66,7 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
   };
   const others = scene.objects.filter((o) => o.id !== d.id);
   const info = describeLayer(scene, d);
+  const clips = useEditorStore((s) => s.modelClips);
   const [tab, setTab] = useState('props');
   const isPic = (k?: string) => !k || k === 'image' || k === 'gif';
   const thumbs = [isPic(asset?.kind) ? asset?.src : '', card?.src].filter(Boolean) as string[];
@@ -159,7 +160,15 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
                     <>
                       <SwitchRow label="循环播放" checked={d.media.loop} onChange={(v) => patch({ media: { ...d.media, loop: v } })} />
                       <SwitchRow label="静音" hint="手机浏览器要求有声视频必须在游客点击后才能播放" checked={d.media.muted} onChange={(v) => patch({ media: { ...d.media, muted: v } })} />
-                      <SwitchRow label="抠像（去掉纯色背景）" hint="适合绿幕视频；透明 webm 不需要开启" checked={!!d.media.chroma} onChange={(v) => patch({ media: { ...d.media, chroma: v ? '#00ff00' : '' } })} />
+                      <Row label="透明方式">
+                        <NativeSelect value={d.media.alphaPack} onChange={(e) => patch({ media: { ...d.media, alphaPack: e.target.value as SceneObject['media']['alphaPack'] } })}>
+                          <option value="none">不透明（或透明 webm）</option>
+                          <option value="side">透明视频：左彩色、右黑白遮罩</option>
+                          <option value="stack">透明视频：上彩色、下黑白遮罩</option>
+                        </NativeSelect>
+                      </Row>
+                      {d.media.alphaPack !== 'none' ? <p className="text-[11px] leading-relaxed text-muted-foreground">把带透明通道的视频导出成「彩色 + 黑白遮罩」拼在一起的 mp4，苹果和安卓手机都能显示透明效果。</p> : null}
+                      <SwitchRow label="抠像（去掉纯色背景）" hint="适合绿幕视频；用了透明视频就不需要开启" checked={!!d.media.chroma} onChange={(v) => patch({ media: { ...d.media, chroma: v ? '#00ff00' : '' } })} />
                       {d.media.chroma ? (
                         <Row label="背景色 / 容差">
                           <input type="color" value={d.media.chroma} className="h-9 w-12 rounded-lg border" onChange={(e) => patch({ media: { ...d.media, chroma: e.target.value } })} />
@@ -169,7 +178,30 @@ function ObjectInspector({ d, onPreview }: { d: SceneObject; onPreview: (d: Scen
                     </>
                   ) : null}
                   {d.type === 'model' ? (
-                    <SwitchRow label="播放模型自带动画" hint="GLB 里有动画时自动循环播放" checked={d.media.modelAnim} onChange={(v) => patch({ media: { ...d.media, modelAnim: v } })} />
+                    <>
+                      <SwitchRow label="播放模型自带动画" hint="GLB 里有动画时自动播放" checked={d.media.modelAnim} onChange={(v) => patch({ media: { ...d.media, modelAnim: v } })} />
+                      {d.media.modelAnim ? (
+                        <>
+                          <Row label="动画片段">
+                            <NativeSelect value={String(d.media.clip)} onChange={(e) => patch({ media: { ...d.media, clip: Number(e.target.value) } })}>
+                              <option value="-1">全部一起播放</option>
+                              {(clips[d.id] || []).map((c, i) => <option key={i} value={i}>{c}</option>)}
+                              {!clips[d.id]?.length ? <option disabled>（模型加载后显示片段列表）</option> : null}
+                            </NativeSelect>
+                          </Row>
+                          <SwitchRow label="循环播放动画" hint="关闭后播一遍停在最后一帧，并触发「动画播放结束」事件" checked={d.media.loop} onChange={(v) => patch({ media: { ...d.media, loop: v } })} />
+                        </>
+                      ) : null}
+                      <Row label="颜色">
+                        <input type="color" value={d.media.tint || '#ffffff'} className="h-9 w-12 rounded-lg border" onChange={(e) => patch({ media: { ...d.media, tint: e.target.value } })} />
+                        <span className="text-xs text-muted-foreground">{d.media.tint ? d.media.tint : '原色'}</span>
+                        {d.media.tint ? <Button size="sm" variant="ghost" onClick={() => patch({ media: { ...d.media, tint: '' } })}>恢复原色</Button> : null}
+                      </Row>
+                      <SwitchRow label="地面阴影" hint="模型底下加一圈柔和的影子，看起来更像立在海报上" checked={d.media.shadow} onChange={(v) => patch({ media: { ...d.media, shadow: v } })} />
+                    </>
+                  ) : null}
+                  {d.type === 'model' || d.type === 'image' || d.type === 'gif' || d.type === 'video' ? (
+                    <SwitchRow label="游客可以用手指转动、缩放" hint="单指左右拖动旋转，双指捏合缩放" checked={d.media.gesture} onChange={(v) => patch({ media: { ...d.media, gesture: v } })} />
                   ) : null}
                 </>
               ) : (

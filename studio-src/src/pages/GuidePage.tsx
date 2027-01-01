@@ -20,6 +20,8 @@ import { isSpaceArSupported, loadArEngine, startArStage, startFloatStage, startS
 import { resolveCollectionTarget, resolveTargetSrc } from '@/features/guide/target';
 import { startFaceStage } from '@/features/guide/face';
 import { SharePoster } from '@/features/guide/SharePoster';
+import { WidgetOverlay, type WidgetState } from '@/features/guide/WidgetOverlay';
+import { absoluteUrl } from '@/config/env';
 import { beam, burst } from '@/features/guide/fx';
 import '@/features/guide/guide.css';
 
@@ -162,6 +164,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
   const [card, setCard] = useState<CardState | null>(null);
   const [toastMsg, setToastMsg] = useState('');
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const [widget, setWidget] = useState<WidgetState | null>(null);
   const [spaceOk, setSpaceOk] = useState(false);
   const [placed, setPlaced] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -303,6 +306,16 @@ export default function GuidePage({ collection = false }: { collection?: boolean
     if (c.action === 'stop') {
       narrator.stop();
       markActive('');
+      return;
+    }
+    if (c.action === 'quiz' || c.action === 'form' || c.action === 'countdown') {
+      setCard(null);
+      setWidget({ kind: c.action, w: c.widget, sceneId: sceneRef.current?.id || '', objId: def.id, n: Date.now() });
+    }
+    if (c.action === 'goto' && c.goto) {
+      narrator.stop();
+      window.location.href = absoluteUrl(`/guide/${c.goto}?mode=float&lang=${langRef.current}`);
+      window.setTimeout(() => window.location.reload(), 50);
       return;
     }
     if (c.action === 'card') {
@@ -802,6 +815,7 @@ export default function GuidePage({ collection = false }: { collection?: boolean
         </div>
       ) : null}
       <div className={cn('pointer-events-none absolute top-[calc(72px+env(safe-area-inset-top))] left-1/2 z-[70] max-w-[86vw] -translate-x-1/2 rounded-2xl bg-ink/90 px-4 py-2 text-center text-[13px] text-white transition', toastMsg ? 'opacity-100' : '-translate-y-2 opacity-0')}>{toastMsg}</div>
+      {widget ? <WidgetOverlay st={widget} onClose={() => setWidget(null)} onCountdownEnd={() => stageRef.current?.rts.forEach((r) => r.fireAnimEnd(widget.objId))} /> : null}
       {photo ? <SharePoster photo={photo} title={coverTitle} theme={theme || '#1f6bff'} url={window.location.href.replace(/[?&](mode|draft|lang)=[^&#]*/g, '')} onClose={() => setPhoto(null)} /> : null}
       {draftId ? <div className="pointer-events-none absolute bottom-[calc(30vh+30px)] left-1/2 z-[60] -translate-x-1/2 rounded-full bg-amber-500 px-3 py-1 text-xs text-white">草稿预览</div> : null}
     </div>

@@ -24,6 +24,8 @@ export interface RuntimeOptions {
   getLang?: () => LangKey;
   /** auto = 由事件自动触发（不是游客点击） */
   onAction?: (def: SceneObject, at?: TapPoint, auto?: boolean) => void;
+  /** 模型加载完后告诉编辑器有哪些动画片段 */
+  onModelInfo?: (id: string, clips: string[]) => void;
 }
 interface Item {
   def: SceneObject;
@@ -45,6 +47,10 @@ interface Item {
   fxTick?: (dt: number) => void;
   animEndFired: boolean;
   pulseUntil: number;
+  /** 游客手势：绕竖直方向旋转（弧度）和缩放倍数 */
+  gRot: number;
+  gScale: number;
+  clips?: string[];
   disposeMedia?: () => void;
 }
 
@@ -116,6 +122,22 @@ void main() {
   gl_FragColor = vec4(c.rgb, c.a * a * opacity);
   #include <colorspace_fragment>
 }`;
+const PACK_FS = `uniform sampler2D map; uniform float opacity; uniform int mode; varying vec2 vUv;
+void main() {
+  vec2 cu = mode == 1 ? vec2(vUv.x * 0.5, vUv.y) : vec2(vUv.x, 0.5 + vUv.y * 0.5);
+  vec2 au = mode == 1 ? vec2(0.5 + vUv.x * 0.5, vUv.y) : vec2(vUv.x, vUv.y * 0.5);
+  vec3 c = texture2D(map, cu).rgb;
+  float a = texture2D(map, au).r;
+  gl_FragColor = vec4(c, a * opacity);
+  #include <colorspace_fragment>
+}`;
+/** 透明视频：一半是彩色画面，另一半是黑白透明度（iPhone 也能显示透明） */
+function packedMaterial(tex: THREE.Texture, pack: 'side' | 'stack') {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex }, opacity: { value: 1 }, mode: { value: pack === 'side' ? 1 : 2 } },
+    vertexShader: CHROMA_VS, fragmentShader: PACK_FS, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+  });
+}
 function chromaMaterial(tex: THREE.Texture, color: string, similarity: number) {
   return new THREE.ShaderMaterial({
     uniforms: { map: { value: tex }, keyColor: { value: new THREE.Color(color) }, similarity: { value: similarity }, opacity: { value: 1 } },
@@ -275,7 +297,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     const aid = d.asset;
     const a = scene.assets[aid];
     it.mesh.renderOrder = 0;
-    const key = a ? `${d.type}|${a.src}|${d.media.chroma}|${d.media.similarity}|${d.media.muted}|${d.media.loop}|${d.media.modelAnim}` : 'missing';
+    const key = a ? `${d.type}|${a.src}|${d.media.chroma}|${d.media.similarity}|${d.media.muted}|${d.media.loop}|${d.media.modelAnim}|${d.media.alphaPack}|${d.media.tint}|${d.media.clip}|${d.media.shadow}` : 'missing';
     if (key === it.key) return;
     clearMedia(it);
     it.key = key;
@@ -308,11 +330,48 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
         });
         it.model = holder;
         it.g.add(holder);
+        if (d.media.tint) {
+          const tc = new THREE.Color(d.media.tint);
+          holder.traverse((o) => {
+            const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+            (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => {
+              const cm = mm as THREE.MeshStandardMaterial;
+              if (cm.color) cm.color.copy(tc);
+            });
+          });
+        }
+        if (d.media.shadow) {
+          const sc = document.createElement('canvas');
+          sc.width = sc.height = 128;
+          const sg = sc.getContext('2d')!;
+          const gr = sg.createRadialGradient(64, 64, 8, 64, 64, 64);
+          gr.addColorStop(0, 'rgba(0,0,0,.42)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)');
+          sg.fillStyle = gr;
+          sg.fillRect(0, 0, 128, 128);
+          const st = new THREE.CanvasTexture(sc);
+          const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false }));
+          sh.rotation.x = -Math.PI / 2;
+          sh.position.y = 0.002;
+          const w = Math.max(size.x, size.z) * k * 1.3;
+          sh.scale.set(w, w, 1);
+          sh.raycast = () => undefined;
+          holder.add(sh);
+          sh.scale.divideScalar(k);
+        }
         if (res.animations.length && d.media.modelAnim) {
           const mixer = new THREE.AnimationMixer(inner);
-          res.animations.forEach((clip) => mixer.clipAction(clip).play());
+          const clips = d.media.clip >= 0 && res.animations[d.media.clip] ? [res.animations[d.media.clip]] : res.animations;
+          clips.forEach((clip) => {
+            const act = mixer.clipAction(clip);
+            if (!d.media.loop) { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
+            act.play();
+          });
+          mixer.addEventListener('finished', () => fireAnimEnd(it));
           it.mixer = mixer;
         }
+        it.clips = res.animations.map((c, i) => c.name || `动画 ${i + 1}`);
+        opts.onModelInfo?.(d.id, it.clips);
         it.disposeMedia = () => {
           holder.traverse((o) => {
             const mesh = o as THREE.Mesh;
@@ -334,7 +393,13 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       v.src = a.src;
       const vt = new THREE.VideoTexture(v);
       vt.colorSpace = THREE.SRGBColorSpace;
-      if (d.media.chroma) {
+      const pack = d.media.alphaPack;
+      const packAsp = (w: number, h: number) => (pack === 'side' ? h / Math.max(1, w / 2) : pack === 'stack' ? h / 2 / Math.max(1, w) : h / Math.max(1, w));
+      if (pack !== 'none') {
+        it.mat.dispose();
+        it.mat = packedMaterial(vt, pack);
+        it.mesh.material = it.mat;
+      } else if (d.media.chroma) {
         it.mat.dispose();
         it.mat = chromaMaterial(vt, d.media.chroma, d.media.similarity);
         it.mesh.material = it.mat;
@@ -345,8 +410,8 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
         mat.needsUpdate = true;
       }
       it.ownMap = true;
-      if (a.w && a.h) setAspect(it, a.h / a.w);
-      v.addEventListener('loadedmetadata', () => { if (v.videoWidth) setAspect(it, v.videoHeight / v.videoWidth); });
+      if (a.w && a.h) setAspect(it, packAsp(a.w, a.h));
+      v.addEventListener('loadedmetadata', () => { if (v.videoWidth) setAspect(it, packAsp(v.videoWidth, v.videoHeight)); });
       v.addEventListener('ended', () => fireAnimEnd(it));
       it.video = v;
       it.disposeMedia = () => {
@@ -409,7 +474,7 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.id = def.id;
     g.add(mesh);
-    const it: Item = { def, g, mesh, mat, aspect: 1, key: '', shown: def.visible !== false, startAt: 0, ownMap: false, animEndFired: false, pulseUntil: 0 };
+    const it: Item = { def, g, mesh, mat, aspect: 1, key: '', shown: def.visible !== false, startAt: 0, ownMap: false, animEndFired: false, pulseUntil: 0, gRot: 0, gScale: 1 };
     items.set(def.id, it);
     root.add(g);
     content(it);
@@ -502,6 +567,8 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
         default: break;
       }
       it.g.position.z += dz;
+      if (it.gRot) it.g.rotateY(it.gRot);
+      if (it.gScale !== 1) s *= it.gScale;
       if (it.pulseUntil > now) s *= 1 + Math.abs(Math.sin(((it.pulseUntil - now) / 1600) * Math.PI * 4)) * 0.18;
       if (s !== 1) it.g.scale.multiplyScalar(s);
       if (d.billboard && cam) face(it, cam, rz);
@@ -521,6 +588,8 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       it.startAt = 0;
       it.animEndFired = false;
       it.pulseUntil = 0;
+      it.gRot = 0;
+      it.gScale = 1;
       if (it.video) {
         it.video.currentTime = 0;
         it.video.muted = it.def.media.muted;
@@ -588,6 +657,24 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
       self.forEach((id) => setShown(id, true));
     }
     opts.onAction?.(act === def.click ? def : { ...def, click: act }, at, auto);
+  }
+  /** 找到射线碰到的、允许游客手势的物体 */
+  function pickGesture(ray: THREE.Raycaster): string | null {
+    const gs: THREE.Object3D[] = [];
+    items.forEach((it) => {
+      if (it.def.media.gesture && it.g.visible && it.shown) gs.push(it.g);
+    });
+    for (const h of ray.intersectObjects(gs, true)) {
+      const it = ownerOf(h.object);
+      if (it) return it.def.id;
+    }
+    return null;
+  }
+  function gesture(id: string, dRot: number, kScale: number) {
+    const it = items.get(id);
+    if (!it) return;
+    it.gRot += dRot;
+    it.gScale = clamp(it.gScale * kScale, 0.3, 4);
   }
   function trigger(def: SceneObject, at?: TapPoint) {
     runAction(def, def.click, at, false);
@@ -679,6 +766,9 @@ export function createRuntime(initial: Scene, opts: RuntimeOptions) {
     root,
     update,
     fire,
+    fireAnimEnd: (id: string) => { const it = items.get(id); if (it) fireAnimEnd(it); },
+    pickGesture,
+    gesture,
     start,
     stop,
     pick,

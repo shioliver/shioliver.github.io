@@ -16,6 +16,8 @@ export interface EditorState {
   /** 多选（包含 selectedId） */
   selectedIds: string[];
   snap: boolean;
+  /** 模型的动画片段名（编辑器加载模型后记录） */
+  modelClips: Record<string, string[]>;
   pastMeta: HistoryMeta[];
   futureMeta: HistoryMeta[];
   selectedSpotId: string | null;
@@ -80,7 +82,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     set({ selectedId: sid, selectedIds: sid && !ids.includes(sid) ? [...ids, sid] : ids });
   };
   return {
-    scene: null, selectedId: null, selectedIds: [], snap: true, pastMeta: [], futureMeta: [], selectedSpotId: null, tool: 'translate', space: 'world', playing: false, lang: 'zh',
+    scene: null, selectedId: null, selectedIds: [], snap: true, modelClips: {}, pastMeta: [], futureMeta: [], selectedSpotId: null, tool: 'translate', space: 'world', playing: false, lang: 'zh',
     leftTab: 'images', showGrid: true, showPoster: true, lockScale: true,
     past: [], future: [], base: '', rev: 0, savedRev: 0, savedAt: null,
 
