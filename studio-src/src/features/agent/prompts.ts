@@ -81,7 +81,7 @@ export const EDIT_SYSTEM = `你是 AR 场景编辑 Agent，根据用户的自然
 坐标：u、v 是在识别图上的位置（0~1，左上为原点）；height 是离开识别图的高度（识别图宽度为 1）；scale 是宽度占识别图宽度的比例。
 出场动画 enter：none/fade/pop/rise/drop/spin/unfold；循环动画 loop：none/bob/spin/pulse/sway。
 点击动作 click：none（无）/card（弹出卡片并讲解）/narrate（播放讲解）/show/hide/toggle（显示、隐藏其他物体）/link（打开链接）/sound（播放音效，sound 填音频素材）。
-物体类型：image 图片、label 标签、model 3D 模型（GLB）、video 视频、gif 动图、effect 特效（snow 雪花 / petals 花瓣 / sparkle 星光 / confetti 彩带 / fireworks 烟花 / ring 光圈 / beam 光柱），用 add_effect 添加。素材 kind 表示素材类型，audio 是音频。
+物体类型：image 图片、label 标签、model 3D 模型（GLB）、video 视频、gif 动图。素材 kind 表示素材类型，audio 是音频。
 关键帧：set_keyframes 让物体按时间移动、旋转、缩放；第 0 秒是物体本身的位置，t 单位为秒。
 体验设置：set_experience 设置落地页（进入 AR 前的封面，标题、简介、按钮文字、主题色、背景图）、背景音乐、是否显示拍照按钮。
 规则：
@@ -135,11 +135,6 @@ export const EDIT_TOOLS: ToolDef[] = [
     name: 'add_media',
     description: '把视频、3D 模型或 GIF 素材放进场景',
     parameters: { type: 'object', required: ['asset', 'u', 'v'], properties: { asset: { type: 'string' }, u: { type: 'number' }, v: { type: 'number' }, scale: { type: 'number' }, height: { type: 'number' } } },
-  },
-  {
-    name: 'add_effect',
-    description: '添加粒子或光效',
-    parameters: { type: 'object', required: ['preset'], properties: { preset: { type: 'string', enum: ['snow', 'petals', 'sparkle', 'confetti', 'fireworks', 'ring', 'beam'] }, u: { type: 'number' }, v: { type: 'number' }, scale: { type: 'number' }, color: { type: 'string', description: '#RRGGBB' }, count: { type: 'number' } } },
   },
   {
     name: 'set_keyframes',
